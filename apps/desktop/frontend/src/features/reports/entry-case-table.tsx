@@ -29,11 +29,13 @@ export function EntryCaseTable({
   selectedCaseID = "",
   caseNavigationRequest = 0,
   paginate = true,
+  exportLayout = false,
 }: {
   entry: ReportEntryDetail
   selectedCaseID?: string
   caseNavigationRequest?: number
   paginate?: boolean
+  exportLayout?: boolean
 }) {
   const { t } = useTranslation("reports")
   const [pagination, setPagination] = useState({ page: 0, selectedCaseID: "", caseNavigationRequest: 0 })
@@ -47,8 +49,8 @@ export function EntryCaseTable({
     // Fit the widest count across all pages; multiple statuses wrap within the column.
     return Math.max(width, ...counts.map(count => 38 + String(count).length * 7))
   }, 56)
-  const columnWeights = [280, 96, 56, 80, ...columnWidths]
-  const totalWeight = columnWeights.reduce((total, weight) => total + weight, 0)
+  const shortColumnWeights = [96, 56, 80, ...columnWidths]
+  const totalWeight = shortColumnWeights.reduce((total, weight) => total + weight, 280)
   const selectedCaseIndex = entry.cases.findIndex(caseItem => caseItem.case_id === selectedCaseID)
   // A new navigation request locates its case; manual paging then takes precedence.
   if (selectedCaseIndex >= 0 && (pagination.selectedCaseID !== selectedCaseID || pagination.caseNavigationRequest !== caseNavigationRequest)) {
@@ -72,10 +74,15 @@ export function EntryCaseTable({
 
   return <>
     <div className="min-w-0">
-      <Table aria-label={t("protocolDesign.caseTable")} className="table-fixed [&_[data-slot=badge]]:h-auto [&_[data-slot=badge]]:min-h-5 [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]]:whitespace-normal">
+      <Table aria-label={t("protocolDesign.caseTable")} data-report-export-case-table={exportLayout || undefined}
+        className={exportLayout
+          ? "table-auto [&>thead>tr>th]:whitespace-nowrap [&>tbody>tr>td:not(:only-child)]:whitespace-nowrap [&>thead>tr>th:not(:first-child)]:px-1.5 [&>tbody>tr>td:not(:first-child)]:px-1.5"
+          : "table-fixed [&_[data-slot=badge]]:h-auto [&_[data-slot=badge]]:min-h-5 [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]]:whitespace-normal"}>
         <colgroup>
-          {columnWeights.map((weight, index) => <col key={index} style={index === 0 ? undefined : { width: `${weight / totalWeight * 100}%` }} />)}
-          <col style={{ width: summaryWidth }} />
+          {/* Give the short columns their minimum content width and the name column any spare width. */}
+          <col />
+          {shortColumnWeights.map((width, index) => <col key={index} style={{ width: exportLayout ? 1 : `${width / totalWeight * 100}%` }} />)}
+          <col style={{ width: exportLayout ? 1 : summaryWidth }} />
         </colgroup>
         <TableHeader><TableRow className="hover:bg-transparent">
           <TableHead className="h-8 pl-3 text-[11px]">{t("protocolDesign.caseName")}</TableHead>
@@ -104,13 +111,15 @@ export function EntryCaseTable({
             >
               <TableCell className="py-1 pl-2"><TooltipProvider delayDuration={250}><Tooltip>
                 <TooltipTrigger asChild><Button type="button" variant="ghost" size="sm"
-                  className={`h-auto min-h-7 w-full min-w-0 max-w-full justify-start py-1 text-left ${paginate ? "whitespace-nowrap" : "whitespace-normal"}`}
+                  className={`h-auto min-h-7 justify-start py-1 text-left whitespace-nowrap ${exportLayout ? "w-max" : "w-full min-w-0 max-w-full"}`}
                   aria-expanded={open} aria-controls={detailID}>
-                  {open ? <ChevronDownIcon /> : <ChevronRightIcon />}<span className={paginate ? "min-w-0 truncate" : "min-w-0 [overflow-wrap:anywhere]"}>{caseItem.name}</span>
+                  {open ? <ChevronDownIcon /> : <ChevronRightIcon />}<span className={exportLayout ? undefined : "min-w-0 truncate"}>{caseItem.name}</span>
                 </Button></TooltipTrigger>
                 <TooltipContent className="whitespace-normal [overflow-wrap:anywhere]">{caseItem.name}</TooltipContent>
               </Tooltip></TooltipProvider></TableCell>
-              <TableCell className="py-1 text-[11px] [overflow-wrap:anywhere]">{caseItem.dimension ?? "—"}</TableCell>
+              <TableCell className="py-1 text-[11px] [overflow-wrap:anywhere]">
+                <span className={exportLayout ? "block w-max max-w-28 whitespace-normal" : undefined}>{caseItem.dimension ?? "—"}</span>
+              </TableCell>
               <TableCell className="py-1"><CaseSeverityBadge severity={caseItem.severity} /></TableCell>
               <TableCell className="py-1"><VerificationBadges status={caseItem.verification.status} checks={caseItem.verification_checks} summaryOnly /></TableCell>
               {columns.map(column => <TableCell key={column.id} className="py-1 text-xs tabular-nums"><CaseColumn caseItem={caseItem} column={column} /></TableCell>)}

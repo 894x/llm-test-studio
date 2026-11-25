@@ -135,7 +135,7 @@ describe("ReportWorkspace", () => {
     view.rerender(<ReportWorkspace {...props} historyChanges={[{ entry, action: "recycle" }, { entry: { ...entry, removed_at: "" }, action: "restore" }]} />)
     expect(screen.getByRole("table", { name: "测试报告目录" })).toBeVisible()
   })
-  it.each(["HTML", "PNG", "PDF", "复制 PNG"])("includes the frozen generated time and timezone in %s exports", async format => {
+  it.each(["HTML", "PNG", "PDF", "复制 PNG"])("keeps the frozen time and fits the case name in %s exports", async format => {
     const user = userEvent.setup()
     const detail = protocolReportFixture()
     const snapshot = protocolReportSnapshot(detail)
@@ -146,6 +146,12 @@ describe("ReportWorkspace", () => {
       expect(timestamp.textContent).toMatch(/GMT|UTC/)
       expect(timestamp.parentElement).toHaveTextContent("生成时间")
       expect(element).toHaveTextContent("失败用例0")
+      expect(element.style.width).toBe("1260px")
+      const table = element.querySelector("[data-report-export-case-table]")!
+      expect(table).toHaveClass("table-auto")
+      const name = table.querySelector("tbody tr button")!
+      expect(name).toHaveClass("whitespace-nowrap", "w-max")
+      expect(name).toHaveTextContent(detail.entries[0].cases[0].name)
       return { filename: "report.png", mediaType: "image/png", blob: new Blob(["png"]) }
     })
     render(<I18nextProvider i18n={createAppI18n("zh-CN")}><ReportWorkspace
@@ -153,9 +159,19 @@ describe("ReportWorkspace", () => {
       exportReport={vi.fn()} saveReportExport={vi.fn(async () => true)} copyReportPNG={vi.fn(async () => undefined)}
       exportVisualReport={visualExport}
     /></I18nextProvider>)
-    await user.click(screen.getByRole("button", { name: format }))
-    await waitFor(() => expect(visualExport).toHaveBeenCalledOnce())
-    await waitFor(() => expect(document.querySelector("[data-report-export-document]")).toBeNull())
+    const measure = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.hasAttribute("data-report-export-document")) return new DOMRect(0, 0, 960, 0)
+      if (this.hasAttribute("data-report-export-case-table")) return new DOMRect(0, 0, 1228, 0)
+      if (this.querySelector(":scope > [data-report-export-case-table]")) return new DOMRect(0, 0, 928, 0)
+      return new DOMRect()
+    })
+    try {
+      await user.click(screen.getByRole("button", { name: format }))
+      await waitFor(() => expect(visualExport).toHaveBeenCalledOnce())
+      await waitFor(() => expect(document.querySelector("[data-report-export-document]")).toBeNull())
+    } finally {
+      measure.mockRestore()
+    }
   })
 
   it("highlights authoritative failure and review counts without recalculating the archived conclusion", async () => {

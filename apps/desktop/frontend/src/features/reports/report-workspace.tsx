@@ -283,6 +283,7 @@ export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, com
       } else {
         const reportDetail = detail ?? await loadDetail(selected.id)
         const element = await mountExportDocument(selected, reportDetail)
+        await fitExportCaseTables(element)
         const exported = await exportVisualReport(element, copying ? "png" : operation, selected.id)
         if (copying) {
           await copyReportPNGToClipboard(exported.blob, copyReportPNG)
@@ -593,7 +594,7 @@ function SuiteReportSection({
         <summary className="cursor-pointer rounded-sm text-[11px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">{t("inspector.coreMetrics")}</summary>
         <div className="grid gap-3 pt-2 md:grid-cols-2"><SuiteMetricSummary title={t("inspector.coreMetrics")} metrics={suite.metrics} /><SuiteMetricSummary title="SLA" metrics={suite.sla} /></div>
       </details> : null}
-      {suite.performance ? <QuickPerformanceBody detail={{schema_version:1,source:"quick_performance",performance:suite.performance}} overview={performanceOverview} timeSliceID={timeSliceID} includeRequestAnalysis /> : <EntryCaseTable entry={suite} selectedCaseID={selectedCaseID} caseNavigationRequest={caseNavigationRequest} paginate={paginate} />}
+      {suite.performance ? <QuickPerformanceBody detail={{schema_version:1,source:"quick_performance",performance:suite.performance}} overview={performanceOverview} timeSliceID={timeSliceID} includeRequestAnalysis /> : <EntryCaseTable entry={suite} selectedCaseID={selectedCaseID} caseNavigationRequest={caseNavigationRequest} paginate={paginate} exportLayout={exporting} />}
       </Collapsible.Content>
     </section>
     </Collapsible.Root>
@@ -763,6 +764,20 @@ function QuickPerformanceBody({ detail, overview = detail.performance_overviews?
   </section>
 }
 
+async function fitExportCaseTables(element: HTMLElement) {
+  const tables = element.querySelectorAll<HTMLTableElement>("[data-report-export-case-table]")
+  if (!tables.length) return
+
+  await document.fonts?.ready
+  const initialWidth = element.getBoundingClientRect().width
+  let extraWidth = 0
+  for (const table of tables) {
+    const availableWidth = table.parentElement!.getBoundingClientRect().width
+    extraWidth = Math.max(extraWidth, table.getBoundingClientRect().width - availableWidth)
+  }
+  if (extraWidth > 0) element.style.width = `${Math.ceil(initialWidth + extraWidth)}px`
+}
+
 function ReportExportSurface({ ref, report, detail, watermark }: {
   ref: React.Ref<HTMLElement>
   report: ReportSummary
@@ -771,8 +786,9 @@ function ReportExportSurface({ ref, report, detail, watermark }: {
 }) {
   const { t, i18n } = useTranslation("reports")
   const label = watermark.trim() || "rhzs"
-  return <div aria-hidden="true" className="pointer-events-none fixed left-[-10000px] top-0 z-[-1] w-[1200px]">
-    <article ref={ref} data-report-export-document className="relative w-[1200px] overflow-hidden bg-background text-foreground">
+  const hasCaseTables = detail.source === "run" && detail.entries.some(entry => !entry.performance)
+  return <div aria-hidden="true" className="pointer-events-none fixed top-0 right-full z-[-1] w-max">
+    <article ref={ref} data-report-export-document className={`relative overflow-hidden bg-background text-foreground ${hasCaseTables ? "w-[960px]" : "w-[1200px]"}`}>
       <header className="px-4 py-3">
         <h1 className="text-lg font-semibold tracking-tight">{t("detailTitle")}</h1>
         <p className="mt-1 text-[11px] text-muted-foreground">{t("detailDescription", { name: displayReportVerdict(report, t) })}</p>
