@@ -1,5 +1,14 @@
 # Kimi 缓存写入与用量对账
 
+## 综合对账读取用例的缓存隔离
+
+5m、1h 的 JSON/SSE 读取用例在 Chat、Responses 和 Messages 中都把 48 字符
+随机前缀放在系统提示最前面。每个新三协议批次生成自己的前缀，即使提交时使用
+相同种子。每条用例第二次立即重发首发的请求体，再按既有读写、TTL 和 MSH
+断言验收。三协议批次共 12 对这样的读取请求。普通单协议计划仍按计划种子
+生成可复现的请求。缓存前缀匹配机制见 [Kimi 官方文档](https://platform.kimi.com/docs/guide/context-caching)
+（2026-11-26 查阅）。
+
 ## 综合对账的 MSH 响应头验收
 
 Kimi K3 / K3.1 Pro 的综合对账套件有 10 个用例，覆盖 Chat、Responses 和

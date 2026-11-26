@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -39,7 +40,7 @@ func TestProductionKimiTTLProtocolComparison(t *testing.T) {
 	const suiteID = "cd08ae25-639c-5d5e-b139-a7c787189c78"
 	const model = "kimi-k3.1-pro"
 	fixture := &protocolCacheFixture{
-		seen: map[string]int{}, routes: map[string]int{}, started: make(chan struct{}),
+		seen: map[protocolCacheRequest]int{}, routes: map[string]int{}, started: make(chan struct{}),
 	}
 	provider := httptest.NewServer(http.HandlerFunc(fixture.respond))
 	defer provider.Close()
@@ -71,6 +72,12 @@ func TestProductionKimiTTLProtocolComparison(t *testing.T) {
 	launcher := dependencies.Launcher.(interface {
 		PreviewProtocolComparison(context.Context, string, string) (runs.ProtocolComparisonPreview, error)
 	})
+	suitePreparation := runs.ProtocolComparisonCommand{
+		Suite: &runs.QuickTaskCommand{
+			SuiteID: suiteID, Model: model, ChannelID: channel.ID,
+			Seed: 419065, CaseConcurrency: 2, RequestTimeoutSeconds: 3, Inputs: map[string]json.RawMessage{},
+		},
+	}
 	tests := []struct {
 		name        string
 		plan        string
@@ -84,10 +91,8 @@ func TestProductionKimiTTLProtocolComparison(t *testing.T) {
 				Protocol: domain.ProtocolOpenAIChat, Model: model, ChannelID: channel.ID,
 			}},
 		}},
-		{name: "suite", suite: suiteID, cases: 10, requests: 14, preparation: runs.ProtocolComparisonCommand{
-			Suite: &runs.QuickTaskCommand{SuiteID: suiteID, Model: model, ChannelID: channel.ID,
-				Seed: 419065, CaseConcurrency: 2, RequestTimeoutSeconds: 3, Inputs: map[string]json.RawMessage{}},
-		}},
+		{name: "suite", suite: suiteID, cases: 10, requests: 14, preparation: suitePreparation},
+		{name: "suite_rerun", suite: suiteID, cases: 10, requests: 14, preparation: suitePreparation},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -158,8 +163,8 @@ func TestProductionKimiTTLProtocolComparison(t *testing.T) {
 	}
 	defer reopened.Close()
 	history, err := reopened.ComparisonHistory(ctx, "", nil)
-	if err != nil || len(history.Comparisons) != 2 {
-		t.Fatalf("reopened history should contain the two accepted batches: %+v, %v", history, err)
+	if err != nil || len(history.Comparisons) != len(tests) {
+		t.Fatalf("reopened history: got %d batches, want %d: %v", len(history.Comparisons), len(tests), err)
 	}
 	fixture.mu.Lock()
 	defer fixture.mu.Unlock()
@@ -167,9 +172,49 @@ func TestProductionKimiTTLProtocolComparison(t *testing.T) {
 		t.Fatalf("requested routes: %+v", fixture.routes)
 	}
 	for route, count := range fixture.routes {
-		if count != 32 {
-			t.Errorf("%s sent %d requests, want 32", route, count)
+		if count != 46 {
+			t.Errorf("%s sent %d requests, want 46", route, count)
 		}
+	}
+	checkProtocolCacheRequests(t, fixture.seen)
+}
+
+func checkProtocolCacheRequests(t *testing.T, requests map[protocolCacheRequest]int) {
+	t.Helper()
+	var writes, replays int
+	prefixes := make(map[string]bool, len(requests))
+	for request, count := range requests {
+		switch count {
+		case 1:
+			writes++
+		case 2:
+			replays++
+		default:
+			t.Errorf("%s sent a cache request %d times across batches", request.path, count)
+		}
+		var input struct {
+			System   string
+			Messages []struct{ Content string }
+			Input    []struct{ Content string }
+		}
+		if err := json.Unmarshal([]byte(request.body), &input); err != nil {
+			t.Fatalf("%s has an invalid request body: %v", request.path, err)
+		}
+		system := input.System
+		if len(input.Messages) > 0 && system == "" {
+			system = input.Messages[0].Content
+		}
+		if len(input.Input) > 0 {
+			system = input.Input[0].Content
+		}
+		fields := strings.Fields(system)
+		if len(fields) == 0 || prefixes[fields[0]] {
+			t.Fatalf("%s has a missing or reused cache prefix", request.path)
+		}
+		prefixes[fields[0]] = true
+	}
+	if writes != 54 || replays != 42 {
+		t.Errorf("got %d single requests and %d identical pairs, want 54 and 42", writes, replays)
 	}
 }
 
@@ -303,9 +348,14 @@ func checkProtocolBatchReport(
 	}
 }
 
+type protocolCacheRequest struct {
+	path string
+	body string
+}
+
 type protocolCacheFixture struct {
 	mu      sync.Mutex
-	seen    map[string]int
+	seen    map[protocolCacheRequest]int
 	routes  map[string]int
 	started chan struct{}
 }
@@ -317,7 +367,7 @@ func (fixture *protocolCacheFixture) respond(w http.ResponseWriter, request *htt
 		return
 	}
 	path := request.URL.Path
-	key := path + string(body)
+	key := protocolCacheRequest{path: path, body: string(body)}
 	fixture.mu.Lock()
 	fixture.seen[key]++
 	attempt := fixture.seen[key]
