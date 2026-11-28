@@ -225,6 +225,21 @@ func testProtocolDesktopEndToEnd(t *testing.T, transportFailure bool) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			matrix, err := app.GetCaseMatrix(reporting.CaseMatrixRequest{
+				Mode: "channels", ModelID: modelID, Protocol: protocol, ChannelID: channelID,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(matrix.Columns) != 1 || len(matrix.Rows) == 0 {
+				t.Fatalf("missing Case matrix data: %+v", matrix)
+			}
+			for _, row := range matrix.Rows {
+				cell := row.Cells[0]
+				if cell.ReportID != summary.ID || cell.RunID != summary.RunID || cell.Revision == 0 {
+					t.Fatalf("matrix cell lacks its archive reference: %+v", cell)
+				}
+			}
 			if len(detail.Entries) != len(entries) || detail.Entries[0].WarmupCount != 2 {
 				t.Fatal("entry settings lost")
 			}

@@ -1290,6 +1290,7 @@ function installBinding(
     GetWorkspace: vi.fn(async () => structuredClone(payload)),
     GetCatalog: vi.fn(async () => structuredClone(catalog)),
     GetReports: vi.fn(async () => structuredClone(reports)),
+    GetCaseMatrix: vi.fn(),
     GetStartupProgress: vi.fn(async () => ({ schema_version: 1 as const, status: "completed" as const, stage: "ready" as const, from_version: 0, to_version: 0, elapsed_ms: 0 })),
     BackupAndCreateDatabase: vi.fn(async () => ({ schema_version: 1, status: "completed", workspace_ready: true })),
     OpenDatabaseRecoveryDirectory: vi.fn(async () => undefined),

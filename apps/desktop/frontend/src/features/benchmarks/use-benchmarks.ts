@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { isBenchmarkActive, type BenchmarkClient, type BenchmarkRun } from "./data"
 
-export function useBenchmarks(client: Partial<BenchmarkClient>) {
+export function useBenchmarks(client: Partial<BenchmarkClient>, enabled = true) {
   const [runs, setRuns] = useState<BenchmarkRun[]>([])
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<unknown>(null)
@@ -49,10 +49,11 @@ export function useBenchmarks(client: Partial<BenchmarkClient>) {
     return operation
   }, [client, receive])
   useEffect(() => {
+    if (!enabled) return
     alive.current = true
     void read(false)
     const timer = window.setInterval(() => void read(false), 2000)
     return () => { alive.current = false; window.clearInterval(timer) }
-  }, [read])
+  }, [enabled, read])
   return { runs, pending, error, next, receive, refresh: useCallback(() => read(false), [read]), loadMore: useCallback(() => read(true), [read]) }
 }

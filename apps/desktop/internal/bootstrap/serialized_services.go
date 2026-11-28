@@ -47,6 +47,19 @@ func (query serializedReportingQuery) Snapshot(ctx context.Context) (reporting.S
 	return query.query.Snapshot(ctx)
 }
 
+func (query serializedReportingQuery) CaseMatrix(
+	ctx context.Context,
+	request reporting.CaseMatrixRequest,
+) (reporting.CaseMatrix, error) {
+	matrix, ok := query.query.(interface {
+		CaseMatrix(context.Context, reporting.CaseMatrixRequest) (reporting.CaseMatrix, error)
+	})
+	if !ok || isNilInterface(matrix) {
+		return reporting.CaseMatrix{}, bridge.ErrReportingUnavailable
+	}
+	return matrix.CaseMatrix(ctx, request)
+}
+
 func (query serializedReportingQuery) Detail(ctx context.Context, reportID string) (reporting.Detail, error) {
 	// Sealed report documents and their frozen definitions are read from one
 	// SQLite snapshot; they do not participate in authored catalog workflows.

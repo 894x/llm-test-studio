@@ -1,11 +1,35 @@
 package bridge
 
 import (
+	"context"
+	"errors"
 	"fmt"
 
 	"github.com/894x/llm-test-studio/internal/application/reporting"
 	"github.com/894x/llm-test-studio/internal/domain"
 )
+
+func (app *DesktopApp) GetCaseMatrix(request reporting.CaseMatrixRequest) (reporting.CaseMatrix, error) {
+	lease, err := app.acquire(desktopRequirements{reports: true})
+	if err != nil {
+		return reporting.CaseMatrix{}, app.safeBindingError(err)
+	}
+	defer lease.release()
+	query, ok := lease.reports.(interface {
+		CaseMatrix(context.Context, reporting.CaseMatrixRequest) (reporting.CaseMatrix, error)
+	})
+	if !ok || isNilInterface(query) {
+		return reporting.CaseMatrix{}, app.safeBindingError(ErrReportingUnavailable)
+	}
+	matrix, err := query.CaseMatrix(lease.ctx, request)
+	if errors.Is(err, reporting.ErrInvalidCaseMatrix) {
+		err = ErrInvalidIdentifier
+	}
+	if err != nil {
+		return reporting.CaseMatrix{}, app.safeBindingError(fmt.Errorf("query case matrix: %w", err))
+	}
+	return matrix, nil
+}
 
 func (app *DesktopApp) CompareReports(reportIDs []string, baselineID string) (reporting.Comparison, error) {
 	if len(reportIDs) < 2 || len(reportIDs) > reporting.MaxComparisonReports || !domain.IsUUID(baselineID) {

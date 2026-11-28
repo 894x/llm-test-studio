@@ -34,6 +34,7 @@ type RepositoryOptions struct {
 type Repository struct {
 	db           *sql.DB
 	hideRecycled bool
+	caseMatrix   caseMatrixStore
 }
 
 type rowQueryer interface {

@@ -1,6 +1,6 @@
 import { formatPerformanceInteger } from "@/features/reports/performance-format"
 import { desktopLocale, translateDesktop as tx } from "@/i18n/runtime"
-import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { createContext, lazy, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import ArrowLeftIcon from "lucide-react/dist/esm/icons/arrow-left.mjs"
 import ChevronRightIcon from "lucide-react/dist/esm/icons/chevron-right.mjs"
 import { Collapsible } from "radix-ui"
@@ -40,6 +40,7 @@ import { EMPTY_COMPARISONS, type ComparisonSnapshot } from "@/features/compariso
 import { useComparisonReport } from "./use-comparison-report"
 import { MAX_COMPARISON_REPORTS, type CompareReports } from "./report-comparison-data"
 import { ReportComparisonView } from "./report-comparison-view"
+import type { ReadCaseMatrix } from "./case-matrix-data"
 import { ComparisonReportInspector } from "./comparison-report-inspector"
 import { ReportExportControls } from "./report-export-controls"
 import { HTMLRequestEvidence } from "./html-request-evidence"
@@ -65,17 +66,22 @@ const ReportSectionVisibility = createContext<{
   setExpanded: (id: string, open: boolean) => void
 }>({ expanded: new Set(), setExpanded: () => {} })
 const ReportExportMode = createContext(false)
+const CaseMatrixWorkspace = lazy(() => import("./case-matrix-workspace").then(module => ({ default: module.CaseMatrixWorkspace })))
 const EMPTY_BENCHMARK_CLIENT = {}
 const EMPTY_FILTERS = { kind: "all", status: "all", model: "all", channel: "all", definition: "all" }
 
-export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, comparisonControl, preferredReportID, reportOpenSequence = 0, getDetail, exportReport, saveReportExport, copyReportPNG, renderRunShortcuts, exportVisualReport = createVisualReportExport,
-  recycleClient, onHistoryChanged, historyChanges = [], benchmarkClient = EMPTY_BENCHMARK_CLIENT, compareReports, onRerunComparison, commandPending = false }: {
+export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPTY_COMPARISONS, comparisonControl, preferredReportID, reportOpenSequence = 0, getDetail, exportReport, saveReportExport, copyReportPNG, renderRunShortcuts, exportVisualReport = createVisualReportExport,
+  recycleClient, onHistoryChanged, historyChanges = [], benchmarkClient = EMPTY_BENCHMARK_CLIENT, compareReports,
+  getCaseMatrix, archiveRevision, onRerunComparison, commandPending = false }: {
   onRerunComparison?: (command: import("@/features/comparisons/data").StartComparisonCommand) => Promise<void>
   commandPending?: boolean
   compareReports?: CompareReports
+  getCaseMatrix?: ReadCaseMatrix
+  archiveRevision?: unknown
   benchmarkClient?: Partial<BenchmarkClient>
   comparisonControl?: ReactNode
   snapshot: ReportSnapshot
+  reportListStatus?: ReactNode
   comparisons?: ComparisonSnapshot
   preferredReportID?: string
   reportOpenSequence?: number
@@ -90,7 +96,8 @@ export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, com
   historyChanges?: HistoryVisibilityChange[]
 }) {
   const { t, i18n } = useTranslation("reports")
-  const benchmarks = useBenchmarks(benchmarkClient)
+  const [matrixOpen, setMatrixOpen] = useState(false)
+  const benchmarks = useBenchmarks(benchmarkClient, !matrixOpen && !reportListStatus)
   const receiveBenchmarks = benchmarks.receive
   const [localHistoryChanges, setLocalHistoryChanges] = useState<HistoryVisibilityChange[]>([])
   const hidden = useMemo(() => historyVisibility([...localHistoryChanges, ...historyChanges]), [localHistoryChanges, historyChanges])
@@ -98,6 +105,7 @@ export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, com
   const visibleComparisons = useMemo(() => comparisons.comparisons.filter(comparison => !hidden.comparisons.has(comparison.id)), [comparisons.comparisons, hidden])
   const [selectedID, setSelectedID] = useState(preferredReportID ?? "")
   const [viewingReportID, setViewingReportID] = useState(preferredReportID ?? "")
+  const matrixTrigger = useRef<HTMLButtonElement>(null)
   const [checkedReportIDs, setCheckedReportIDs] = useState<string[]>([])
   const [comparingReportIDs, setComparingReportIDs] = useState<string[]>([])
   const compareTrigger = useRef<HTMLButtonElement>(null)
@@ -110,6 +118,7 @@ export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, com
   if (lastReportRequest !== reportRequest) {
     setLastReportRequest(reportRequest)
     if (preferredReportID) {
+      setMatrixOpen(false)
       setSelectedID(preferredReportID)
       setViewingReportID(preferredReportID)
       setComparingReportIDs([])
@@ -305,6 +314,20 @@ export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, com
     }
   }
 
+  if (matrixOpen && getCaseMatrix) return <ReportSectionVisibility value={sectionVisibility}>
+    <CaseMatrixWorkspace read={getCaseMatrix} getDetail={getDetail} archiveRevision={archiveRevision}
+      onBack={() => { setMatrixOpen(false); requestAnimationFrame(() => matrixTrigger.current?.focus()) }}
+      renderReport={detail => <ReportContent detail={detail} error="" />} />
+  </ReportSectionVisibility>
+
+  const matrixAction = getCaseMatrix ? <Button size="sm" variant="secondary" ref={matrixTrigger} onClick={() => setMatrixOpen(true)}>{t("matrix.title")}</Button> : null
+  if (reportListStatus) return <ReportSectionVisibility value={sectionVisibility}>
+    <PageFrame title={t("title")} description={t("description")}
+      actions={<div className="flex items-center gap-2">{matrixAction}</div>}>
+      {reportListStatus}
+    </PageFrame>
+  </ReportSectionVisibility>
+
   return <ReportSectionVisibility value={sectionVisibility}>
     <PageFrame
       title={t(isComparing ? protocolBatchSelected ? "protocolComparison.title" : "compare.title" : isViewingReport ? "detailTitle" : "title")}
@@ -313,6 +336,7 @@ export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, com
         {isViewingReport && !isComparing && selected && compareReports ? <Button variant="secondary" size="sm" onClick={() => { setCheckedReportIDs(current => [...new Set([selected.id, ...current])].slice(0, MAX_COMPARISON_REPORTS)); setViewingReportID("") }}><GitCompareArrowsIcon />{t("compare.add")}</Button> : null}
         <TooltipProvider><Tooltip><TooltipTrigger asChild><Button variant="outline" size="icon-sm" aria-label={t("back")} onClick={() => { setViewingReportID(""); setComparingReportIDs([]); requestAnimationFrame(() => compareTrigger.current?.focus()) }}><ArrowLeftIcon aria-hidden="true" /></Button></TooltipTrigger><TooltipContent>{t("back")}</TooltipContent></Tooltip></TooltipProvider></div> : (
         <div className="flex items-center gap-2">
+          {matrixAction}
           {comparisonControl}{benchmarks.next ? <Button size="sm" variant="ghost" disabled={benchmarks.pending} onClick={() => void benchmarks.loadMore()}>{t("benchmarks:more")}</Button> : null}
           <CatalogSearch search={search} label={t("search.label")} placeholder={t("search.placeholder")} totalLabel={hasFilters ? t("filters.shown", { count: search.matches, total: items.length }) : t("count", { count: items.length })} />
           {compareReports ? <TooltipProvider>

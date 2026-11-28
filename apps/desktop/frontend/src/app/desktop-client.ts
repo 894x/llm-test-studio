@@ -8,6 +8,7 @@ import { parseDatabaseRecoveryResult, type DatabaseRecoveryResult } from "./data
 import { DesktopDataError } from "@/app/data-error"
 import { parseDesktopUpdate, UNAVAILABLE_UPDATE, type DesktopUpdateClient } from "@/features/updates/data"
 import { parseReportComparison, type ReportComparison } from "@/features/reports/report-comparison-data"
+import { emptyCaseMatrix, parseCaseMatrix, type CaseMatrixRequest, type ReadCaseMatrix } from "@/features/reports/case-matrix-data"
 import { EMPTY_REMOTE_NODES, parseRemoteNodes, parseRemoteNodeUpgrade, parseNullableRemoteNodeUpgrade,
   type StartRemoteNodeUpgradeCommand, type RemoteNodeUpgradeAction, type RemoteNodeUpgradeView, type RemoteNodesSnapshot, type RemoteNodeDraft,
   type RemoteNodeAction, type RemoteNodeTaskConcurrencyCommand, type HostKeyConfirmation, type DefaultExecutionCommand } from "@/features/remote-nodes/data"
@@ -213,6 +214,7 @@ export interface DesktopClient extends CatalogActions, BenchmarkClient, DesktopU
   subscribeRemoteResults(onChange: () => void): () => void
   getReportDetail(reportId: string): Promise<ReportDetail>
   compareReports(reportIDs: string[], baselineID: string): Promise<ReportComparison>
+  getCaseMatrix?: ReadCaseMatrix
   exportReport(reportId: string, format: ReportExportFormat, watermark: string, locale: string): Promise<ExportedReport>
   saveReportExport(filename: string, mediaType: string, dataBase64: string, locale: string): Promise<boolean>
   copyReportPNG(dataBase64: string): Promise<void>
@@ -322,6 +324,7 @@ type WailsDesktopBinding = {
   GetReportGeneration(): Promise<unknown>
   GetReportDetail(reportId: string): Promise<unknown>
   CompareReports(reportIDs: string[], baselineID: string): Promise<unknown>
+  GetCaseMatrix(request: CaseMatrixRequest): Promise<unknown>
   ExportReport(reportId: string, format: ReportExportFormat, watermark: string, locale: string): Promise<unknown>
   SaveReportExport(filename: string, mediaType: string, dataBase64: string, locale: string): Promise<unknown>
   CopyReportPNG(dataBase64: string): Promise<unknown>
@@ -377,7 +380,7 @@ const REQUIRED_WAILS_BINDING_METHODS = [
   "RetryRemoteInstallation", "RemoveRemoteNode",
   "StartRemoteNodeUpgrade", "GetRemoteNodeUpgrade", "RetryRemoteNodeUpgrade", "RecoverRemoteNodeUpgrade",
   "GetDiagnostics", "OpenDiagnosticsDirectory", "ReportFrontendDiagnostic",
-  "GetStartupProgress", "BackupAndCreateDatabase", "OpenDatabaseRecoveryDirectory", "GetOverview", "GetAvailableReports", "GetRunHistory", "GetRunSummaries", "GetQuickTestHistory", "GetWorkspace", "GetCatalog", "GetReports", "GetReportGeneration", "GetReportDetail", "ExportReport",
+  "GetStartupProgress", "BackupAndCreateDatabase", "OpenDatabaseRecoveryDirectory", "GetOverview", "GetAvailableReports", "GetRunHistory", "GetRunSummaries", "GetQuickTestHistory", "GetWorkspace", "GetCatalog", "GetReports", "GetCaseMatrix", "GetReportGeneration", "GetReportDetail", "ExportReport",
   "CompareReports", "SaveReportExport", "CopyReportPNG", "GetComparisons", "GetComparisonHistory", "LaunchJob", "GetJobs", "GetJob", "GetJobPerformanceResult", "ControlJob", "GetJobControls", "RetryJobControl", "GetQuickTask", "RememberQuickTaskCredential", "ForgetQuickTaskCredential",
   "CreateModel", "UpdateModel", "DeleteModel", "CreateChannel", "SaveQuickTestTarget",
   "UpdateChannel", "DeleteChannel", "CreateChannelModel", "UpdateChannelModel",
@@ -488,6 +491,7 @@ export function createFixtureClient(
       return structuredClone(reports)
     },
 		async compareReports() { throw new DesktopClientError("reports_unavailable") },
+    async getCaseMatrix() { return emptyCaseMatrix },
 		async getReportDetail(reportId) {
 			const summary = reports.reports.find((report) => report.id === reportId)
 			if (!summary) throw new DesktopClientError("invalid_identifier")
@@ -732,6 +736,7 @@ function createLazyFixtureClient(): DesktopClient {
     },
 		getReportDetail: async (reportId) => (await client).getReportDetail(reportId),
     compareReports: async (reportIDs, baselineID) => (await client).compareReports(reportIDs, baselineID),
+    getCaseMatrix: async request => (await client).getCaseMatrix?.(request) ?? emptyCaseMatrix,
 		exportReport: async (reportId, format, watermark, locale) => (await client).exportReport(reportId, format, watermark, locale),
 		saveReportExport: async (filename, mediaType, dataBase64, locale) => (await client).saveReportExport(filename, mediaType, dataBase64, locale),
 		copyReportPNG: async (dataBase64) => (await client).copyReportPNG(dataBase64),
@@ -956,6 +961,7 @@ function wailsClient(binding: WailsDesktopBinding): DesktopClient {
 		getReportDetail: async (reportId) =>
 			callBinding(() => binding.GetReportDetail(reportId), parseReportDetail),
     compareReports: async (reportIDs, baselineID) => callBinding(() => binding.CompareReports(reportIDs, baselineID), parseReportComparison),
+    getCaseMatrix: async request => callBinding(() => binding.GetCaseMatrix(request), parseCaseMatrix),
 		exportReport: async (reportId, format, watermark, locale) =>
 			callBinding(() => binding.ExportReport(reportId, format, watermark, locale), parseExportedReport),
 		saveReportExport: async (filename, mediaType, dataBase64, locale) =>

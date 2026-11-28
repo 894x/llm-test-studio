@@ -23,6 +23,7 @@ import {
 import type { WorkspaceSnapshot } from "./features/runs/data"
 import { selectCatalog, type CatalogScope } from "./features/catalog/data"
 import type { ReportSnapshot } from "./features/reports/data"
+import { emptyCaseMatrix } from "./features/reports/case-matrix-data"
 import type { ReportGenerationProgress } from "./features/reports/generation-progress"
 import { EMPTY_COMPARISONS, type ComparisonSnapshot } from "./features/comparisons/data"
 import { EMPTY_REMOTE_NODES } from "./features/remote-nodes/data"
@@ -282,6 +283,22 @@ describe("desktop run workspace", () => {
     expect(client.getReportDetail).toHaveBeenCalledTimes(1)
     await user.click(screen.getByRole("button", { name: "返回报告列表" }))
     expect(screen.getByRole("searchbox")).toHaveValue(query)
+  })
+
+  it("opens the Case matrix while the report list is still loading", async () => {
+    const user = userEvent.setup()
+    const client = { ...desktopClient(), getCaseMatrix: vi.fn(async () => emptyCaseMatrix) }
+    const reportList = deferred<ReportSnapshot>()
+    vi.mocked(client.getReports).mockImplementation(() => reportList.promise)
+    window.history.replaceState(null, "", "#reports")
+    render(<App client={client} />)
+
+    await user.click(await screen.findByRole("button", { name: "Case 矩阵" }))
+    expect(await screen.findByText("暂无已归档的功能测试结果。")).toBeVisible()
+    expect(client.getCaseMatrix).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole("table", { name: "测试报告目录" })).not.toBeInTheDocument()
+    act(() => reportList.resolve(FIXTURE_REPORTS))
+    expect(await screen.findByRole("heading", { name: "Case 矩阵" })).toBeVisible()
   })
 
   it.each(["menu", "hash"])("closes report hints on %s navigation and retains the report detail", async navigation => {

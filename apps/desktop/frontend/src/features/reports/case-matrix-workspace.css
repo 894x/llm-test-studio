@@ -1,0 +1,13 @@
+.case-matrix-tilted-label {
+  position: absolute;
+  bottom: 4px;
+  left: calc(50% - 17px);
+  width: 112px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 14px;
+  transform: rotate(-65deg);
+  transform-origin: left bottom;
+}

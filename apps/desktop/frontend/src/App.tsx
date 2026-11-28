@@ -194,6 +194,7 @@ function AppWorkspace({
   const [showComparisons, setShowComparisons] = useState(false)
   const states = { overview: overviewState, workspace: workspaceState, catalog: catalogState, connections: connectionState, definitions: definitionState, quickCatalog: quickCatalogState, reports: reportState, comparisons: comparisonState }
   const [reportGeneration, setReportGeneration] = useState<Record<string, ReportGenerationProgress>>({})
+  const [matrixArchiveRevision, setMatrixArchiveRevision] = useState(0)
   const reportReadGeneration = useRef(0)
   const [preferredReportID, setPreferredReportID] = useState("")
   const [reportOpenSequence, setReportOpenSequence] = useState(0)
@@ -398,6 +399,7 @@ function AppWorkspace({
       latest.set(progress.run_id, progress.sequence)
       setReportGeneration((previous) => ({ ...previous, [progress.run_id]: progress }))
       if (progress.phase === "ready") {
+        setMatrixArchiveRevision(revision => revision + 1)
         const affected = resources.queueComparisonRun(progress.run_id)
         if (affected.length) setPendingComparisonIDs(ids => [...new Set([...ids, ...affected])])
         reportReadGeneration.current += 1
@@ -421,6 +423,16 @@ function AppWorkspace({
     })
     return () => { active = false; unsubscribe() }
   }, [client, resources, invalidateWorkspace, refreshReports, refreshWorkspace, t])
+
+  useEffect(() => {
+    if (!client.getCaseMatrix) return
+    let timer: number | undefined
+    const unsubscribe = client.subscribeRemoteResults(() => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => setMatrixArchiveRevision(revision => revision + 1), 120)
+    })
+    return () => { unsubscribe(); window.clearTimeout(timer) }
+  }, [client])
 
   useEffect(() => {
     if (!reportRetryUntil || !PAGE_READS[page].some(key => key === "reports")) return
@@ -498,6 +510,7 @@ function AppWorkspace({
       setReportGeneration(previous => Object.fromEntries(Object.entries(previous).filter(([runID]) => !entry.run_ids.includes(runID))))
     }
     reportReadGeneration.current += 1
+    setMatrixArchiveRevision(revision => revision + 1)
     comparisonGeneration.current += 1
     invalidateWorkspace()
     resources.reports.invalidate()
@@ -659,7 +672,10 @@ function AppWorkspace({
       </div>
     ) : null
 
-      return ((page === "runs" || page === "quick-test") && startup?.status !== "running" && startup?.status !== "failed" ? null : pageStatus) ?? (page === "overview" ? (
+      const independentWorkspace = page === "runs" || page === "quick-test" ||
+        (page === "reports" && Boolean(client.getCaseMatrix) && !startupFailed)
+      const startupReady = startup?.status !== "running" && startup?.status !== "failed"
+      return (independentWorkspace && startupReady ? null : pageStatus) ?? (page === "overview" ? (
         <OverviewWorkspace workspace={{ ...overviewState.data!.workspace, runs: overviewState.data!.workspace.runs.filter(run => !hiddenHistory.runs.has(run.id) && !hiddenHistory.jobs.has(run.job_id ?? "")) }} catalog={EMPTY_CATALOG} reports={{ ...overviewState.data!.reports, reports: overviewState.data!.reports.reports.filter(report => !hiddenHistory.reports.has(report.id) && !hiddenHistory.runs.has(report.run_id ?? "")) }} counts={overviewState.data!.catalog} runCount={overviewState.data!.run_count} reportCount={overviewState.data!.report_count} onOpenReport={openReport}
           onNavigate={openOverviewDestination} onOpenRun={id => { setPreferredJob(null); setPreferredRunID(id); setOverviewDestination("runs"); navigate("runs") }} />
       ) : page === "quick-test" ? (
@@ -723,7 +739,8 @@ function AppWorkspace({
           commandPending={commandPending}
           onRerunComparison={async command => { await startComparison(command); navigate("runs") }}
           benchmarkClient={client}
-          snapshot={reports!}
+          snapshot={reports ?? EMPTY_REPORTS}
+          reportListStatus={pageStatus}
           comparisonControl={comparisonState.error ? <Button size="sm" variant="ghost" onClick={() => {
             void resources.comparisons.refresh().catch(() => {})
           }}>{t("runs:comparisons.retry")}</Button> : comparisonState.pending ? <span role="status" className="text-xs text-muted-foreground">{t("runs:comparisons.loading")}</span> : comparisons?.next_cursor ? <Button size="sm" variant="ghost" disabled={comparisonAppending} onClick={() => void loadMoreComparisons()}>{t(comparisonAppendError ? "runs:comparisons.retry" : "runs:executions.more")}</Button> : undefined}
@@ -732,6 +749,8 @@ function AppWorkspace({
           reportOpenSequence={reportOpenSequence}
           getDetail={client.getReportDetail}
           compareReports={client.compareReports}
+          getCaseMatrix={client.getCaseMatrix}
+          archiveRevision={matrixArchiveRevision}
           exportReport={client.exportReport}
           saveReportExport={client.saveReportExport}
           copyReportPNG={client.copyReportPNG}

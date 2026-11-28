@@ -35,6 +35,7 @@ func TestDesktopBindingMethodSetSurvivesPackageMove(t *testing.T) {
 		"ForgetQuickTaskCredential",
 		"GetAvailableReports",
 		"GetBenchmark", "GetBenchmarkCatalog", "GetBenchmarkDatasets", "GetBenchmarkReport", "GetBenchmarkReportOwner", "GetBenchmarks",
+		"GetCaseMatrix",
 		"GetCatalog",
 		"GetComparisonHistory",
 		"GetComparisons",

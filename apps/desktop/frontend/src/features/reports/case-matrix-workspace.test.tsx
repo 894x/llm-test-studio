@@ -1,0 +1,160 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { I18nextProvider } from "react-i18next"
+import { expect, it, vi } from "vitest"
+
+import { createAppI18n } from "@/i18n/i18n"
+import { protocolReportFixture, reportID } from "@/test/protocol-report-fixture"
+import { emptyCaseMatrix, type CaseMatrix, type MatrixColumn, type ReadCaseMatrix } from "./case-matrix-data"
+import { CaseMatrixWorkspace } from "./case-matrix-workspace"
+
+it("makes room for channel columns until a result is selected and lets the user switch header orientation", async () => {
+  const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1360)
+  try {
+    const user = userEvent.setup()
+    const columns: MatrixColumn[] = Array.from({ length: 17 }, (_, index) => {
+      const id = reportID(index + 100)
+      return { id, channel_id: id, name: `Channel ${index + 1}`, tested: 0, total: 1 }
+    })
+    const matrix: CaseMatrix = {
+      ...emptyCaseMatrix,
+      channels: columns,
+      columns,
+      total_rows: 1,
+      rows: [{
+        id: reportID(6), key: "matrix-case", name: "Example Case", dimension: "",
+        cells: columns.map(() => ({ status: "no_record", change: "" })),
+      }],
+    }
+    render(<I18nextProvider i18n={createAppI18n("zh-CN")}><CaseMatrixWorkspace
+      read={async () => matrix} getDetail={vi.fn()} archiveRevision={null}
+      onBack={vi.fn()} renderReport={() => null}
+    /></I18nextProvider>)
+
+    const table = await screen.findByRole("table", { name: "跨渠道" })
+    const filters = within(screen.getByRole("group", { name: "矩阵筛选" }))
+    expect(filters.getByRole("searchbox", { name: "搜索 Case 名称或 ID" })).toBeVisible()
+    expect(filters.getByRole("combobox", { name: "来源套件" })).toBeVisible()
+    const toggle = screen.getByRole("button", { name: "倾斜表头" })
+    expect(toggle).toHaveAttribute("aria-pressed", "true")
+    const tiltedWidth = parseFloat(table.style.minWidth)
+    expect(screen.queryByRole("complementary", { name: "结果详情" })).not.toBeInTheDocument()
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute("aria-pressed", "false")
+    expect(parseFloat(table.style.minWidth)).toBeGreaterThan(tiltedWidth)
+    await user.click(toggle)
+    expect(parseFloat(table.style.minWidth)).toBe(tiltedWidth)
+
+    const cell = within(table).getByRole("button", { name: "Example Case · Channel 1 · 缺测 · 所选时间范围内无记录" })
+    await user.click(cell)
+    const inspector = screen.getByRole("complementary", { name: "结果详情" })
+    expect(inspector).toHaveTextContent("所选时间范围内无记录")
+    await user.click(within(inspector).getByRole("button", { name: "关闭" }))
+    expect(screen.queryByRole("complementary", { name: "结果详情" })).not.toBeInTheDocument()
+    await waitFor(() => expect(cell).toHaveFocus())
+  } finally {
+    width.mockRestore()
+  }
+})
+
+function exhibit() {
+  const channel = { id: reportID(101), channel_id: reportID(101), name: "Channel A", tested: 1, total: 1 }
+  const detail = protocolReportFixture()
+  const row = {
+    id: detail.entries[0].cases[0].case_id, key: "case-key", name: "Searchable Case", dimension: "",
+    cells: [{
+      status: "passed" as const, change: "" as const, at: "2026-11-26T03:00:00Z",
+      report_id: detail.report.id, run_id: detail.report.run_id, entry_id: detail.entries[0].entry_id,
+      entry_name: detail.entries[0].name, upstream_model: "test-model", revision: 1,
+    }],
+  }
+  const model = { id: reportID(102), name: "test-model" }
+  const data: CaseMatrix = {
+    ...emptyCaseMatrix, scopes: [{ model, protocol: "openai-chat" }], model_id: model.id, protocol: "openai-chat",
+    rows: [row], total_rows: 1, columns: [channel], channels: [channel],
+  }
+  return { data, detail }
+}
+
+it("retains the table and marks it busy while replacing a search result", async () => {
+  const { data } = exhibit()
+  const user = userEvent.setup()
+  let finish!: (data: CaseMatrix) => void
+  const read = vi.fn<ReadCaseMatrix>().mockResolvedValueOnce(data).mockImplementationOnce(() =>
+    new Promise(resolve => { finish = resolve }))
+  render(<I18nextProvider i18n={createAppI18n("zh-CN")}><CaseMatrixWorkspace
+    read={read} getDetail={vi.fn()} archiveRevision={0} onBack={vi.fn()} renderReport={() => null}
+  /></I18nextProvider>)
+  const table = await screen.findByRole("table", { name: "跨渠道" })
+  const search = screen.getByRole("searchbox")
+  await user.type(search, "missing")
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
+  expect(screen.getByRole("table", { name: "跨渠道" })).toBe(table)
+  expect(table).toHaveAttribute("aria-busy", "true")
+  expect(search).toHaveFocus()
+  act(() => finish({ ...data, total_rows: 0, rows: [] }))
+  expect(await screen.findByText("当前筛选条件下没有 Case 结果。")).toBeVisible()
+  expect(search).toHaveFocus()
+})
+
+it("opens the result summary without fetching the report and reuses a user-requested detail", async () => {
+  const { data, detail } = exhibit()
+  const user = userEvent.setup()
+  const getDetail = vi.fn(async () => detail)
+  render(<I18nextProvider i18n={createAppI18n("zh-CN")}><CaseMatrixWorkspace
+    read={async () => data} getDetail={getDetail} archiveRevision={0} onBack={vi.fn()}
+    renderReport={() => <div>Original document</div>}
+  /></I18nextProvider>)
+  await user.click(await screen.findByRole("button", { name: "Searchable Case · Channel A · 通过" }))
+  expect(screen.getByRole("complementary", { name: "结果详情" })).toHaveTextContent("通过")
+  expect(getDetail).not.toHaveBeenCalled()
+  await user.click(screen.getByRole("button", { name: "查看请求详情" }))
+  await waitFor(() => expect(getDetail).toHaveBeenCalledExactlyOnceWith(detail.report.id))
+  await user.click(screen.getByRole("button", { name: "打开原报告" }))
+  expect(await screen.findByText("Original document")).toBeVisible()
+  expect(getDetail).toHaveBeenCalledTimes(1)
+  await user.click(screen.getByRole("button", { name: "Case 矩阵" }))
+  expect(await screen.findByRole("table", { name: "跨渠道" })).toBeVisible()
+})
+
+it("waits for the current matrix read and sends only the latest queued search", async () => {
+  const { data } = exhibit()
+  let finish!: (data: CaseMatrix) => void
+  const read = vi.fn<ReadCaseMatrix>().mockResolvedValue(data).mockImplementationOnce(() =>
+    new Promise(resolve => { finish = resolve }))
+  render(<I18nextProvider i18n={createAppI18n("zh-CN")}><CaseMatrixWorkspace
+    read={read} getDetail={vi.fn()} archiveRevision={0} onBack={vi.fn()} renderReport={() => null}
+  /></I18nextProvider>)
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(1))
+  const search = screen.getByRole("searchbox")
+  for (const value of ["older term", "latest term"]) {
+    fireEvent.change(search, { target: { value } })
+    fireEvent.keyDown(search, { key: "Enter" })
+  }
+  expect(read).toHaveBeenCalledTimes(1)
+  act(() => finish(data))
+  await screen.findByRole("table", { name: "跨渠道" })
+  expect(read.mock.calls.map(([request]) => request.search)).toEqual(["", "latest term"])
+})
+
+it("starts Case history on a channel with a record and exposes channel selection", async () => {
+  const { data } = exhibit()
+  const emptyColumn = { id: reportID(103), channel_id: reportID(103), name: "Empty Channel", tested: 0, total: 1 }
+  const row = { ...data.rows[0], cells: [{ status: "no_record" as const, change: "" as const }, ...data.rows[0].cells] }
+  const read = vi.fn<ReadCaseMatrix>(async request => request.case_id ?
+    { ...emptyCaseMatrix, history: request.channel_id === data.columns[0].id ? data.rows[0].cells : [] } :
+    { ...data, channels: [emptyColumn, ...data.channels], columns: [emptyColumn, ...data.columns], rows: [row] })
+  const user = userEvent.setup()
+  render(<I18nextProvider i18n={createAppI18n("zh-CN")}><CaseMatrixWorkspace
+    read={read} getDetail={vi.fn()} archiveRevision={0} onBack={vi.fn()} renderReport={() => null}
+  /></I18nextProvider>)
+  await user.click(await screen.findByRole("button", { name: "查看 Searchable Case 的历史" }))
+  const inspector = screen.getByRole("complementary", { name: "结果详情" })
+  const channels = within(inspector).getByRole("combobox", { name: "渠道" })
+  expect(channels).toHaveValue("Channel A")
+  await waitFor(() => expect(read).toHaveBeenLastCalledWith(expect.objectContaining({ mode: "history", case_id: row.id, channel_id: data.columns[0].id })))
+  await user.click(channels)
+  await user.click(await screen.findByRole("option", { name: "Empty Channel" }))
+  await waitFor(() => expect(read).toHaveBeenLastCalledWith(expect.objectContaining({ case_id: row.id, channel_id: emptyColumn.id })))
+})
