@@ -1066,9 +1066,10 @@ function displayReportPlan(report: ReportSummary, t: (key: string) => string): s
 
 function ComparisonPlanItems({ reportID, getDetail }: { reportID?: string; getDetail: (id: string) => Promise<ReportDetail> }) {
   const { t } = useTranslation("reports")
+  const [expanded, setExpanded] = useState(false)
   const [state, setState] = useState<{ id: string; names: string[]; failed?: boolean }>({ id: "", names: [] })
   useEffect(() => {
-    if (!reportID) return
+    if (!expanded || !reportID || state.id === reportID) return
     let active = true
     void Promise.resolve().then(() => getDetail(reportID)).then(detail => {
       if (active) setState({ id: reportID, names: detail.source === "run" && detail.report.id === reportID ? detail.entries.map(entry => entry.name) : [] })
@@ -1076,9 +1077,13 @@ function ComparisonPlanItems({ reportID, getDetail }: { reportID?: string; getDe
       if (active) setState({ id: reportID, names: [], failed: true })
     })
     return () => { active = false }
-  }, [reportID, getDetail])
+  }, [expanded, reportID, getDetail, state.id])
   if (!reportID) return <span className="text-muted-foreground">—</span>
-  if (state.id !== reportID) return <Spinner className="size-3" aria-label={t("detailLoading")} />
-  if (state.failed) return <span className="text-muted-foreground" title={t("compare.error")}>—</span>
-  return <div className="space-y-0.5 [overflow-wrap:anywhere]">{state.names.length ? state.names.map((name, index) => <div key={index}>{name}</div>) : "—"}</div>
+  return <details onToggle={event => setExpanded(event.currentTarget.open)}>
+    <summary className="cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-ring">{t("comparison.planItems")}</summary>
+    {expanded ? state.id !== reportID ? <Spinner className="mt-1 size-3" aria-label={t("detailLoading")} /> :
+      state.failed ? <div role="alert" className="text-destructive">{t("detailError")} <Button size="xs" variant="ghost"
+        onClick={() => setState({ id: "", names: [] })}>{t("comparison.retry")}</Button></div> :
+        <div className="mt-1 space-y-0.5 [overflow-wrap:anywhere]">{state.names.length ? state.names.map((name, index) => <div key={index}>{name}</div>) : "—"}</div> : null}
+  </details>
 }

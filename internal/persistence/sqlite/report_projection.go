@@ -108,49 +108,74 @@ const reportGeneratedAtSortKeySQL = `
 	)
 `
 
-// Materialize the bounded ID window before accessing report JSON. No result,
-// evidence, artifact, revision-history or authored-catalog reads occur here.
-// Case counters use sealed case summaries; report.verification counts requests,
-// which can outnumber summaries or exist before cancellation seals any case.
+// Select the bounded ID window first. Convert each selected document once,
+// retaining only scalars and counts from one traversal of its case summaries.
 const reportProjectionQuery = `
 WITH latest_reports AS MATERIALIZED (
  SELECT id FROM reports
  ORDER BY ` + reportGeneratedAtSortKeySQL + ` DESC, id DESC LIMIT ?
+), summaries AS MATERIALIZED (
+ SELECT report.id, report.run_id, report.generated_at, (
+   WITH document(body) AS MATERIALIZED (
+     SELECT CASE WHEN json_valid(report.document_json) THEN jsonb(report.document_json) END
+   )
+   SELECT jsonb_object(
+     'current_format', CASE WHEN body IS NOT NULL THEN
+       report.schema_version = ?2 AND
+       json_extract(body, '$.schema_version') = ?2 AND
+       json_extract(body, '$.id') = report.id AND
+       json_extract(body, '$.run_id') = report.run_id AND
+       json_extract(body, '$.generated_at') = report.generated_at AND
+       json_type(body, '$.entry_reports') = 'array' AND
+       json_type(body, '$.case_results') = 'array' AND
+       json_type(body, '$.attachments') = 'array' AND
+       json_type(body, '$.conclusion.issues') = 'array' AND
+       json_type(body, '$.conclusion.passed') IN ('true', 'false') AND
+       json_type(body, '$.verification.passed') = 'integer' AND
+       json_type(body, '$.verification.failed') = 'integer' AND
+       json_type(body, '$.verification.observed') = 'integer' AND
+       json_type(body, '$.verification.indeterminate') = 'integer' AND
+       json_extract(body, '$.plan_snapshot.schema_version') = 1
+     ELSE 0 END,
+     'run_status', json_extract(body, '$.run_status'),
+     'plan_name', json_extract(body, '$.plan_snapshot.plan_document.name'),
+     'model_name', json_extract(body, '$.model.name'),
+     'channel_name', json_extract(body, '$.channel.name'),
+     'passed', json_extract(body, '$.conclusion.passed'),
+     'verdict', json_extract(body, '$.conclusion.verdict'),
+     'issues', json_array_length(body, '$.conclusion.issues'),
+     'attachments', json_array_length(body, '$.attachments'),
+     'cases', (
+       SELECT jsonb_object(
+         'total', count(*),
+         'failed', count(*) FILTER (WHERE status = 'failed'),
+         'passed', count(*) FILTER (WHERE status = 'passed'),
+         'observed', count(*) FILTER (WHERE status = 'not_applicable'),
+         'indeterminate', count(*) FILTER (WHERE status = 'indeterminate')
+       )
+       FROM (
+         SELECT json_extract(result.value, '$.verification.status') AS status
+         FROM json_each(document.body, '$.case_results') AS result
+       )
+     )
+   )
+   FROM document
+ ) AS summary
+ FROM latest_reports AS latest JOIN reports AS report ON report.id = latest.id
 )
-SELECT report.id, report.run_id, report.generated_at,
- CASE WHEN json_valid(report.document_json) THEN
-   report.schema_version = ?2 AND
-   json_extract(report.document_json, '$.schema_version') = ?2 AND
-   json_extract(report.document_json, '$.id') = report.id AND
-   json_extract(report.document_json, '$.run_id') = report.run_id AND
-   json_extract(report.document_json, '$.generated_at') = report.generated_at AND
-   json_type(report.document_json, '$.entry_reports') = 'array' AND
-   json_type(report.document_json, '$.case_results') = 'array' AND
-   json_type(report.document_json, '$.attachments') = 'array' AND
-   json_type(report.document_json, '$.conclusion.issues') = 'array' AND
-   json_type(report.document_json, '$.conclusion.passed') IN ('true', 'false') AND
-   json_type(report.document_json, '$.verification.passed') = 'integer' AND
-   json_type(report.document_json, '$.verification.failed') = 'integer' AND
-   json_type(report.document_json, '$.verification.observed') = 'integer' AND
-   json_type(report.document_json, '$.verification.indeterminate') = 'integer' AND
-   json_extract(report.document_json, '$.plan_snapshot.schema_version') = 1
- ELSE 0 END,
- json_extract(report.document_json, '$.run_status'),
- json_extract(report.document_json, '$.plan_snapshot.plan_document.name'),
- json_extract(report.document_json, '$.model.name'),
- json_extract(report.document_json, '$.channel.name'),
- json_extract(report.document_json, '$.conclusion.passed'),
- json_extract(report.document_json, '$.conclusion.verdict'),
- json_array_length(report.document_json, '$.conclusion.issues'),
- json_array_length(report.document_json, '$.case_results'),
- (SELECT count(*) FROM json_each(report.document_json, '$.case_results') AS result
-  WHERE json_extract(result.value, '$.verification.status') = 'failed'),
- json_array_length(report.document_json, '$.attachments'),
- (SELECT count(*) FROM json_each(report.document_json, '$.case_results') AS result
-  WHERE json_extract(result.value, '$.verification.status') = 'passed'),
- (SELECT count(*) FROM json_each(report.document_json, '$.case_results') AS result
-  WHERE json_extract(result.value, '$.verification.status') = 'not_applicable'),
- (SELECT count(*) FROM json_each(report.document_json, '$.case_results') AS result
-  WHERE json_extract(result.value, '$.verification.status') = 'indeterminate')
-FROM latest_reports AS latest JOIN reports AS report ON report.id = latest.id
+SELECT id, run_id, generated_at, json_extract(summary, '$.current_format'),
+ json_extract(summary, '$.run_status'),
+ json_extract(summary, '$.plan_name'),
+ json_extract(summary, '$.model_name'),
+ json_extract(summary, '$.channel_name'),
+ json_extract(summary, '$.passed'),
+ json_extract(summary, '$.verdict'),
+ json_extract(summary, '$.issues'),
+ json_extract(summary, '$.cases.total'),
+ json_extract(summary, '$.cases.failed'),
+ json_extract(summary, '$.attachments'),
+ json_extract(summary, '$.cases.passed'),
+ json_extract(summary, '$.cases.observed'),
+ json_extract(summary, '$.cases.indeterminate')
+FROM summaries
 `

@@ -158,6 +158,7 @@
     "placeholder": "结论、计划、模型、渠道或编号"
   },
   "comparison": {
+    "planItems": "查看计划项",
     "title": "渠道对比报告",
     "status": "对比状态",
     "view": "查看报告",

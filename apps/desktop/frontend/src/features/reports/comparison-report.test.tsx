@@ -101,7 +101,7 @@ describe("channel comparison reports", () => {
     expect(table).not.toHaveTextContent("Unchanged case")
     expect(table).toHaveTextContent("Reject invalid parameter")
     expect(compareReports).toHaveBeenCalledExactlyOnceWith([data.left.report.id, data.right.report.id], data.left.report.id)
-    expect(data.getDetail).toHaveBeenCalledTimes(source === "list" ? 1 : 0)
+    expect(data.getDetail).not.toHaveBeenCalled()
     await user.click(screen.getByRole("button", { name: "返回报告列表" }))
     expect(screen.getByRole("table", { name: "测试报告目录" })).toBeInTheDocument()
     expect(screen.queryByRole("table", { name: "报告对比结果" })).not.toBeInTheDocument()
@@ -141,7 +141,8 @@ describe("channel comparison reports", () => {
     expect(rows[3]).toHaveTextContent("渠道 B")
     expect(rows[4]).toHaveTextContent("渠道 A")
     expect(data.snapshot).toEqual(original)
-    await waitFor(() => expect(data.getDetail).toHaveBeenCalledTimes(1))
+    await Promise.resolve()
+    expect(data.getDetail).not.toHaveBeenCalled()
   })
 
   it("lists one comparison, searches both channels, and opens details on demand", async () => {
@@ -151,6 +152,8 @@ describe("channel comparison reports", () => {
     expect(within(list).getAllByRole("row")).toHaveLength(4)
     const row = within(list).getAllByRole("row")[1]
     expect(within(row).getAllByRole("cell")[2]).toHaveTextContent("渠道一致性")
+    expect(data.getDetail).not.toHaveBeenCalled()
+    await user.click(within(row).getByText("查看计划项"))
     expect(await within(row).findByText(data.left.entries[0].name)).toBeInTheDocument()
     expect(row).not.toHaveTextContent("渠道 A · 通过 · 1/1")
     expect(row).not.toHaveTextContent("渠道 B · 失败 · 0/1")
@@ -186,6 +189,26 @@ describe("channel comparison reports", () => {
     expect(screen.getByRole("table", { name: "渠道对比用例结果" })).toBeInTheDocument()
   })
 
+  it("releases batch details when returning to the report list and reloads them on reopen", async () => {
+    const data = fixture()
+    const user = userEvent.setup()
+    mount(data)
+
+    expect(await openComparison(user)).toHaveTextContent("失败")
+    const rightReads = () => data.getDetail.mock.calls.filter(([id]) => id === data.right.report.id)
+    expect(rightReads()).toHaveLength(1)
+
+    await user.click(screen.getByRole("button", { name: "返回报告列表" }))
+    const refreshed = structuredClone(data.right)
+    refreshed.entries[0].cases[0].case_id = reportID(99)
+    refreshed.entries[0].cases[0].name = "Reloaded comparison case"
+    data.getDetail.mockImplementation(async id => id === data.left.report.id ? data.left : refreshed)
+
+    await openComparison(user)
+    expect(await screen.findByText("Reloaded comparison case")).toBeInTheDocument()
+    expect(rightReads()).toHaveLength(2)
+  })
+
   it("aligns by entry and case IDs even when names collide and order changes", async () => {
     const data = fixture(); const user = userEvent.setup()
     const secondLeft = { ...data.left.entries[0].cases[0], case_id: reportID(40) }
@@ -207,7 +230,7 @@ describe("channel comparison reports", () => {
 
   it("preserves one side while the other report is pending or fails, and retries", async () => {
     const data = fixture(); const user = userEvent.setup()
-    data.getDetail.mockRejectedValueOnce(new Error("private provider error")).mockRejectedValueOnce(new Error("private provider error"))
+    data.getDetail.mockRejectedValueOnce(new Error("private provider error"))
     mount(data)
     await openComparison(user)
     expect(screen.getByRole("alert")).not.toHaveTextContent("private provider error")
@@ -224,11 +247,13 @@ describe("channel comparison reports", () => {
     await openComparison(user)
     expect(screen.getByRole("table", { name: "渠道对比用例结果" })).toHaveTextContent("等待报告生成")
     expect(screen.getByRole("button", { name: "HTML" })).toBeDisabled()
+    const leftReads = data.getDetail.mock.calls.filter(([id]) => id === data.left.report.id).length
     data.snapshot = { ...data.snapshot, reports: [...data.snapshot.reports, rightReport] }
     rendered.rerender(<I18nextProvider i18n={createAppI18n("zh-CN")}><ReportWorkspace snapshot={data.snapshot} comparisons={data.comparisons}
       getDetail={data.getDetail} exportReport={vi.fn()} saveReportExport={vi.fn()} copyReportPNG={vi.fn()} /></I18nextProvider>)
     await waitFor(() => expect(screen.getByRole("button", { name: "HTML" })).toBeEnabled())
     expect(screen.getByRole("table", { name: "渠道对比用例结果" })).toHaveTextContent("失败")
+    expect(data.getDetail.mock.calls.filter(([id]) => id === data.left.report.id)).toHaveLength(leftReads)
   })
 
   it("exports every case and reflects the folded view", async () => {
@@ -315,7 +340,7 @@ describe("channel comparison reports", () => {
     expect(watermark).toHaveValue("rhzs")
     expect(reader).not.toHaveBeenCalled()
     await user.click(within(inspector).getByRole("button", { name: "JSON" }))
-    await waitFor(() => expect(reader).toHaveBeenCalledTimes(3))
+    await waitFor(() => expect(reader).toHaveBeenCalledTimes(2))
     expect(within(inspector).getByRole("button", { name: "生成中…" })).toBeDisabled()
     expect(watermark).toBeDisabled()
     for (const name of ["HTML", "PNG", "PDF", "复制 PNG"]) {
@@ -357,14 +382,14 @@ describe("channel comparison reports", () => {
       new Promise<typeof data.right>(resolve => { finishRight = resolve }))
     const rendered = mount(data, { getDetail: reader })
     await openComparison(user)
-    await waitFor(() => expect(reader).toHaveBeenCalledTimes(3))
+    await waitFor(() => expect(reader).toHaveBeenCalledTimes(2))
     const refreshed = structuredClone(data.comparisons)
     refreshed.comparisons[0].channels[1].report_ready = false
     rendered.rerender(<I18nextProvider i18n={createAppI18n("zh-CN")}><ReportWorkspace snapshot={data.snapshot} comparisons={refreshed}
       getDetail={reader} exportReport={vi.fn()} saveReportExport={vi.fn()} copyReportPNG={vi.fn()} /></I18nextProvider>)
     finishRight(data.right)
     await waitFor(() => expect(screen.getByRole("button", { name: "HTML" })).toBeEnabled())
-    expect(reader).toHaveBeenCalledTimes(3)
+    expect(reader).toHaveBeenCalledTimes(2)
     expect(screen.getByRole("table", { name: "渠道对比用例结果" })).toHaveTextContent("失败")
   })
 

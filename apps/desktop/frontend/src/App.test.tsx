@@ -2251,7 +2251,7 @@ describe("desktop run workspace", () => {
     expect(screen.getByRole("table", { name: "报告对比结果" })).toHaveTextContent("Reject invalid parameter")
     expect(screen.queryByText("等待报告生成")).not.toBeInTheDocument()
     expect(client.getReports).toHaveBeenCalledTimes(2)
-    expect(client.getReportDetail).toHaveBeenCalledTimes(phase === "already ready" ? 1 : 0)
+    expect(client.getReportDetail).not.toHaveBeenCalled()
     expect(client.launchJob).not.toHaveBeenCalled()
     expect(client.controlJob).not.toHaveBeenCalled()
     await act(async () => { await vi.advanceTimersByTimeAsync(5_000) })

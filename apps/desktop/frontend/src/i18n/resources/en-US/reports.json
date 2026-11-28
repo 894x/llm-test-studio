@@ -158,6 +158,7 @@
     "placeholder": "Verdict, plan, model, channel or ID"
   },
   "comparison": {
+    "planItems": "View plan items",
     "title": "Channel comparison report",
     "status": "Comparison status",
     "view": "View report",

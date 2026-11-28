@@ -28,7 +28,6 @@ export function useComparisonReport({ comparison, snapshot, getDetail, saveRepor
   const [view, setView] = useState({ comparisonID: comparison?.id, hidden: [] as string[] })
   if (view.comparisonID !== comparison?.id) setView({ comparisonID: comparison?.id, hidden: [] })
   const hidden = view.comparisonID === comparison?.id ? view.hidden : []
-  const [loadState, setLoaded] = useState<ChannelReports>({})
   const [retry, setRetry] = useState(0)
   const [exporting, setExporting] = useState<VisualReportFormat | "json" | "copy" | "">("")
   const [exportError, setExportError] = useState("")
@@ -38,42 +37,58 @@ export function useComparisonReport({ comparison, snapshot, getDetail, saveRepor
     reports: Map<string, ReportSnapshot["reports"][number]>; watermark: string
   } | null>(null)
   const exportReady = useRef<((element: HTMLElement) => void) | null>(null)
-  const cache = useRef({ reader: getDetail, reports: new Map<string, Promise<FormalReportDetail>>() })
   const reports = useMemo(() => new Map(snapshot.reports.flatMap(report => report.run_id ? [[report.run_id, report] as const] : [])), [snapshot.reports])
   const targets = comparison?.channels.map(channel => ({ channelID: comparisonTargetKey(channel), runID: channel.run_id, reportID: reports.get(channel.run_id)?.id ?? "" })) ?? []
   const targetKey = JSON.stringify(targets)
   const modelID = comparison?.model_id
-  const loaded: ChannelReports = Object.fromEntries((comparison?.channels ?? []).flatMap(channel => {
-    const value = loadState[comparisonTargetKey(channel)]
-    return value && value.reportID === reports.get(channel.run_id)?.id ? [[comparisonTargetKey(channel), value]] : []
+  // The workspace outlives its report view. Scope full details to the selected batch and view.
+  const scopeKey = JSON.stringify([comparison?.id, modelID, active])
+  const [loadState, setLoadState] = useState(() => ({
+    scopeKey, targetKey, reader: getDetail, cache: new Map<string, Promise<FormalReportDetail>>(), loaded: {} as ChannelReports,
   }))
+  const { cache, loaded } = loadState
+  if (loadState.scopeKey !== scopeKey || loadState.reader !== getDetail) {
+    setLoadState({ scopeKey, targetKey, reader: getDetail, cache: new Map(), loaded: {} })
+  } else if (loadState.targetKey !== targetKey) {
+    const retained = Object.fromEntries(targets.flatMap(({ channelID, reportID }) => {
+      const value = loaded[channelID]
+      return value && value.reportID === reportID ? [[channelID, value]] : []
+    }))
+    setLoadState({ ...loadState, targetKey, loaded: retained })
+  }
+  const setLoaded = useCallback((update: (previous: ChannelReports) => ChannelReports) => {
+    setLoadState(previous => previous.cache === cache && previous.targetKey === targetKey
+      ? { ...previous, loaded: update(previous.loaded) } : previous)
+  }, [cache, setLoadState, targetKey])
 
   const readReport = useCallback((target: { channelID: string; runID: string; reportID: string }): Promise<FormalReportDetail> => {
-    if (cache.current.reader !== getDetail) cache.current = { reader: getDetail, reports: new Map() }
-    const reportCache = cache.current.reports
-    let pending = reportCache.get(target.reportID)
+    let pending = cache.get(target.reportID)
     if (!pending) {
       pending = Promise.resolve().then(() => getDetail(target.reportID)).then(detail => {
         if (detail.source !== "run") throw new Error("Invalid comparison report source")
         return detail
-      }).catch(error => { reportCache.delete(target.reportID); throw error })
-      reportCache.set(target.reportID, pending)
+      })
+      cache.set(target.reportID, pending)
     }
     return pending.then(detail => {
       if (detail.report.run_id !== target.runID || detail.report.channel.id !== target.channelID ||
         detail.report.model.id !== modelID) throw new Error("Mismatched comparison report")
       return detail
     }).catch(error => {
-      if (reportCache.get(target.reportID) === pending) reportCache.delete(target.reportID)
+      if (cache.get(target.reportID) === pending) cache.delete(target.reportID)
       throw error
     })
-  }, [getDetail, modelID])
+  }, [cache, getDetail, modelID])
 
   useEffect(() => {
+    const requests: typeof targets = JSON.parse(targetKey)
+    const reportIDs = new Set(requests.map(target => target.reportID))
+    for (const id of cache.keys()) {
+      if (!reportIDs.has(id)) cache.delete(id)
+    }
     if (!active) return
     let current = true
     // Only report identities trigger reads; progress/name refreshes keep in-flight reads alive.
-    const requests: typeof targets = JSON.parse(targetKey)
     void Promise.all(requests.map(async target => {
       if (!target.reportID) return
       try {
@@ -85,7 +100,7 @@ export function useComparisonReport({ comparison, snapshot, getDetail, saveRepor
       }
     }))
     return () => { current = false }
-  }, [active, readReport, targetKey, retry])
+  }, [active, cache, readReport, retry, setLoaded, targetKey])
 
   const visibleChannels = (comparison?.channels ?? []).filter(channel => !hidden.includes(comparisonTargetKey(channel)))
   const canExport = visibleChannels.length > 0 && visibleChannels.every(channel => reports.has(channel.run_id) && !loaded[comparisonTargetKey(channel)]?.error)
