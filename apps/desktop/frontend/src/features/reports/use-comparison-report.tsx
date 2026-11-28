@@ -12,6 +12,7 @@ import { exportVisualReport as defaultVisualExport, type VisualReportFormat } fr
 import { blobToBase64 } from "./report-export-encoding"
 import { copyReportPNGToClipboard } from "./report-clipboard"
 import { ReportExportControls } from "./report-export-controls"
+import { HTMLRequestEvidence } from "./html-request-evidence"
 import { publicDesktopOperationErrorMessage } from "@/app/desktop-client"
 
 export function useComparisonReport({ comparison, snapshot, getDetail, saveReportExport, copyReportPNG, exportVisualReport = defaultVisualExport, active }: {
@@ -169,6 +170,10 @@ export function useComparisonReport({ comparison, snapshot, getDetail, saveRepor
   const exportSurface = exportDocument ? <div aria-hidden="true" className="pointer-events-none fixed left-[-10000px] top-0 w-[1200px]">
       <article ref={attachExportDocument} data-report-export-document className="relative w-[1200px] bg-background p-4 text-foreground">
         <ComparisonReportBody comparison={exportDocument.comparison} channels={exportDocument.channels} loaded={exportDocument.loaded} reports={exportDocument.reports} paginate={false} />
+        {exporting === "html" ? <HTMLRequestEvidence reports={exportDocument.channels.flatMap(channel => {
+          const detail = exportDocument.loaded[comparisonTargetKey(channel)]?.detail
+          return detail ? [detail] : []
+        })} /> : null}
         <div className="pointer-events-none absolute inset-0 grid grid-cols-2 content-around overflow-hidden" data-report-watermark>
           {Array.from({ length: 8 }, (_, index) => <span key={index} className="-rotate-12 text-center text-4xl font-semibold text-muted-foreground/15">{exportDocument.watermark.trim() || "rhzs"}</span>)}
         </div>

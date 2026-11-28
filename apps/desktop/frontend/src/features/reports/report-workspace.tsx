@@ -42,6 +42,7 @@ import { MAX_COMPARISON_REPORTS, type CompareReports } from "./report-comparison
 import { ReportComparisonView } from "./report-comparison-view"
 import { ComparisonReportInspector } from "./comparison-report-inspector"
 import { ReportExportControls } from "./report-export-controls"
+import { HTMLRequestEvidence } from "./html-request-evidence"
 import { channelVerdict, comparisonTargetLabel, reportFilterValues, reportListItems } from "./report-list-items"
 import { blobToBase64 } from "./report-export-encoding"
 import { copyReportPNGToClipboard } from "./report-clipboard"
@@ -433,6 +434,7 @@ export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, com
         report={exportDocument.report}
         detail={exportDocument.detail}
         watermark={exportDocument.watermark}
+        includeRequestEvidence={exporting === "html"}
       />
     ) : null}
   </ReportSectionVisibility>
@@ -778,11 +780,12 @@ async function fitExportCaseTables(element: HTMLElement) {
   if (extraWidth > 0) element.style.width = `${Math.ceil(initialWidth + extraWidth)}px`
 }
 
-function ReportExportSurface({ ref, report, detail, watermark }: {
+function ReportExportSurface({ ref, report, detail, watermark, includeRequestEvidence }: {
   ref: React.Ref<HTMLElement>
   report: ReportSummary
   detail: ReportDetail
   watermark: string
+  includeRequestEvidence: boolean
 }) {
   const { t, i18n } = useTranslation("reports")
   const label = watermark.trim() || "rhzs"
@@ -799,7 +802,8 @@ function ReportExportSurface({ ref, report, detail, watermark }: {
           {detail.source === "quick_performance" ? <QuickPerformanceBody detail={detail} showExecutionOrigin /> : <RunReportBody detail={detail} summary={report} paginate={false} />}
         </div>
       </ReportExportMode>
-      <div className="absolute inset-0 z-10 grid grid-cols-2 content-around overflow-hidden" data-report-watermark>
+      {includeRequestEvidence ? <HTMLRequestEvidence reports={[detail]} /> : null}
+      <div className="pointer-events-none absolute inset-0 z-10 grid grid-cols-2 content-around overflow-hidden" data-report-watermark>
         {Array.from({ length: 8 }, (_, index) => <span key={index} className="-rotate-12 text-center text-4xl font-semibold text-muted-foreground/15">{label}</span>)}
       </div>
     </article>

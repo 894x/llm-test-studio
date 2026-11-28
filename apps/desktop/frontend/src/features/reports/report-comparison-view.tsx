@@ -19,6 +19,7 @@ import { QuickPerformanceRequestAnalysis } from "@/features/quick-test/quick-per
 import { blobToBase64 } from "./report-export-encoding"
 import { copyReportPNGToClipboard } from "./report-clipboard"
 import { ReportExportControls } from "./report-export-controls"
+import { HTMLRequestEvidence } from "./html-request-evidence"
 import { CaseSeverityBadge } from "./case-severity-badge"
 import { ProtocolCaseComparisonTable } from "./protocol-case-comparison-table"
 import { PROTOCOL_LABELS } from "@/features/catalog/protocols"
@@ -125,6 +126,9 @@ export function ReportComparisonView({ reportIDs, compareReports, saveReportExpo
     {exportData ? <div aria-hidden="true" className="pointer-events-none fixed left-[-10000px] top-0" style={{ width: exportData.width }}>
       <article data-report-export-document ref={element => { if (element && exportReady.current) { exportReady.current(element); exportReady.current = null } }} className="relative bg-background p-4 text-foreground" style={{ width: exportData.width }}>
         <ReportComparisonBody data={exportData.comparison} hiddenReports={hiddenReports} onlyDifferences={onlyDifferences} expanded={expanded} detailReportID={detailReportID} exporting />
+        {exporting === "html" ? <HTMLRequestEvidence reports={exportData.comparison.reports.filter(detail =>
+          !hiddenReports.includes(comparisonReportID(detail))
+        )} /> : null}
         <div data-report-watermark className="pointer-events-none absolute inset-0 grid grid-cols-2 content-around overflow-hidden">
           {Array.from({ length: 8 }, (_, index) => <span key={index} className="-rotate-12 text-center text-4xl font-semibold text-muted-foreground/15">{watermark.trim() || "rhzs"}</span>)}
         </div>

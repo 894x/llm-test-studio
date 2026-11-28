@@ -363,7 +363,17 @@
     "operation": "Export {{format}} report ({{name}})",
     "error": "Report export failed; check local logs",
     "copyOperation": "Copy PNG report ({{name}})",
-    "copyError": "Unable to write to the system clipboard; check local logs"
+    "copyError": "Unable to write to the system clipboard; check local logs",
+    "evidence": {
+      "title": "Requests and responses",
+      "archiveNote": "Payloads come from redacted test records and are subject to capture limits. SSE events are shown in archived order.",
+      "noRequests": "This report has no archived request or response records.",
+      "unassigned": "Unassigned request",
+      "notRecorded": "Not recorded",
+      "response": "Response body",
+      "assembledResponse": "Assembled streaming response",
+      "streamEvents": "SSE response events"
+    }
   },
   "conclusion": {
     "passed": "Passed",

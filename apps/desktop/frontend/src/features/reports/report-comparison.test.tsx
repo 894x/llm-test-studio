@@ -371,6 +371,8 @@ describe("report comparison", () => {
     await user.click(screen.getByRole("button", { name: "复制 PNG" }))
     await waitFor(() => expect(copy).toHaveBeenCalledOnce())
     expect(visual.mock.calls.map(call => call[1])).toEqual(["html", "png", "pdf", "png"])
+    expect(documents[0].querySelector("[data-report-request-evidence]")).toHaveTextContent("opaque-request-id")
+    expect(documents.slice(1).every(document => !document.querySelector("[data-report-request-evidence]"))).toBe(true)
     for (const document of documents) {
       expect(document).not.toHaveTextContent("新增失败")
       expect(document).toHaveTextContent("必过通过")
@@ -396,6 +398,9 @@ describe("report comparison", () => {
     expect(documents[5].querySelector('thead [data-collapsed="true"]')).not.toBeNull()
     expect(documents[5]).toHaveTextContent("必过通过")
     expect(documents[5]).not.toHaveTextContent("容忍失败")
+    const evidence = documents[5].querySelector("[data-report-request-evidence]")
+    expect(evidence).toHaveTextContent(data.ids[0])
+    expect(evidence).not.toHaveTextContent(data.ids[1])
   })
 
   it("accepts the closed DTO and rejects substituted identities or invalid changes", () => {

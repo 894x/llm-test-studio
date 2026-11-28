@@ -1,7 +1,7 @@
 import { isProtocolRunSettings, type ProtocolRunSettings } from "@/features/protocols/types"
 import { isJSONValue, isUUID, type CatalogCaseSeverity, type CatalogProtocol, type CatalogPlanParameterValue } from "@/features/catalog/data"
 import { isProtocol } from "@/features/catalog/protocols"
-import type { AssertionResult, HeaderEvidence, ProtocolObservation, Verification, VerificationSummary } from "@/features/protocols/types"
+import type { AssertionResult, HeaderEvidence, JSONValue, ProtocolObservation, Verification, VerificationSummary } from "@/features/protocols/types"
 import { DesktopDataError } from "@/app/data-error"
 import { translateDesktop as tx } from "@/i18n/runtime"
 import { parseQuickPerformanceReport, type QuickPerformanceReport } from "@/features/quick-test/data"
@@ -42,11 +42,17 @@ export interface ReportMetric {
   samples: number
 }
 
+// Keep the HTML-only event evidence out of the existing comparison JSON exports.
+export const archivedStreamEvents = Symbol("archivedStreamEvents")
+type ReportObservation = Omit<ProtocolObservation, "exchanges"> & {
+  exchanges: (ProtocolObservation["exchanges"][number] & { [archivedStreamEvents]?: JSONValue[] })[]
+}
+
 export interface ReportResult {
   id: string; request_id?: string; entry_id?: string; case_id?: string
   execution_status: "completed" | "failed" | "cancelled"
   verification: Verification
-  observation?: ProtocolObservation
+  observation?: ReportObservation
   failure_kind?: string; error_code?: string
   dimensions?: Record<string, string>; metrics: Record<string, number>
 }
@@ -348,7 +354,7 @@ function parseAssertion(value: unknown, depth = 0): AssertionResult {
     ...(value.actual !== undefined ? { actual: structuredClone(value.actual) } : {}),
     ...(Array.isArray(value.children) ? { children: value.children.map(item => parseAssertion(item, depth + 1)) } : {}) }
 }
-function parseObservation(value: unknown): ProtocolObservation {
+function parseObservation(value: unknown): ReportObservation {
   if (!isRecord(value) || !isProtocol(value.protocol) || !isRecord(value.metrics) ||
     !Object.values(value.metrics).every(item => typeof item === "number" && Number.isFinite(item)) ||
     (value.http_status !== undefined && !isPositiveInteger(value.http_status)) ||
@@ -372,10 +378,13 @@ function parseObservation(value: unknown): ProtocolObservation {
         typeof item.elapsed_ms !== "number" || !Number.isFinite(item.elapsed_ms) ||
         (item.http_status !== undefined && !isPositiveInteger(item.http_status)) ||
         (item.request_body !== undefined && !isJSONValue(item.request_body)) || (item.response !== undefined && !isJSONValue(item.response))) throw invalidReport()
+      const events: unknown = item.events
+      if (events !== undefined && (!Array.isArray(events) || !events.every(isJSONValue))) throw invalidReport()
       return { step: item.step, method: item.method, path: item.path, elapsed_ms: item.elapsed_ms,
         ...(item.http_status !== undefined ? { http_status: item.http_status as number } : {}),
         ...(item.request_body !== undefined ? { request_body: structuredClone(item.request_body) } : {}),
         ...(item.response !== undefined ? { response: structuredClone(item.response) } : {}),
+        ...(events !== undefined ? { [archivedStreamEvents]: structuredClone(events) } : {}),
         ...(item.request_headers === undefined ? {} : { request_headers: parseHeaderEvidence(item.request_headers) }),
         ...(item.response_headers === undefined ? {} : { response_headers: parseHeaderEvidence(item.response_headers) }) }
     }),

@@ -363,7 +363,17 @@
     "operation": "导出 {{format}} 报告（{{name}}）",
     "error": "报告导出失败，请检查本地日志",
     "copyOperation": "复制 PNG 报告（{{name}}）",
-    "copyError": "无法写入系统剪贴板，请检查本地日志"
+    "copyError": "无法写入系统剪贴板，请检查本地日志",
+    "evidence": {
+      "title": "请求与响应",
+      "archiveNote": "载荷取自测试时保存的脱敏记录，受采集大小限制。SSE 按归档的事件顺序展示。",
+      "noRequests": "此报告没有归档的请求与响应记录。",
+      "unassigned": "未归属的请求",
+      "notRecorded": "未记录",
+      "response": "响应体",
+      "assembledResponse": "流式响应汇总",
+      "streamEvents": "SSE 响应事件"
+    }
   },
   "conclusion": {
     "passed": "通过",
