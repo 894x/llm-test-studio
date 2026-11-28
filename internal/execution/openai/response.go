@@ -9,6 +9,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/894x/llm-test-studio/internal/execution/firsttoken"
 	"github.com/894x/llm-test-studio/internal/execution/load"
 )
 
@@ -128,6 +129,7 @@ func readStream(state *executionState, body io.Reader, endpoint endpointKind, st
 		if text {
 			observation.SemanticChunkCount++
 			if observation.SemanticChunkCount == 1 {
+				firsttoken.Observe(state.requestContext)
 				firstText = eventAt
 				observation.TTFTAny = eventAt
 				observation.TTFT = eventAt

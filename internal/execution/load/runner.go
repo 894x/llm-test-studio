@@ -413,6 +413,9 @@ func newRunState(profile domain.LoadProfile, options Options) (*runState, error)
 	if err != nil {
 		return nil, fmt.Errorf("invalid request timeout: %w", err)
 	}
+	if options.ExecutorHandlesRequestTimeout {
+		timeout = 0
+	}
 	sendWindow, err := durationFromMilliseconds(profile.DurationMS)
 	if err != nil {
 		return nil, fmt.Errorf("invalid load duration: %w", err)
@@ -880,8 +883,12 @@ func executeOne(
 	request Request,
 	completed chan<- Observation,
 ) {
-	requestContext, cancel := context.WithTimeout(parent, timeout)
-	defer cancel()
+	requestContext := parent
+	if timeout > 0 {
+		var cancel context.CancelFunc
+		requestContext, cancel = context.WithTimeout(parent, timeout)
+		defer cancel()
+	}
 	started := time.Now()
 	observation := executeSafely(requestContext, executor, request)
 	finished := time.Now()

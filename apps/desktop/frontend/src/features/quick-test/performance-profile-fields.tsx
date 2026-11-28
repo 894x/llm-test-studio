@@ -11,8 +11,9 @@ import { MAX_PERFORMANCE_REQUESTS, PERFORMANCE_BUDGET_FIELDS,
   omitFieldError, performanceRequestBudget, performanceCapacityTargets, performanceNeedsSeed,
   formatNumber, formatCapacityTarget, type PerformanceNumberFieldName } from "./performance-profile"
 
-export function PerformanceProfileFields({ editor, pending, actionsContainer }: {
+export function PerformanceProfileFields({ editor, pending, actionsContainer, firstTokenTimeout = false }: {
   editor: ReturnType<typeof usePerformanceProfileEditor>; pending: boolean; actionsContainer?: HTMLElement | null
+  firstTokenTimeout?: boolean
 }) {
   const { t: tx } = useTranslation()
   const { t } = useTranslation("quickTest")
@@ -209,7 +210,9 @@ export function PerformanceProfileFields({ editor, pending, actionsContainer }: 
                 )}
                 <PerformanceNumberField
                   field="timeoutSeconds"
-                  label={tx("desktop:quick-test_request_timeout_seconds")}
+                  label={firstTokenTimeout
+                    ? tx("desktop:quick-test_first_token_timeout_seconds")
+                    : tx("desktop:quick-test_request_timeout_seconds")}
                   value={form.timeoutSeconds}
                   min={1}
                   max={600}

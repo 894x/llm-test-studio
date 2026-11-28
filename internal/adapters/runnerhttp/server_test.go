@@ -60,7 +60,7 @@ func capabilities() jobcontract.RunnerCapabilities {
 		Protocols: []string{"openai-chat", "openai-responses", "anthropic-messages"},
 		Features: []string{
 			jobcontract.FeatureExecutionOrigin, jobcontract.FeaturePerformanceArchives, "warmup", "ramp", "capacity", "open_loop",
-			"time_slices", "normal_workload", "random_input",
+			"time_slices", "normal_workload", "random_input", jobcontract.FeaturePerformanceFirstTokenTimeout,
 		},
 	}
 }

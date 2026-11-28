@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/894x/llm-test-studio/internal/execution/firsttoken"
 	"github.com/894x/llm-test-studio/internal/protocols/runtime"
 	"github.com/894x/llm-test-studio/internal/testspec"
 )
@@ -114,7 +115,7 @@ func (module *Module) Execute(ctx context.Context, execution runtime.Execution) 
 		decoder := module.NewDecoder()
 		events := []json.RawMessage{}
 		if strings.HasPrefix(strings.ToLower(response.HTTP.Header.Get("Content-Type")), "text/event-stream") {
-			events = readStream(response, decoder, &observation)
+			events = readStream(requestContext, response, decoder, &observation)
 		} else {
 			parseJSON(response, decoder, &observation)
 		}
@@ -151,7 +152,12 @@ func parseJSON(response runtime.Response, decoder Decoder, observation *testspec
 	decoder.JSON(root, observation)
 }
 
-func readStream(response runtime.Response, decoder Decoder, observation *testspec.Observation) []json.RawMessage {
+func readStream(
+	ctx context.Context,
+	response runtime.Response,
+	decoder Decoder,
+	observation *testspec.Observation,
+) []json.RawMessage {
 	defer response.HTTP.Body.Close()
 	completed := false
 	observation.StreamCompleted = &completed
@@ -187,6 +193,7 @@ func readStream(response runtime.Response, decoder Decoder, observation *testspe
 			elapsed := runtime.Milliseconds(response.Started)
 			observation.Metrics["semantic_chunk_count"]++
 			if _, exists := observation.Metrics["ttft_ms"]; !exists {
+				firsttoken.Observe(ctx)
 				observation.Metrics["ttft_ms"] = elapsed
 			}
 			if observation.Metrics["semantic_chunk_count"] == 2 {

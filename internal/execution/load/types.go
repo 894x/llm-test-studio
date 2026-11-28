@@ -116,6 +116,9 @@ type Options struct {
 	// already-started requests to drain normally.
 	StopSending <-chan struct{}
 	OnProgress  func(Progress)
+	// ExecutorHandlesRequestTimeout leaves the request lifetime to the executor
+	// and the run context. The configured profile is still validated.
+	ExecutorHandlesRequestTimeout bool
 	// MaxOpenLoopInFlight may lower, but never raise, the process safety limit.
 	// It is primarily useful for constrained hosts and deterministic tests.
 	MaxOpenLoopInFlight uint64

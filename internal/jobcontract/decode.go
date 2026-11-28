@@ -31,6 +31,7 @@ const (
 	scopeBoolean
 	scopeHeaderEvidenceBoolean
 	scopeProtocolComparisonBoolean
+	scopeFirstTokenTimeoutBoolean
 )
 
 // Scan collection counts before decoding typed slices. A bounded byte body can
@@ -52,15 +53,19 @@ func scanValue(decoder *json.Decoder, scope documentScope) error {
 	if err != nil {
 		return invalid("body")
 	}
-	if scope == scopeBoolean || scope == scopeHeaderEvidenceBoolean || scope == scopeProtocolComparisonBoolean {
+	switch scope {
+	case scopeBoolean, scopeHeaderEvidenceBoolean, scopeProtocolComparisonBoolean, scopeFirstTokenTimeoutBoolean:
 		if _, ok := token.(bool); !ok {
-			if scope == scopeProtocolComparisonBoolean {
+			switch scope {
+			case scopeProtocolComparisonBoolean:
 				return invalid("spec.comparison")
-			}
-			if scope == scopeHeaderEvidenceBoolean {
+			case scopeHeaderEvidenceBoolean:
 				return invalid("http_header_evidence")
+			case scopeFirstTokenTimeoutBoolean:
+				return invalid("spec.performance.first_token_timeout")
+			default:
+				return invalid("functional_progress")
 			}
-			return invalid("functional_progress")
 		}
 		return nil
 	}
@@ -150,6 +155,10 @@ func childScope(parent documentScope, name string) documentScope {
 		case "protocol_comparison", "protocol_suite":
 			return scopeProtocolComparisonBoolean
 		}
+	case scopePerformance:
+		if name == "first_token_timeout" {
+			return scopeFirstTokenTimeoutBoolean
+		}
 	}
 	return scopeUnknown
 }
@@ -200,7 +209,9 @@ func envelopeFields(scope documentScope) []string {
 	case scopeTarget:
 		return []string{"kind", "node_id"}
 	case scopePerformance:
-		return []string{"report_id", "protocol", "address_mode", "base_url", "endpoint", "model_id", "profile"}
+		return []string{
+			"report_id", "protocol", "address_mode", "base_url", "endpoint", "model_id", "profile", "first_token_timeout",
+		}
 	case scopeRun:
 		return []string{"meta", "plan_id", "snapshot"}
 	default:

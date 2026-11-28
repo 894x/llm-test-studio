@@ -513,12 +513,15 @@ func TestPerformanceInputBudgetGatesDynamicRunsWithoutTouchingFixedFastPath(t *t
 	command.WorkloadMode = PerformanceWorkloadNormal
 	command.RandomSeed = 1
 	command.TimeoutMS = 20
-	blocked, err := service.RunPerformance(context.Background(), command)
+	blockedContext, cancelBlocked := context.WithTimeout(t.Context(), 150*time.Millisecond)
+	defer cancelBlocked()
+	blocked, err := service.RunPerformance(blockedContext, command)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if blocked.Success || len(blocked.Samples) != 1 || !blocked.Samples[0].TimedOut || calls.Load() != 1 {
-		t.Fatalf("blocked dynamic report = %#v, transport calls = %d", blocked, calls.Load())
+	if blockedContext.Err() != context.DeadlineExceeded || blocked.Success || calls.Load() != 1 {
+		t.Fatalf("blocked dynamic report = %#v, transport calls = %d, deadline = %v",
+			blocked, calls.Load(), blockedContext.Err())
 	}
 
 	releaseBudget()

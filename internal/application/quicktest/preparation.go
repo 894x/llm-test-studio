@@ -124,7 +124,9 @@ func (service *Service) BuildPerformance(
 	if err != nil {
 		return preparedPerformance(report, ""), nil, ErrorCredentialRequired
 	}
-	return preparedPerformance(report, reportID), lease, ""
+	prepared := preparedPerformance(report, reportID)
+	prepared.FirstTokenTimeout = true
+	return prepared, lease, ""
 }
 
 func (service *Service) applySelectedChannel(ctx context.Context, command *PerformanceCommand) domain.ErrorCode {

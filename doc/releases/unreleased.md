@@ -2,6 +2,10 @@
 
 当前正式版本为 [v0.2.2](v0.2.2.md)。
 
+- 快速性能测试默认使用 60 秒首字超时。首个正文或推理内容按时到达后，继续读取响应流。
+  本地 HTTP 回归覆盖 OpenAI Chat、OpenAI Responses 和 Anthropic Messages 的首字超时、
+  慢速尾流和旧任务的整请求超时。远程执行和降级要求见[兼容性政策](../compatibility-policy.md)。
+
 - 快速测试可将一个套件或计划并行投递到 OpenAI Chat、OpenAI Responses 和
   Anthropic Messages。报告页按用例对齐三种协议，支持查看原始证据。
   桌面和 runner 共用 SQLite v5 迁移及执行能力检查，升级与降级见

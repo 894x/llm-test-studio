@@ -683,7 +683,7 @@ describe("Suite quick task workspace", () => {
     expect(screen.getByLabelText("模型 ID")).toHaveValue("past-performance-model")
     expect(screen.getByLabelText("API Key")).toHaveValue("")
     expect(screen.getByLabelText("并发数", { exact: true })).toHaveValue(3)
-    expect(screen.getByLabelText("单请求超时（秒）")).toHaveValue(9)
+    expect(screen.getByLabelText("首字超时（秒）")).toHaveValue(9)
     expect(screen.getByRole("checkbox", { name: "随机输入" })).toBeChecked()
     await user.clear(screen.getByLabelText("请求数", { exact: true }))
     await user.type(screen.getByLabelText("请求数", { exact: true }), "99")

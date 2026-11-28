@@ -6,11 +6,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"net/http"
-	"reflect"
 	"time"
 
 	"github.com/894x/llm-test-studio/internal/application/jobhost"
-	"github.com/894x/llm-test-studio/internal/application/quicktest"
 	"github.com/894x/llm-test-studio/internal/domain"
 	"github.com/894x/llm-test-studio/internal/jobcontract"
 )
@@ -39,16 +37,12 @@ func (handler *Handler) performanceArchive(writer http.ResponseWriter, request *
 		return
 	}
 	report, reference := archive.Report, archive.Reference
-	prepared := quicktest.PreparedPerformance{
-		ReportID: report.ReportID, Protocol: report.Protocol, AddressMode: report.AddressMode,
-		BaseURL: report.BaseURL, Endpoint: report.Endpoint, ModelID: report.ModelID, Profile: report.Profile,
-	}
 	canonical, err := jobcontract.EncodePerformanceArchive(report)
 	digest := sha256.Sum256(archive.Document)
 	validReference := reference.Kind == jobcontract.KindPerformance && reference.ID == reportID && reference.RunID == ""
 	validBytes := err == nil && bytes.Equal(canonical, archive.Document) &&
 		reference.Size == int64(len(archive.Document)) && reference.SHA256 == hex.EncodeToString(digest[:])
-	if !validReference || !validBytes || !reflect.DeepEqual(prepared, *spec.Spec.Performance) {
+	if !validReference || !validBytes || !spec.Spec.Performance.MatchesReport(report) {
 		writeOperationError(writer, jobhost.ErrUnavailable)
 		return
 	}

@@ -22,6 +22,7 @@ import (
 
 	"github.com/894x/llm-test-studio/internal/credentials"
 	"github.com/894x/llm-test-studio/internal/domain"
+	"github.com/894x/llm-test-studio/internal/execution/firsttoken"
 	"github.com/894x/llm-test-studio/internal/execution/load"
 )
 
@@ -515,6 +516,7 @@ func (client *Client) execute(ctx context.Context, scheduled load.Request, prepa
 	// finish always clears this copy after evidence publication and on panics.
 	defer request.Header.Del("Authorization")
 
+	firsttoken.Start(request.Context(), time.Now())
 	response, err := state.httpClient.Do(request)
 	observation.TTFB = time.Duration(firstByteNanos.Load())
 	if response != nil && response.Body != nil && !isNilInterface(response.Body) {

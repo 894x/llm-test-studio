@@ -10,6 +10,7 @@ import (
 const FeatureExecutionOrigin = "execution_origin"
 const FeatureMixedPlanItems = "mixed_plan_items"
 const FeaturePerformanceAffinity = "performance_affinity"
+const FeaturePerformanceFirstTokenTimeout = "performance_first_token_timeout"
 const FeatureFunctionalProgress = "functional_progress"
 const FeatureCaseDescriptions = "case_descriptions"
 const FeatureCacheWriteHeaders = "cache_write_headers"
@@ -42,6 +43,9 @@ func (capabilities RunnerCapabilities) SupportsJob(spec JobSpec) bool {
 		performance := spec.Spec.Performance
 		protocols = append(protocols, string(performance.Protocol))
 		features = append(features, performanceFeatures(performance.Profile)...)
+		if performance.FirstTokenTimeout {
+			features = append(features, FeaturePerformanceFirstTokenTimeout)
+		}
 	} else {
 		for _, run := range spec.PreparedRuns() {
 			protocols = append(protocols, string(run.Snapshot.Channel.Protocol))

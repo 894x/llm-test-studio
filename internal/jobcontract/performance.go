@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"math"
-	"reflect"
 	"time"
 
 	"github.com/894x/llm-test-studio/internal/application/quicktest"
@@ -118,12 +117,7 @@ func (observation PerformanceObservation) ValidateFor(spec JobSpec) error {
 	if spec.Kind != KindPerformance || spec.Spec.Performance == nil || observation.JobID != spec.JobID {
 		return invalid("performance_observation.owner")
 	}
-	report := observation.Checkpoint.Report
-	actual := quicktest.PreparedPerformance{
-		ReportID: report.ReportID, Protocol: report.Protocol, AddressMode: report.AddressMode,
-		BaseURL: report.BaseURL, Endpoint: report.Endpoint, ModelID: report.ModelID, Profile: report.Profile,
-	}
-	if !reflect.DeepEqual(actual, *spec.Spec.Performance) {
+	if !spec.Spec.Performance.MatchesReport(observation.Checkpoint.Report) {
 		return invalid("performance_observation.input")
 	}
 	return nil

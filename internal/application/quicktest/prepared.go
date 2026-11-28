@@ -2,6 +2,7 @@ package quicktest
 
 import (
 	"errors"
+	"reflect"
 	"strings"
 
 	"github.com/894x/llm-test-studio/internal/domain"
@@ -19,6 +20,15 @@ type PreparedPerformance struct {
 	Endpoint    string             `json:"endpoint"`
 	ModelID     string             `json:"model_id"`
 	Profile     PerformanceProfile `json:"profile"`
+	// Omitted by previously submitted jobs and by authored Plan entries, which
+	// continue to use the whole-request deadline.
+	FirstTokenTimeout bool `json:"first_token_timeout,omitempty"`
+}
+
+// MatchesReport checks the input fields carried by reports and checkpoints.
+func (prepared PreparedPerformance) MatchesReport(report PerformanceReport) bool {
+	prepared.FirstTokenTimeout = false
+	return reflect.DeepEqual(prepared, preparedPerformance(report, report.ReportID))
 }
 
 func preparedPerformance(report PerformanceReport, id string) PreparedPerformance {

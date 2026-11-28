@@ -277,7 +277,12 @@ export function QuickPerformancePanel({
                   <FieldDescription>{t(availablePlans.length ? "performance.planHint" : "performance.noPlans")}</FieldDescription>
                 </FieldContent>
               </Field> : null}
-              <PerformanceProfileFields editor={editor} pending={pending || blocked} actionsContainer={actionsContainer} />
+              <PerformanceProfileFields
+                editor={editor}
+                pending={pending || blocked}
+                actionsContainer={actionsContainer}
+                firstTokenTimeout
+              />
               {operationError ? (
                 <FieldError className="rounded-md border border-destructive/25 bg-destructive-soft p-3">
                   {localizeStoredMessage(operationError, tx)}

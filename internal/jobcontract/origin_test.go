@@ -89,7 +89,7 @@ func TestReceiptDecoderRequiresEveryCurrentOriginField(t *testing.T) {
 
 func TestNewSubmissionRequiresExecutionOriginCapability(t *testing.T) {
 	capabilities := RunnerCapabilities{JobKinds: []Kind{KindPerformance}, Protocols: []string{"openai-chat"},
-		Features: []string{"warmup", "ramp", "capacity", "open_loop", "time_slices", "normal_workload", "random_input"}}
+		Features: []string{FeaturePerformanceFirstTokenTimeout}}
 	spec := performanceSpec(t)
 	if capabilities.SupportsJob(spec) {
 		t.Fatal("runner without immutable execution origin accepted a new submission")

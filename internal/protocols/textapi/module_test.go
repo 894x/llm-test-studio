@@ -71,7 +71,9 @@ func TestReadStreamMeasuresSecondSemanticChunkAfterFirstFrame(t *testing.T) {
 		}
 	}()
 	observation := runtime.NewObservation("timing-test")
-	readStream(runtime.Response{Started: time.Now(), HTTP: &http.Response{Body: reader}}, timingDecoder{}, &observation)
+	readStream(context.Background(), runtime.Response{
+		Started: time.Now(), HTTP: &http.Response{Body: reader},
+	}, timingDecoder{}, &observation)
 	<-done
 	metrics := observation.Metrics
 	if metrics["semantic_chunk_count"] != 3 ||

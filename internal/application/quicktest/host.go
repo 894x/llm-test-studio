@@ -16,6 +16,7 @@ import (
 
 	"github.com/894x/llm-test-studio/internal/credentials"
 	"github.com/894x/llm-test-studio/internal/domain"
+	"github.com/894x/llm-test-studio/internal/execution/firsttoken"
 	"github.com/894x/llm-test-studio/internal/execution/load"
 	"github.com/894x/llm-test-studio/internal/execution/openai"
 	"github.com/894x/llm-test-studio/internal/protocol"
@@ -43,10 +44,21 @@ type ExecutionOptions struct {
 }
 
 type performanceControl struct {
-	reportID    string
-	stop        <-chan struct{}
-	onProgress  func(PerformanceProgress)
-	checkpoints *performanceCheckpointObserver
+	reportID          string
+	stop              <-chan struct{}
+	onProgress        func(PerformanceProgress)
+	checkpoints       *performanceCheckpointObserver
+	firstTokenTimeout bool
+}
+
+func (control performanceControl) runLoad(
+	ctx context.Context,
+	profile domain.LoadProfile,
+	executor load.Executor,
+	options load.Options,
+) (load.Outcome, error) {
+	options.ExecutorHandlesRequestTimeout = control.firstTokenTimeout
+	return load.Run(ctx, profile, executor, options)
 }
 
 func NewHost(dependencies HostDependencies) *Host {
@@ -95,6 +107,7 @@ func (service *Host) ExecutePrepared(
 	onProgress := options.OnProgress
 	control := performanceControl{
 		reportID: prepared.ReportID, stop: options.StopSending, onProgress: onProgress, checkpoints: checkpoints,
+		firstTokenTimeout: prepared.FirstTokenTimeout,
 	}
 	requestBudget, measuredCap, budgetErr := preparePerformanceProfile(report.Profile)
 	if budgetErr != nil {
@@ -154,6 +167,9 @@ func (service *Host) ExecutePrepared(
 		return report, nil
 	}
 	defer cleanup()
+	if prepared.FirstTokenTimeout {
+		executor = firstTokenPerformanceExecutor(executor, time.Duration(prepared.Profile.TimeoutMS)*time.Millisecond)
+	}
 	executor = streamingPerformanceExecutor(executor)
 	if err := checkpoints.emit(ctx, PerformanceCheckpoint{
 		Stage: PerformanceStagePreparing, Boundary: PerformanceBoundaryCompleted, Report: report,
@@ -168,7 +184,7 @@ func (service *Host) ExecutePrepared(
 			return report, err
 		}
 		warmupProfile := performanceWarmupProfile(report.Profile)
-		warmupOutcome, warmupErr := load.Run(
+		warmupOutcome, warmupErr := control.runLoad(
 			ctx,
 			warmupProfile,
 			namespacedPerformanceExecutor(executor, performanceWarmupRequestIndexBase),
@@ -218,7 +234,7 @@ func (service *Host) ExecutePrepared(
 		if prepared.Profile.LoadMode == domain.LoadOpenLoop {
 			rampOptions.MaxOpenLoopInFlight = uint64(prepared.Profile.MaxInFlight)
 		}
-		rampOutcome, rampErr := load.Run(
+		rampOutcome, rampErr := control.runLoad(
 			ctx,
 			rampProfile,
 			namespacedPerformanceExecutor(executor, performanceRampRequestIndexBase),
@@ -277,7 +293,7 @@ func (service *Host) ExecutePrepared(
 	evidenceRecorder.enableFresh()
 	loadOptions := performanceLoadOptions(report.Profile, measuredCap, onProgress)
 	loadOptions.StopSending = options.StopSending
-	outcome, runErr := load.Run(
+	outcome, runErr := control.runLoad(
 		ctx,
 		profile,
 		executor,
@@ -313,6 +329,20 @@ func (service *Host) ExecutePrepared(
 		service.archivePerformanceReport(ctx, &report, prepared.ReportID)
 	}
 	return report, nil
+}
+
+func firstTokenPerformanceExecutor(executor load.Executor, budget time.Duration) load.Executor {
+	return func(ctx context.Context, request load.Request) (observation load.Observation) {
+		ctx, finish := firsttoken.WithTimeout(ctx, budget)
+		defer func() {
+			if finish() || observation.ErrorCode == load.ErrorTimeout {
+				observation.Success = false
+				observation.TimedOut = true
+				observation.ErrorCode = load.ErrorTimeout
+			}
+		}()
+		return executor(ctx, request)
+	}
 }
 
 func streamingPerformanceExecutor(executor load.Executor) load.Executor {
@@ -385,7 +415,7 @@ func (service *Host) runPerformanceCapacity(
 		if workload != nil && workload.profile.RandomInput {
 			workload.rungIndex = rungIndex + 1
 		}
-		outcome, runErr := load.Run(
+		outcome, runErr := control.runLoad(
 			ctx,
 			performanceLoadProfile(effectiveProfile, effectiveProfile.RequestCount),
 			executor,

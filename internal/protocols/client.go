@@ -12,6 +12,7 @@ import (
 
 	"github.com/894x/llm-test-studio/internal/credentials"
 	"github.com/894x/llm-test-studio/internal/domain"
+	"github.com/894x/llm-test-studio/internal/execution/firsttoken"
 	"github.com/894x/llm-test-studio/internal/protocol"
 	"github.com/894x/llm-test-studio/internal/protocols/runtime"
 	"github.com/894x/llm-test-studio/internal/testspec"
@@ -103,9 +104,13 @@ func (client *Client) Execute(ctx context.Context, execution Execution) (testspe
 	if len(inputs.Files) != 0 && execution.Assets == nil {
 		return testspec.Result{}, testspec.ErrFileInputsUnsupported
 	}
-	timeout := execution.Spec.ExecutionTimeoutMS(execution.Settings.TimeoutMS)
-	runContext, cancel := context.WithTimeout(call.ctx, time.Duration(timeout)*time.Millisecond)
-	defer cancel()
+	runContext := call.ctx
+	if !firsttoken.Enabled(runContext) {
+		timeout := execution.Spec.ExecutionTimeoutMS(execution.Settings.TimeoutMS)
+		var cancel context.CancelFunc
+		runContext, cancel = context.WithTimeout(call.ctx, time.Duration(timeout)*time.Millisecond)
+		defer cancel()
+	}
 	observation := state.module.Execute(runContext, runtime.Execution{
 		Spec: execution.Spec, Inputs: inputs, Random: execution.Random,
 		Settings: execution.Settings, Transport: client, Assets: execution.Assets,
@@ -172,6 +177,7 @@ func (client *Client) Send(ctx context.Context, request runtime.Request) (runtim
 		traceMu.Unlock()
 	}}
 	httpRequest = httpRequest.WithContext(httptrace.WithClientTrace(call.ctx, trace))
+	firsttoken.Start(httpRequest.Context(), started)
 	response, err := state.http.Do(httpRequest)
 	closeErr := wire.Close()
 	traceMu.Lock()

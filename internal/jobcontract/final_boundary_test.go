@@ -95,12 +95,31 @@ func TestTaskCapabilitiesRequireConfiguredPerformanceAndRunFeatures(t *testing.T
 	}
 }
 
+func TestFirstTokenTimeoutCapabilityPreservesLegacyPerformanceJobs(t *testing.T) {
+	spec := performanceSpec(t)
+	spec.Spec.Performance.FirstTokenTimeout = false
+	legacy := completeTaskCapabilities()
+	legacy.Features = slices.DeleteFunc(legacy.Features, func(feature string) bool {
+		return feature == FeaturePerformanceFirstTokenTimeout
+	})
+	if !legacy.SupportsJob(spec) {
+		t.Fatal("the old prepared job must still work with a legacy runner")
+	}
+	spec.Spec.Performance.FirstTokenTimeout = true
+	frozen, err := spec.Freeze()
+	if err != nil || !frozen.Spec.Performance.FirstTokenTimeout {
+		t.Fatalf("first-token mode did not survive freezing: %v", err)
+	}
+	assertConfiguredFeatureRequired(t, frozen, FeaturePerformanceFirstTokenTimeout)
+}
+
 func completeTaskCapabilities() RunnerCapabilities {
 	return RunnerCapabilities{
 		JobKinds: []Kind{KindRun, KindPerformance, KindComparison}, Protocols: []string{"openai-chat"},
 		Features: []string{
 			FeatureExecutionOrigin, FeatureMixedPlanItems, "warmup", "ramp", "capacity", "open_loop", "time_slices",
 			"normal_workload", "random_input", "assets", FeaturePerformanceAffinity, FeatureCaseDescriptions,
+			FeaturePerformanceFirstTokenTimeout,
 			FeatureCacheWriteHeaders,
 			FeatureJSONPrefixAssertions,
 			FeatureSequenceSteps,
