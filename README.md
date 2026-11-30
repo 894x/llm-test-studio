@@ -18,7 +18,7 @@
 > [!NOTE]
 > LLM Test Studio is publicly available under Apache-2.0. See the [compatibility and data-upgrade policy](doc/compatibility-policy.md) before changing released contracts or upgrading stored data.
 
-New in [v0.2.2](doc/releases/v0.2.2.md): Chat streaming final-usage compatibility and consistent report status badges. Update remote runners separately to use the parser fix; existing data formats and historical conclusions remain unchanged.
+`v0.2.3` adds three-protocol quick comparisons, an archived Case matrix, and request evidence in HTML exports. Back up your workspace before the SQLite v5 upgrade and update remote runners separately before using the new execution modes. [v0.2.3 release notes](doc/releases/v0.2.3.md)
 
 ## Product proof
 
