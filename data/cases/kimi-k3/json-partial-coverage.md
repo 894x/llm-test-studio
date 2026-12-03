@@ -29,7 +29,7 @@ guide's workflow with independently authored product data and explicit types.
 ## Inventory and scenario matrix
 
 All requests use POST Chat Completions with explicit `messages` and `stream`,
-and a 1024-token output budget. The Run binds model/URL/credential. Every pair
+and a 2048-token output budget. The Run binds model/URL/credential. Every pair
 differs only in `stream`; no temperature or token baseline is assumed.
 Core scenarios set `thinking.type=disabled`; extraction omits thinking controls
 as in the guide. No request combines thinking and reasoning-effort controls.

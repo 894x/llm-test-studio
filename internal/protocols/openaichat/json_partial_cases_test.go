@@ -74,7 +74,7 @@ func TestJSONPartialCasePairsPreserveParametersAndValidateJSONFormat(t *testing.
 					if body["stream"] != (mode == "stream") {
 						t.Fatalf("wrong request mode: %s", request.Body.Body)
 					}
-					if body["max_tokens"] != float64(1024) {
+					if body["max_tokens"] != float64(2048) {
 						t.Fatalf("wrong output budget: %s", request.Body.Body)
 					}
 					if _, exists := body["response_format"]; exists {
