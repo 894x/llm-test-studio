@@ -347,21 +347,6 @@
   }
 }
 
-/* Paint an opaque rectangle below the rounded header cells, including in
-   browsers that do not composite a sticky table section's background. */
-.table-header-surface {
-  isolation: isolate;
-}
-
-.table-header-surface::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 -2px;
-  z-index: -1;
-  background: var(--background);
-  pointer-events: none;
-}
-
 /* Matrix axes use an opaque fill so fixed labels also cover scrolled cells. */
 .catalog-matrix tbody > tr:hover > * {
   background: var(--background);
@@ -378,11 +363,21 @@
   background: color-mix(in srgb, var(--primary) 24%, var(--background));
 }
 
-/* Sticky cells cover scrolled content even at their rounded corners. */
+/* Paint the backing on cells. WebKit can size a pseudo-element on a sticky
+   header group to the entire table, obscuring the body. */
+@layer components {
+  .table-header-surface > tr > * {
+    position: relative;
+  }
+}
+
+.table-header-surface > tr > *,
 .table-sticky-cell {
   isolation: isolate;
 }
 
+.table-header-surface > tr > *::before,
+.table-header-surface > tr > *::after,
 .table-sticky-cell::before,
 .table-sticky-cell::after {
   content: "";
@@ -392,10 +387,16 @@
   pointer-events: none;
 }
 
+.table-header-surface > tr > *::before,
 .table-sticky-cell::before {
   background: var(--background);
 }
 
+.table-header-surface > tr:last-child > *::before {
+  bottom: -2px;
+}
+
+.table-header-surface > tr > *::after,
 .table-sticky-cell::after {
   border-radius: inherit;
   background: inherit;
