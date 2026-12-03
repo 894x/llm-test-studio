@@ -184,7 +184,8 @@ export function useComparisonReport({ comparison, snapshot, getDetail, saveRepor
   </> : null
   const exportSurface = exportDocument ? <div aria-hidden="true" className="pointer-events-none fixed left-[-10000px] top-0 w-[1200px]">
       <article ref={attachExportDocument} data-report-export-document className="relative w-[1200px] bg-background p-4 text-foreground">
-        <ComparisonReportBody comparison={exportDocument.comparison} channels={exportDocument.channels} loaded={exportDocument.loaded} reports={exportDocument.reports} paginate={false} />
+        <ComparisonReportBody comparison={exportDocument.comparison} channels={exportDocument.channels} loaded={exportDocument.loaded}
+          reports={exportDocument.reports} paginate={false} includeRequestEvidence={exporting === "html"} />
         {exporting === "html" ? <HTMLRequestEvidence reports={exportDocument.channels.flatMap(channel => {
           const detail = exportDocument.loaded[comparisonTargetKey(channel)]?.detail
           return detail ? [detail] : []

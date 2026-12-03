@@ -17,6 +17,10 @@ describe("ReportWorkspace", () => {
   it("includes complete archived payloads and ordered stream events in the standalone HTML", async () => {
     const user = userEvent.setup()
     const source = protocolReportFixture()
+    const entry = source.entries[0]
+    entry.cases.push({ ...entry.cases[0], case_id: reportID(20), summary_result: undefined, request_results: [] })
+    source.report.execution_origin = { kind: "local", node_id: reportID(21), installation_id: reportID(22),
+      engine_build_id: "a".repeat(64), runner_version: "test", os: "windows", arch: "amd64" }
     const content = "中文".repeat(9_000) + "<strong data-payload-marker>末尾</strong>"
     const events = [{ delta: "第一段" }, { delta: "第二段" }]
     const exchanges: (NonNullable<ReportResult["observation"]>["exchanges"][number] & { events?: JSONValue[] })[] = [
@@ -44,7 +48,22 @@ describe("ReportWorkspace", () => {
     expect(mediaType).toBe("text/html; charset=utf-8")
     const html = new DOMParser().parseFromString(Buffer.from(data, "base64").toString("utf8"), "text/html")
     const evidence = html.querySelector("[data-report-request-evidence]")
-    expect(evidence?.textContent).toContain("Reject invalid parameter · opaque-request-id")
+    const caseLinks = html.querySelectorAll<HTMLAnchorElement>("table[data-report-export-case-table] a[href^='#']")
+    expect(caseLinks).toHaveLength(2)
+    expect(caseLinks[0].textContent).toBe("Reject invalid parameter")
+    const caseHref = caseLinks[0].getAttribute("href")!
+    const caseEvidence = html.querySelector(caseHref)
+    expect(caseEvidence?.closest("[data-report-request-evidence]")).toBe(evidence)
+    expect(caseEvidence?.closest("details")?.hasAttribute("open")).toBe(false)
+    expect(caseEvidence?.textContent).toContain("opaque-request-id")
+    expect(html.querySelector(caseLinks[1].getAttribute("href")!)?.textContent).toBe("暂无执行记录。")
+    expect(html.querySelector("nav a[href^='#']")?.getAttribute("href")).toBe(caseHref)
+    expect(html.querySelector("button[aria-controls^='case-']")).toBeNull()
+    expect(html.querySelector("script")).toBeNull()
+    expect(caseEvidence?.closest("details")?.querySelector("summary")?.textContent).toContain("Reject invalid parameter")
+    const executionIdentity = html.querySelector('section[aria-label="实际执行来源"] details')
+    expect(executionIdentity?.querySelector("summary")?.textContent).toBe("执行身份")
+    expect(executionIdentity?.querySelector("dl")?.textContent).toContain(source.report.execution_origin.node_id)
     expect(evidence?.textContent).toContain("initial · POST /v1/chat/completions · HTTP 400")
     expect(evidence?.textContent).toContain("retry · POST /v1/chat/completions · HTTP 200")
     expect(evidence?.textContent).toContain("未归属的请求 · unassigned-request")

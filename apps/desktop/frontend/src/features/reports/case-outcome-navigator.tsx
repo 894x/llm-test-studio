@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import type { VerificationStatus } from "@/features/protocols/types"
 import type { ReportEntryDetail } from "./data"
+import { htmlCaseEvidenceID } from "./html-case-evidence-id"
 
 export type ReportCaseTarget = {
   entryID: string
@@ -15,10 +16,12 @@ export function CaseOutcomeNavigator({
   entries,
   selected,
   onSelect,
+  evidenceReportID,
 }: {
   entries: ReportEntryDetail[]
   selected: ReportCaseTarget | null
   onSelect: (target: ReportCaseTarget) => void
+  evidenceReportID?: string
 }) {
   const { t } = useTranslation("reports")
   const cases = entries.flatMap((entry) => entry.cases.map((caseItem) => ({
@@ -65,15 +68,18 @@ export function CaseOutcomeNavigator({
             <Tooltip key={`${caseItem.entryID}-${caseItem.caseID}`}>
               <TooltipTrigger asChild>
                 <Button
-                  type="button"
+                  asChild={Boolean(evidenceReportID)}
+                  type={evidenceReportID ? undefined : "button"}
                   variant="ghost"
                   size="icon-xs"
                   className={`size-5 flex-none rounded-[4px] border p-0 ${outcomeClassName(caseItem.status)} aria-pressed:border-foreground aria-pressed:ring-2 aria-pressed:ring-ring/60`}
                   aria-label={t("caseMap.caseAria", { name: caseItem.name, status: statusLabel })}
-                  aria-pressed={pressed}
-                  onClick={() => onSelect({ entryID: caseItem.entryID, caseID: caseItem.caseID })}
+                  aria-pressed={evidenceReportID ? undefined : pressed}
+                  onClick={evidenceReportID ? undefined : () => onSelect({ entryID: caseItem.entryID, caseID: caseItem.caseID })}
                 >
-                  <span className="sr-only">{caseItem.name}</span>
+                  {evidenceReportID ?
+                    <a href={`#${htmlCaseEvidenceID(evidenceReportID, caseItem.entryID, caseItem.caseID)}`} title={caseItem.name} /> :
+                    <span className="sr-only">{caseItem.name}</span>}
                 </Button>
               </TooltipTrigger>
               <TooltipContent sideOffset={4}>{caseItem.name}</TooltipContent>

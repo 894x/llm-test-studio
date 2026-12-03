@@ -9,11 +9,16 @@ import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import type { ExecutionOrigin } from "./execution-origin"
 
-export function ExecutionOriginDetails({ origin }: { origin: ExecutionOrigin | null }) {
+export function ExecutionOriginDetails({ origin, standalone = false }: { origin: ExecutionOrigin | null; standalone?: boolean }) {
   const { t } = useTranslation("executionOrigin")
   const detailsID = useId()
   const [expanded, setExpanded] = useState(false)
   const HostIcon = origin?.kind === "remote" ? ServerIcon : MonitorIcon
+  const identity = origin && <dl id={standalone ? undefined : detailsID} hidden={!standalone && !expanded} className="min-w-0 space-y-3 pt-3 text-xs">
+    <OriginProperty label={t("nodeID")} value={origin.node_id} mono />
+    <OriginProperty label={t("installationID")} value={origin.installation_id} mono />
+    <OriginProperty label={t("buildID")} value={origin.engine_build_id} mono />
+  </dl>
   return <section aria-label={t("title")} className="min-w-0 space-y-3">
     <h4 className="text-[11px] font-medium text-muted-foreground">{t("title")}</h4>
     {origin === null ? <p className="text-[11px] text-muted-foreground">{t("unrecorded")}</p> : <>
@@ -37,15 +42,16 @@ export function ExecutionOriginDetails({ origin }: { origin: ExecutionOrigin | n
       </div>
       <div className="min-w-0">
         <Separator className="mb-1" />
-        <Button variant="ghost" size="sm" className="w-full justify-between px-1 text-[11px] font-normal text-muted-foreground" aria-expanded={expanded} aria-controls={detailsID}
-          onClick={() => setExpanded(value => !value)}>
-          {t("identity")}{expanded ? <ChevronDownIcon aria-hidden="true" /> : <ChevronRightIcon aria-hidden="true" />}
-        </Button>
-        <dl id={detailsID} hidden={!expanded} className="min-w-0 space-y-3 pt-3 text-xs">
-          <OriginProperty label={t("nodeID")} value={origin.node_id} mono />
-          <OriginProperty label={t("installationID")} value={origin.installation_id} mono />
-          <OriginProperty label={t("buildID")} value={origin.engine_build_id} mono />
-        </dl>
+        {standalone ? <details>
+          <summary className="cursor-pointer rounded-sm py-1 text-[11px] text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">{t("identity")}</summary>
+          {identity}
+        </details> : <>
+          <Button variant="ghost" size="sm" className="w-full justify-between px-1 text-[11px] font-normal text-muted-foreground" aria-expanded={expanded} aria-controls={detailsID}
+            onClick={() => setExpanded(value => !value)}>
+            {t("identity")}{expanded ? <ChevronDownIcon aria-hidden="true" /> : <ChevronRightIcon aria-hidden="true" />}
+          </Button>
+          {identity}
+        </>}
       </div>
     </>}
   </section>
