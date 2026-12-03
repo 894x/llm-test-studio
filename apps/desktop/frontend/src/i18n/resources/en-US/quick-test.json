@@ -271,7 +271,7 @@
   },
   "modes": {
     "functional": "Functional",
-    "performance": "Performance",
+    "performance": "Perf.",
     "plan": "Plan",
     "benchmark": "Data"
   },

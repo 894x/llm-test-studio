@@ -18,7 +18,7 @@
 > [!NOTE]
 > LLM Test Studio is publicly available under Apache-2.0. See the [compatibility and data-upgrade policy](doc/compatibility-policy.md) before changing released contracts or upgrading stored data.
 
-`v0.2.3` adds three-protocol quick comparisons, an archived Case matrix, and request evidence in HTML exports. Back up your workspace before the SQLite v5 upgrade and update remote runners separately before using the new execution modes. [v0.2.3 release notes](doc/releases/v0.2.3.md)
+`v0.2.4` fixes archived request links in standalone HTML reports and restores Case rows on macOS. It also improves the quick test sidebar and raises output limits for the built-in Kimi Partial Cases. [v0.2.4 release notes](doc/releases/v0.2.4.md)
 
 ## Product proof
 

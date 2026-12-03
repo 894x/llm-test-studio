@@ -19,6 +19,8 @@ import { desktopLocale } from "@/i18n/runtime"
 import { isCacheVerificationCheckID, type ReportCaseDetail, type ReportEntryDetail, type ReportResult } from "./data"
 import { copyReportTextToClipboard } from "./report-clipboard"
 import { CaseSeverityBadge } from "./case-severity-badge"
+import { htmlCaseEvidenceID } from "./html-case-evidence-id"
+import { CaseEvidenceLink } from "./html-request-evidence"
 import { MetricValue } from "./metric-value"
 
 const PAGE_SIZE = 50
@@ -30,12 +32,14 @@ export function EntryCaseTable({
   caseNavigationRequest = 0,
   paginate = true,
   exportLayout = false,
+  evidenceReportID,
 }: {
   entry: ReportEntryDetail
   selectedCaseID?: string
   caseNavigationRequest?: number
   paginate?: boolean
   exportLayout?: boolean
+  evidenceReportID?: string
 }) {
   const { t } = useTranslation("reports")
   const [pagination, setPagination] = useState({ page: 0, selectedCaseID: "", caseNavigationRequest: 0 })
@@ -109,14 +113,18 @@ export function EntryCaseTable({
                 setExpanded(open ? null : caseItem.case_id)
               }}
             >
-              <TableCell className="py-1 pl-2"><TooltipProvider delayDuration={250}><Tooltip>
-                <TooltipTrigger asChild><Button type="button" variant="ghost" size="sm"
-                  className={`h-auto min-h-7 justify-start py-1 text-left whitespace-nowrap ${exportLayout ? "w-max" : "w-full min-w-0 max-w-full"}`}
-                  aria-expanded={open} aria-controls={detailID}>
-                  {open ? <ChevronDownIcon /> : <ChevronRightIcon />}<span className={exportLayout ? undefined : "min-w-0 truncate"}>{caseItem.name}</span>
-                </Button></TooltipTrigger>
-                <TooltipContent className="whitespace-normal [overflow-wrap:anywhere]">{caseItem.name}</TooltipContent>
-              </Tooltip></TooltipProvider></TableCell>
+              <TableCell className="py-1 pl-2">
+                {evidenceReportID ? <CaseEvidenceLink href={`#${htmlCaseEvidenceID(evidenceReportID, entry.entry_id, caseItem.case_id)}`}
+                  className="inline-flex min-h-7 items-center px-2.5 text-[0.8rem] font-medium">{caseItem.name}</CaseEvidenceLink> :
+                  <TooltipProvider delayDuration={250}><Tooltip>
+                    <TooltipTrigger asChild><Button type="button" variant="ghost" size="sm"
+                      className={`h-auto min-h-7 justify-start py-1 text-left whitespace-nowrap ${exportLayout ? "w-max" : "w-full min-w-0 max-w-full"}`}
+                      aria-expanded={open} aria-controls={detailID}>
+                      {open ? <ChevronDownIcon /> : <ChevronRightIcon />}<span className={exportLayout ? undefined : "min-w-0 truncate"}>{caseItem.name}</span>
+                    </Button></TooltipTrigger>
+                    <TooltipContent className="whitespace-normal [overflow-wrap:anywhere]">{caseItem.name}</TooltipContent>
+                  </Tooltip></TooltipProvider>}
+              </TableCell>
               <TableCell className="py-1 text-[11px] [overflow-wrap:anywhere]">
                 <span className={exportLayout ? "block w-max max-w-28 whitespace-normal" : undefined}>{caseItem.dimension ?? "—"}</span>
               </TableCell>

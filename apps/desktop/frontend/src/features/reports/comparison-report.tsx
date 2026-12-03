@@ -12,17 +12,20 @@ import { comparisonTargetKey, comparisonTargetLabel } from "./report-list-items"
 import type { FormalReportDetail, ReportCaseDetail, ReportEntryDetail, ReportSnapshot } from "./data"
 import { ExecutionDetails, VerificationBadges } from "./entry-case-table"
 import { CaseSeverityBadge } from "./case-severity-badge"
+import { htmlCaseEvidenceID } from "./html-case-evidence-id"
+import { CaseEvidenceLink } from "./html-request-evidence"
 import { ComparisonChannelHeader, ComparisonTableColumns, ProtocolComparisonColumns, ProtocolComparisonHeader } from "./comparison-channel-header"
 
 export type ChannelReports = Record<string, { reportID: string; detail?: FormalReportDetail; error?: boolean }>
 const PAGE_SIZE = 50
-export function ComparisonReportBody({ comparison, channels, loaded, reports, onRetry, paginate = true }: {
+export function ComparisonReportBody({ comparison, channels, loaded, reports, onRetry, paginate = true, includeRequestEvidence = false }: {
   comparison: ComparisonSummary
   channels: ComparisonChannelResult[]
   loaded: ChannelReports
   reports: Map<string, ReportSnapshot["reports"][number]>
   onRetry?: () => void
   paginate?: boolean
+  includeRequestEvidence?: boolean
 }) {
   const { t } = useTranslation("reports")
   const entries = new Map<string, ReportEntryDetail>()
@@ -51,7 +54,7 @@ export function ComparisonReportBody({ comparison, channels, loaded, reports, on
       const channelEntries = channels.map(channel => loaded[comparisonTargetKey(channel)]?.detail?.entries.find(item => item.entry_id === entry.entry_id))
       return <section key={entry.entry_id} aria-label={entry.name} className="min-w-0 space-y-2">
         <h3 className="text-xs font-semibold [overflow-wrap:anywhere]">{entry.name}</h3>
-        <ComparisonCaseTable channels={channels} entries={channelEntries} loaded={loaded} paginate={paginate} />
+        <ComparisonCaseTable channels={channels} entries={channelEntries} loaded={loaded} paginate={paginate} includeRequestEvidence={includeRequestEvidence} />
       </section>
     })}
     {!entries.size && channels.every(channel => loaded[comparisonTargetKey(channel)]?.detail) ? <p className="text-xs text-muted-foreground">{t("hierarchy.noRecordedCases")}</p> : null}
@@ -65,11 +68,12 @@ export function ComparisonReportBody({ comparison, channels, loaded, reports, on
   </section>
 }
 
-function ComparisonCaseTable({ channels, entries, loaded, paginate }: {
+function ComparisonCaseTable({ channels, entries, loaded, paginate, includeRequestEvidence }: {
   channels: ComparisonChannelResult[]
   entries: (ReportEntryDetail | undefined)[]
   loaded: ChannelReports
   paginate: boolean
+  includeRequestEvidence: boolean
 }) {
   const { t } = useTranslation("reports")
   const detailsID = useId()
@@ -84,6 +88,12 @@ function ComparisonCaseTable({ channels, entries, loaded, paginate }: {
   const all = [...cases.entries()]
   const currentPage = Math.min(page, Math.max(0, Math.ceil(all.length / PAGE_SIZE) - 1))
   const visible = paginate ? all.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE) : all
+  function evidenceHref(channelIndex: number, caseID: string) {
+    if (!includeRequestEvidence) return
+    const entry = entries[channelIndex]
+    const report = loaded[comparisonTargetKey(channels[channelIndex])]?.detail?.report
+    if (entry && report) return `#${htmlCaseEvidenceID(report.id, entry.entry_id, caseID)}`
+  }
   return <TooltipProvider delayDuration={250}>
     {channels.every(channel => channel.protocol) ? <ProtocolCaseComparisonTable exporting={!paginate}
       lanes={channels.map(channel => ({ id: comparisonTargetKey(channel), label: comparisonTargetLabel(channel) }))}
@@ -100,10 +110,12 @@ function ComparisonCaseTable({ channels, entries, loaded, paginate }: {
               <ExecutionDetails results={result.request_results} paginate={paginate} summaryOnly />
             </section> : null
           })}</div> : undefined,
-          cells: channels.map(channel => {
+          cells: channels.map((channel, index) => {
             const key = comparisonTargetKey(channel)
+            const item = row.results.get(key)
             return {
-              item: row.results.get(key),
+              item,
+              evidenceHref: item ? evidenceHref(index, id) : undefined,
               empty: t(loaded[key]?.error ? "comparison.unavailable" : loaded[key]?.detail ? "protocolComparison.notApplicable" : "comparison.pending"),
             }
           }),
@@ -124,13 +136,17 @@ function ComparisonCaseTable({ channels, entries, loaded, paginate }: {
               <span className="min-w-0 [overflow-wrap:anywhere]">{row.name}</span>
             </Button> : <div className="font-medium">{row.name}</div>}
           </TableCell>
-          {channels.map(channel => {
+          {channels.map((channel, index) => {
             const result = row.results.get(comparisonTargetKey(channel))
+            const href = result ? evidenceHref(index, id) : undefined
+            const verdict = result ? <div className="flex min-h-7 flex-wrap items-center gap-2 py-1">
+              <CaseSeverityBadge severity={result.severity} />
+              <VerificationBadges status={result.verification.status} checks={result.verification_checks} summaryOnly={!channel.protocol} />
+            </div> : null
             return <TableCell key={comparisonTargetKey(channel)} className="whitespace-normal align-top [overflow-wrap:anywhere]">
-              {result ? <div className="flex min-h-7 flex-wrap items-center gap-2 py-1">
-                <CaseSeverityBadge severity={result.severity} />
-                <VerificationBadges status={result.verification.status} checks={result.verification_checks} summaryOnly={!channel.protocol} />
-              </div> : <span className="text-muted-foreground">{t(loaded[comparisonTargetKey(channel)]?.error ? "comparison.unavailable" : loaded[comparisonTargetKey(channel)]?.detail ? "comparison.noResult" : "comparison.pending")}</span>}
+              {href ? <CaseEvidenceLink href={href} className="block"
+                label={t("comparison.caseDetails", { channel: comparisonTargetLabel(channel), name: row.name })}>{verdict}</CaseEvidenceLink> :
+                verdict ?? <span className="text-muted-foreground">{t(loaded[comparisonTargetKey(channel)]?.error ? "comparison.unavailable" : loaded[comparisonTargetKey(channel)]?.detail ? "comparison.noResult" : "comparison.pending")}</span>}
             </TableCell>
           })}
         </TableRow>

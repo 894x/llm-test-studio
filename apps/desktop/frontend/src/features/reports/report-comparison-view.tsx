@@ -19,7 +19,8 @@ import { QuickPerformanceRequestAnalysis } from "@/features/quick-test/quick-per
 import { blobToBase64 } from "./report-export-encoding"
 import { copyReportPNGToClipboard } from "./report-clipboard"
 import { ReportExportControls } from "./report-export-controls"
-import { HTMLRequestEvidence } from "./html-request-evidence"
+import { htmlCaseEvidenceID } from "./html-case-evidence-id"
+import { CaseEvidenceLink, HTMLRequestEvidence } from "./html-request-evidence"
 import { CaseSeverityBadge } from "./case-severity-badge"
 import { ProtocolCaseComparisonTable } from "./protocol-case-comparison-table"
 import { PROTOCOL_LABELS } from "@/features/catalog/protocols"
@@ -125,7 +126,8 @@ export function ReportComparisonView({ reportIDs, compareReports, saveReportExpo
     </ScrollArea>
     {exportData ? <div aria-hidden="true" className="pointer-events-none fixed left-[-10000px] top-0" style={{ width: exportData.width }}>
       <article data-report-export-document ref={element => { if (element && exportReady.current) { exportReady.current(element); exportReady.current = null } }} className="relative bg-background p-4 text-foreground" style={{ width: exportData.width }}>
-        <ReportComparisonBody data={exportData.comparison} hiddenReports={hiddenReports} onlyDifferences={onlyDifferences} expanded={expanded} detailReportID={detailReportID} exporting />
+        <ReportComparisonBody data={exportData.comparison} hiddenReports={hiddenReports} onlyDifferences={onlyDifferences}
+          expanded={expanded} detailReportID={detailReportID} exporting includeRequestEvidence={exporting === "html"} />
         {exporting === "html" ? <HTMLRequestEvidence reports={exportData.comparison.reports.filter(detail =>
           !hiddenReports.includes(comparisonReportID(detail))
         )} /> : null}
@@ -137,7 +139,7 @@ export function ReportComparisonView({ reportIDs, compareReports, saveReportExpo
   </div>
 }
 
-function ReportComparisonBody({ data, hiddenReports, onlyDifferences, expanded, onExpandedChange, detailReportID, onDetailReportChange, onToggleReport, onOpenReport, exporting = false, disabled = false }: {
+function ReportComparisonBody({ data, hiddenReports, onlyDifferences, expanded, onExpandedChange, detailReportID, onDetailReportChange, onToggleReport, onOpenReport, exporting = false, includeRequestEvidence = false, disabled = false }: {
   data: ReportComparison
   hiddenReports: string[]
   onlyDifferences: boolean
@@ -148,6 +150,7 @@ function ReportComparisonBody({ data, hiddenReports, onlyDifferences, expanded, 
   onToggleReport?: (id: string) => void
   onOpenReport?: (id: string) => void
   exporting?: boolean
+  includeRequestEvidence?: boolean
   disabled?: boolean
 }) {
   const { t } = useTranslation("reports")
@@ -169,13 +172,14 @@ function ReportComparisonBody({ data, hiddenReports, onlyDifferences, expanded, 
     {sections.map(section => <section key={section.key} aria-label={section.name || t("system.quickPerformance")} className="min-w-0 space-y-2">
       <h2 className="text-xs font-semibold [overflow-wrap:anywhere]">{section.name || t("system.quickPerformance")}</h2>
       <ComparisonSuiteTable data={data} reports={reports} rows={section.rows} expanded={expanded} onExpandedChange={onExpandedChange}
-        detailReportID={detailReportID} onDetailReportChange={onDetailReportChange} hiddenReports={hiddenReports} onToggleReport={onToggleReport} exporting={exporting} disabled={disabled} />
+        detailReportID={detailReportID} onDetailReportChange={onDetailReportChange} hiddenReports={hiddenReports}
+        onToggleReport={onToggleReport} exporting={exporting} includeRequestEvidence={includeRequestEvidence} disabled={disabled} />
     </section>)}
     {!sections.length ? <p className="py-4 text-xs text-muted-foreground">{t(onlyDifferences ? "compare.noDifferences" : "hierarchy.noRecordedCases")}</p> : null}
   </section></TooltipProvider>
 }
 
-function ComparisonSuiteTable({ data, reports, rows, expanded, onExpandedChange, detailReportID, onDetailReportChange, hiddenReports, onToggleReport, exporting, disabled }: {
+function ComparisonSuiteTable({ data, reports, rows, expanded, onExpandedChange, detailReportID, onDetailReportChange, hiddenReports, onToggleReport, exporting, includeRequestEvidence, disabled }: {
   data: ReportComparison
   reports: ReportDetail[]
   rows: ReportComparisonRow[]
@@ -186,6 +190,7 @@ function ComparisonSuiteTable({ data, reports, rows, expanded, onExpandedChange,
   hiddenReports: string[]
   onToggleReport?: (id: string) => void
   exporting: boolean
+  includeRequestEvidence: boolean
   disabled: boolean
 }) {
   const { t } = useTranslation("reports")
@@ -220,6 +225,8 @@ function ComparisonSuiteTable({ data, reports, rows, expanded, onExpandedChange,
             ? detail.entries.find(entry => entry.entry_id === cell.entry_id)?.cases.find(c => c.case_id === cell.case_id) : undefined
           return {
             item, empty: t(cell.change === "missing" ? "protocolComparison.notApplicable" : "comparison.noResult"),
+            evidenceHref: includeRequestEvidence && item && !hiddenReports.includes(cell.report_id)
+              ? `#${htmlCaseEvidenceID(cell.report_id, cell.entry_id, cell.case_id)}` : undefined,
             selected: open && cell.report_id === activeReportID,
             onOpen: !disabled && item ? () => { onDetailReportChange?.(cell.report_id); onExpandedChange?.(row.key) } : undefined,
           }
@@ -259,16 +266,20 @@ function ComparisonSuiteTable({ data, reports, rows, expanded, onExpandedChange,
             if (hiddenReports.includes(cell.report_id)) return <TableCell key={cell.report_id} />
             const caseItem = detail.source === "run" ? detail.entries.find(entry => entry.entry_id === cell.entry_id)?.cases.find(item => item.case_id === cell.case_id) : undefined
             const selected = expanded === row.key && cell.report_id === activeReportID
+            const label = t("comparison.caseDetails", { channel: reportInfo(detail, Boolean(data.protocol_summary)).channel, name: row.name || t("system.quickPerformance") })
+            const staticClass = `flex min-h-7 flex-wrap items-center gap-2 rounded-md px-1 py-1 ${selected ? "bg-surface-active" : ""}`
             const result = <>
               {caseItem && !sharedSeverity ? <CaseSeverityBadge severity={caseItem.severity} /> : null}
               {cell.change === "missing" || cell.status === "not_run" ? <Badge variant="outline" className="h-auto min-h-5 max-w-full whitespace-normal text-center text-muted-foreground [overflow-wrap:anywhere]">{t(cell.change === "missing" ? data.protocol_summary ? "protocolComparison.notApplicable" : "compare.change.missing" : "comparison.noResult")}</Badge> :
                 <VerificationBadges status={cell.status as "passed" | "failed" | "not_applicable" | "indeterminate"} checks={caseItem?.verification_checks} summaryOnly={!data.protocol_summary} />}
             </>
             return <TableCell key={cell.report_id} className="whitespace-normal align-top [overflow-wrap:anywhere]">
-              {exporting ? <div className={`flex min-h-7 flex-wrap items-center gap-2 rounded-md px-1 py-1 ${selected ? "bg-surface-active" : ""}`}>{result}</div> :
+              {includeRequestEvidence && caseItem ? <CaseEvidenceLink href={`#${htmlCaseEvidenceID(cell.report_id, cell.entry_id, cell.case_id)}`}
+                label={label} className={staticClass}>{result}</CaseEvidenceLink> :
+                exporting ? <div className={staticClass}>{result}</div> :
                 <Button variant="ghost" size="sm" className="h-auto min-h-7 w-full min-w-0 justify-start gap-2 whitespace-normal px-1 py-1 flex-wrap aria-pressed:bg-surface-active aria-pressed:hover:bg-surface-active"
                   disabled={disabled || cell.change === "missing"} aria-pressed={selected} aria-controls={`${detailsID}-${encodeURIComponent(row.key)}`}
-                  aria-label={t("comparison.caseDetails", { channel: reportInfo(detail, Boolean(data.protocol_summary)).channel, name: row.name || t("system.quickPerformance") })}
+                  aria-label={label}
                   onClick={() => { onDetailReportChange?.(cell.report_id); onExpandedChange?.(row.key) }}>{result}</Button>}
             </TableCell>
           })}

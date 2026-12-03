@@ -65,7 +65,7 @@ const ReportSectionVisibility = createContext<{
   expanded: ReadonlySet<string>
   setExpanded: (id: string, open: boolean) => void
 }>({ expanded: new Set(), setExpanded: () => {} })
-const ReportExportMode = createContext(false)
+const ReportExportMode = createContext<"html" | "image" | null>(null)
 const CaseMatrixWorkspace = lazy(() => import("./case-matrix-workspace").then(module => ({ default: module.CaseMatrixWorkspace })))
 const EMPTY_BENCHMARK_CLIENT = {}
 const EMPTY_FILTERS = { kind: "all", status: "all", model: "all", channel: "all", definition: "all" }
@@ -497,6 +497,8 @@ function RunReportDetail({ detail, summary }: { detail: Extract<ReportDetail, { 
 
 function RunReportBody({ detail, summary, paginate = true }: { detail: Extract<ReportDetail, { source: "run" }>; summary?: ReportSummary; paginate?: boolean }) {
   const { t: tx } = useTranslation()
+  const htmlExport = useContext(ReportExportMode) === "html"
+  const evidenceReportID = htmlExport ? detail.report.id : undefined
   const [selectedCase, setSelectedCase] = useState<ReportCaseTarget | null>(null)
   const [caseNavigationRequest, setCaseNavigationRequest] = useState(0)
   const entries = detail.entries
@@ -523,6 +525,7 @@ function RunReportBody({ detail, summary, paginate = true }: { detail: Extract<R
           <CaseOutcomeNavigator
             entries={entries}
             selected={selectedCase}
+            evidenceReportID={evidenceReportID}
             onSelect={(target) => {
               setSelectedCase(target)
               setCaseNavigationRequest((request) => request + 1)
@@ -532,7 +535,7 @@ function RunReportBody({ detail, summary, paginate = true }: { detail: Extract<R
         <DimensionStatistics statistics={detail.dimension_statistics} />
       </div>
       {detail.performance_summary ? <PlanPerformanceSummary summary={detail.performance_summary} /> : null}
-      {!paginate && <ExecutionOriginDetails origin={detail.report.execution_origin} />}
+      {!paginate && <ExecutionOriginDetails origin={detail.report.execution_origin} standalone={htmlExport} />}
       {entries.map((suite) => (
         <SuiteReportSection
           key={suite.entry_id}
@@ -541,6 +544,7 @@ function RunReportBody({ detail, summary, paginate = true }: { detail: Extract<R
           selectedCaseID={selectedCase?.entryID === suite.entry_id ? selectedCase.caseID : ""}
           caseNavigationRequest={caseNavigationRequest}
           paginate={paginate}
+          evidenceReportID={evidenceReportID}
           collapsePerformance={detail.performance_summary !== undefined}
           performanceOverview={detail.performance_overviews?.[suite.entry_id]}
         />
@@ -563,6 +567,7 @@ function SuiteReportSection({
   selectedCaseID,
   caseNavigationRequest,
   paginate = true,
+  evidenceReportID,
   collapsePerformance = false,
   performanceOverview,
 }: {
@@ -571,6 +576,7 @@ function SuiteReportSection({
   selectedCaseID: string
   caseNavigationRequest: number
   paginate?: boolean
+  evidenceReportID?: string
   collapsePerformance?: boolean
   performanceOverview?: PerformanceOverview
 }) {
@@ -578,7 +584,7 @@ function SuiteReportSection({
   const { t } = useTranslation("reports")
   const displayName = suite.name
   const visibility = useContext(ReportSectionVisibility)
-  const exporting = useContext(ReportExportMode)
+  const exporting = useContext(ReportExportMode) !== null
   const collapsible = collapsePerformance && suite.target_kind === "performance"
   const visibilityID = `performance:${timeSliceID}`
   const open = !collapsible || visibility.expanded.has(visibilityID)
@@ -620,7 +626,9 @@ function SuiteReportSection({
         <summary className="cursor-pointer rounded-sm text-[11px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">{t("inspector.coreMetrics")}</summary>
         <div className="grid gap-3 pt-2 md:grid-cols-2"><SuiteMetricSummary title={t("inspector.coreMetrics")} metrics={suite.metrics} /><SuiteMetricSummary title="SLA" metrics={suite.sla} /></div>
       </details> : null}
-      {suite.performance ? <QuickPerformanceBody detail={{schema_version:1,source:"quick_performance",performance:suite.performance}} overview={performanceOverview} timeSliceID={timeSliceID} includeRequestAnalysis /> : <EntryCaseTable entry={suite} selectedCaseID={selectedCaseID} caseNavigationRequest={caseNavigationRequest} paginate={paginate} exportLayout={exporting} />}
+      {suite.performance ? <QuickPerformanceBody detail={{schema_version:1,source:"quick_performance",performance:suite.performance}} overview={performanceOverview} timeSliceID={timeSliceID} includeRequestAnalysis /> :
+        <EntryCaseTable entry={suite} selectedCaseID={selectedCaseID} caseNavigationRequest={caseNavigationRequest}
+          paginate={paginate} exportLayout={exporting} evidenceReportID={evidenceReportID} />}
       </Collapsible.Content>
     </section>
     </Collapsible.Root>
@@ -699,6 +707,7 @@ function QuickPerformanceBody({ detail, overview = detail.performance_overviews?
 }) {
   const { t: tx } = useTranslation()
   const { t } = useTranslation("reports")
+  const htmlExport = useContext(ReportExportMode) === "html"
   const report = detail.performance
   const completion = performanceCompletion(report.profile.request_count, report.metrics.completed, report.progress.planned)
   const targetRanges = performanceTargetRanges(report)
@@ -708,7 +717,7 @@ function QuickPerformanceBody({ detail, overview = detail.performance_overviews?
     {overview ? <PerformanceOverviewPanel overview={overview}>
       {report.capacity_result ? <PerformanceAssessmentBadge status={report.capacity_result.status} label={t(`headline.capacityStatus.${report.capacity_result.status}`)} /> : null}
     </PerformanceOverviewPanel> : <PerformanceReportHeadline report={report} />}
-    {showExecutionOrigin && <ExecutionOriginDetails origin={report.execution_origin} />}
+    {showExecutionOrigin && <ExecutionOriginDetails origin={report.execution_origin} standalone={htmlExport} />}
     <div>
       <h4 className="mb-2 text-xs font-semibold">{t("performance.config")}</h4>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-3 xl:grid-cols-6">
@@ -821,7 +830,7 @@ function ReportExportSurface({ ref, report, detail, watermark, includeRequestEvi
         <p className="mt-1 text-[11px] text-muted-foreground">{t("detailDescription", { name: displayReportVerdict(report, t) })}</p>
         <p className="mt-1 text-[11px] text-muted-foreground">{t("inspector.generated")}: <time className="tabular-nums" dateTime={report.generated_at}>{formatReportTimestamp(report.generated_at, i18n.resolvedLanguage ?? i18n.language)}</time></p>
       </header>
-      <ReportExportMode value={true}>
+      <ReportExportMode value={includeRequestEvidence ? "html" : "image"}>
         <div className="border-t">
           {detail.source === "quick_performance" ? <QuickPerformanceBody detail={detail} showExecutionOrigin /> : <RunReportBody detail={detail} summary={report} paginate={false} />}
         </div>

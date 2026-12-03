@@ -282,6 +282,9 @@ describe("channel comparison reports", () => {
     expect(html).toHaveTextContent("必过通过")
     expect(html.querySelector("[data-report-request-evidence]")).toHaveTextContent("渠道 A")
     expect(html.querySelector("[data-report-request-evidence]")).toHaveTextContent("渠道 B")
+    const links = Array.from(html.querySelectorAll<HTMLAnchorElement>("table a[href^='#']"))
+    expect(links.length).toBeGreaterThan(0)
+    expect(links.every(link => html.querySelector("[data-report-request-evidence]")?.querySelector(link.hash))).toBe(true)
     await waitFor(() => expect(screen.getByRole("button", { name: "PNG" })).toBeEnabled())
     await user.click(screen.getByRole("button", { name: "折叠渠道：渠道 B" }))
     const visibleHeaders = within(screen.getByRole("table", { name: "渠道对比用例结果" }))
@@ -299,6 +302,7 @@ describe("channel comparison reports", () => {
     expect(png).toHaveTextContent("Case 59")
     expect(png.querySelector("time")).toBeNull()
     expect(png.querySelector("[data-report-request-evidence]")).toBeNull()
+    expect(png.querySelector("table a[href^='#']")).toBeNull()
   })
 
   it("still opens an individual channel report from a run shortcut", async () => {

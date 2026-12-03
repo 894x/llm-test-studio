@@ -7,9 +7,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ProtocolComparisonColumns, ProtocolComparisonHeader } from "./comparison-channel-header"
 import type { ReportCaseDetail } from "./data"
 import { VerificationBadges } from "./entry-case-table"
+import { CaseEvidenceLink } from "./html-request-evidence"
 
 type Lane = { id: string; label: string; baseline?: boolean }
-type Cell = { item?: ReportCaseDetail; empty?: string; selected?: boolean; onOpen?: () => void }
+type Cell = { item?: ReportCaseDetail; empty?: string; selected?: boolean; onOpen?: () => void; evidenceHref?: string }
 type Row = { key: string; name: string; detailID: string; detail?: ReactNode; cells: Cell[]; onToggle?: () => void }
 
 export function ProtocolCaseComparisonTable({ lanes, rows, exporting = false }: {
@@ -40,7 +41,9 @@ export function ProtocolCaseComparisonTable({ lanes, rows, exporting = false }: 
           if (!item) return <TableCell key={lane.id} className="text-muted-foreground">{cell?.empty}</TableCell>
           const verdict = <VerificationBadges status={item.verification.status} checks={item.verification_checks} summaryOnly />
           return <TableCell key={lane.id}>
-            {exporting || !cell.onOpen ? verdict :
+            {cell.evidenceHref ? <CaseEvidenceLink href={cell.evidenceHref}
+              label={t("comparison.caseDetails", { channel: lane.label, name: row.name })}>{verdict}</CaseEvidenceLink> :
+              exporting || !cell.onOpen ? verdict :
               <Button variant="ghost" size="sm" className="h-auto min-h-7 w-full justify-start whitespace-normal px-0 py-1 text-left"
                 aria-pressed={Boolean(cell.selected)} aria-controls={row.detailID}
                 aria-label={t("comparison.caseDetails", { channel: lane.label, name: row.name })} onClick={cell.onOpen}>{verdict}</Button>}

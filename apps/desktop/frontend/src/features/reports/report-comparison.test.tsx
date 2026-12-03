@@ -401,6 +401,10 @@ describe("report comparison", () => {
     const evidence = documents[5].querySelector("[data-report-request-evidence]")
     expect(evidence).toHaveTextContent(data.ids[0])
     expect(evidence).not.toHaveTextContent(data.ids[1])
+    const links = Array.from(documents[5].querySelectorAll<HTMLAnchorElement>("table a[href^='#']"))
+    expect(links.length).toBeGreaterThan(0)
+    expect(links.every(link => evidence?.querySelector(link.hash))).toBe(true)
+    expect(documents.slice(1, 4).every(document => !document.querySelector("table a[href^='#']"))).toBe(true)
   })
 
   it("accepts the closed DTO and rejects substituted identities or invalid changes", () => {

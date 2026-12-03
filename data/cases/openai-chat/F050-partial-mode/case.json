@@ -25,7 +25,7 @@
             }
           ],
           "reasoning_effort": "low",
-          "max_completion_tokens": 512
+          "max_completion_tokens": 1024
         }
       },
       "assertions": [

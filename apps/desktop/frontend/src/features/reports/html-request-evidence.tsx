@@ -1,8 +1,23 @@
+import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import type { JSONValue } from "@/features/protocols/types"
+import { cn } from "@/lib/utils"
 import { archivedStreamEvents, type ReportDetail, type ReportResult } from "./data"
+import { htmlCaseEvidenceID } from "./html-case-evidence-id"
 
 const summaryClass = "cursor-pointer rounded-sm py-1 text-xs [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-ring"
+
+export function CaseEvidenceLink({ href, label, className, children }: {
+  href: string
+  label?: string
+  className?: string
+  children: ReactNode
+}) {
+  return <a href={href} aria-label={label} title={label} className={cn(
+    "rounded-sm underline decoration-muted-foreground underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+    className,
+  )}>{children}</a>
+}
 
 export function HTMLRequestEvidence({ reports }: { reports: readonly ReportDetail[] }) {
   const { t } = useTranslation("reports")
@@ -19,9 +34,18 @@ export function HTMLRequestEvidence({ reports }: { reports: readonly ReportDetai
       return <details key={report.id}>
         <summary className={summaryClass}>{report.channel.name} · {report.model.name} · {report.protocol} · {report.id}</summary>
         <div className="space-y-2 pl-4">
-          {entries.map(entry => entry.cases.map(testCase => testCase.request_results.map(result =>
-            <ArchivedRequest key={result.id} result={result} label={`${entry.name} · ${testCase.name}`} />
-          )))}
+          {entries.map(entry => entry.cases.map(testCase => {
+            const id = htmlCaseEvidenceID(report.id, entry.entry_id, testCase.case_id)
+            return <details key={id}>
+              <summary className={summaryClass}>{entry.name} · {testCase.name}</summary>
+              {/* A fragment inside the disclosure opens its native <details> ancestors. */}
+              <div id={id} tabIndex={-1} className="scroll-mt-10 space-y-2 pl-4">
+                {testCase.request_results.length ? testCase.request_results.map(result =>
+                  <ArchivedRequest key={result.id} result={result} label={t("request.request")} />
+                ) : <p className="text-xs text-muted-foreground">{t("protocolDesign.noExecutions")}</p>}
+              </div>
+            </details>
+          }))}
           {unassigned.map(result => <ArchivedRequest key={result.id} result={result} label={t("export.evidence.unassigned")} />)}
           {!detail.request_results.length ? <p className="text-xs text-muted-foreground">{t("export.evidence.noRequests")}</p> : null}
         </div>
