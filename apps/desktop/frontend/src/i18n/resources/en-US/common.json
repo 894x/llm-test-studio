@@ -1,5 +1,10 @@
 {
-  "select": {"search": "Type to search options", "empty": "No matching options"},
+  "select": {
+    "search": "Type to search options",
+    "empty": "No matching options",
+    "preview": "Option preview",
+    "previewHint": "Hover over an option or use the arrow keys to preview it."
+  },
   "actions": {
     "more": "More actions",
     "close": "Close",

@@ -5,6 +5,7 @@ import {
   lazy,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -49,6 +50,7 @@ import type { QuickPerformanceConnection } from "./quick-performance-sheet"
 import { RetainedWorkspace } from "@/features/shell/retained-workspace"
 import { createTaskDraft, quickTaskCommand, restoreTaskDraft, type TaskDraft } from "./task-draft"
 import { QuickTestField } from "./quick-test-field"
+import { PlanOptionPreview, SuiteOptionPreview } from "./task-option-preview"
 import { PROTOCOL_LABELS, PROTOCOLS } from "@/features/catalog/protocols"
 import { resolveConnectionURL, taskConnectionURLs } from "./connection-url"
 import { ConnectionURLInput } from "./connection-url-input"
@@ -316,6 +318,7 @@ function QuickTaskContent({
   const protocol = mode === "performance" ? selectedProtocol : draft.task?.protocol ?? selectedProtocol
   const performancePlans = catalog.plans.filter(plan => plan.performance && plan.protocol === protocol)
   const currentTasks = catalog.suites.filter(item => item.protocol === protocol)
+  const casesByID = useMemo(() => new Map(catalog.test_cases.map(item => [item.id, item])), [catalog.test_cases])
   const task = currentTasks.find((item) => item.id === draft.task?.id) ?? draft.task ?? currentTasks[0]
   const hasFileInputs = task?.inputs.some(input => input.type === "file") ?? false
   const fileCoordinator = {
@@ -891,6 +894,14 @@ function QuickTaskContent({
                         value: taskKey(item),
                         label: `${item.name} · ${t("task.caseCount", { count: item.case_count })}`,
                       }))}
+                      renderOptionPreview={value => {
+                        if (mode === "performance") {
+                          const plan = performancePlans.find(item => item.id === value)
+                          return plan ? <PlanOptionPreview plan={plan} /> : null
+                        }
+                        const suite = tasks.find(item => taskKey(item) === value)
+                        return suite ? <SuiteOptionPreview suite={suite} cases={casesByID} /> : null
+                      }}
                     />
                   </TaskField>
                   {comparing ? <ProtocolComparisonPreviewFields preview={preview} /> : null}

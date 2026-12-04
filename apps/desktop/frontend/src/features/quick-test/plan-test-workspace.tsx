@@ -22,6 +22,7 @@ import { CaseConcurrencyField } from "@/features/runs/case-concurrency-field"
 import { DEFAULT_CASE_CONCURRENCY, isCaseConcurrency, isRunActive, type StartRunTargetCommand, type PlanRunConnection } from "@/features/runs/data"
 import { useRunHistory, type RunHistoryClient } from "@/features/runs/use-run-history"
 import { PerformanceProfileSummary } from "./performance-profile-summary"
+import { PlanOptionPreview } from "./task-option-preview"
 import type { ComparisonSummary } from "@/features/comparisons/data"
 import { canCompareProtocols, COMPARISON_PROTOCOLS } from "./protocol-comparison-data"
 import { ProtocolComparisonPreviewFields, ProtocolComparisonSwitch } from "./protocol-comparison-fields"
@@ -338,6 +339,10 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
                   trailing={catalogResources?.plans && (!plansReady || catalogResources.plans.failed)
                     ? <ResourceStatus resource={catalogResources.plans} kind="plans" /> : undefined}
                   options={availablePlans.map(plan => ({ value: plan.id, label: `${plan.name} · ${PROTOCOL_LABELS[plan.protocol]}` }))}
+                  renderOptionPreview={value => {
+                    const hoveredPlan = availablePlans.find(plan => plan.id === value)
+                    return hoveredPlan ? <PlanOptionPreview plan={hoveredPlan} /> : null
+                  }}
                   onValueChange={plan_id => {
                     const selected = catalog.plans.find(item => item.id === plan_id)
                     if (selected) updateConnection({ protocol: selected.protocol })

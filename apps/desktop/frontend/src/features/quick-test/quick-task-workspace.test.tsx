@@ -137,6 +137,21 @@ function setup(
 }
 
 describe("Suite quick task workspace", () => {
+  it("shows the hovered Suite's case names in order while retaining the selected task", async () => {
+    const user = userEvent.setup()
+    const [suite, selected] = FIXTURE_CATALOG.suites
+    setup(createTaskDraft(selected), undefined, undefined, FIXTURE_CATALOG, undefined, suite)
+
+    const input = screen.getByRole("combobox", { name: "测试任务" })
+    await user.click(input)
+    await user.hover(screen.getByRole("option", { name: `${suite.name} · 4 个用例` }))
+    const preview = screen.getByRole("region", { name: "选项预览" })
+    expect(within(preview).getAllByRole("listitem").map(item => item.firstElementChild?.textContent))
+      .toEqual(["基础对话", "JSON 模式", "工具调用", "流式结束"])
+    expect(within(preview).getByText("T001")).toBeVisible()
+    expect(input).toHaveValue(`${selected.name} · 1 个用例`)
+  })
+
   it("retains performance parameters and connection fields across the plan-test mode", async () => {
     const user = userEvent.setup()
     const actions = setup({ ...createTaskDraft(FIXTURE_CATALOG.suites[1]), base_url: "https://retained.test/v1", api_key: "session-key", model: "retained-model" })
@@ -393,8 +408,13 @@ describe("Suite quick task workspace", () => {
     expect(screen.queryByRole("combobox", { name: "性能计划" })).not.toBeInTheDocument()
     await user.click(screen.getByRole("combobox", { name: "测试任务" }))
     expect(screen.queryByRole("option", { name: /连通性测试/ })).not.toBeInTheDocument()
-    await user.click(screen.getByRole("option", { name: plan.name }))
-    expect(screen.getByLabelText("请求数", { exact: true })).toHaveValue(original!.request_count)
+    const option = screen.getByRole("option", { name: plan.name })
+    await user.hover(option)
+    const summary = screen.getByRole("region", { name: "选项预览" })
+    expect(summary).toHaveTextContent(`${original!.request_count} 次请求`)
+    expect(summary).toHaveTextContent(`${original!.rate_per_second} RPS`)
+    await user.click(option)
+    expect(await screen.findByLabelText("请求数", { exact: true })).toHaveValue(original!.request_count)
     expect(screen.getByLabelText("目标发送 RPS", { exact: true })).toHaveValue(original!.rate_per_second)
     expect(screen.getByLabelText("时间切片（秒）")).toHaveValue(5)
     expect(screen.getByRole("checkbox", { name: "随机输入" })).toBeChecked()
