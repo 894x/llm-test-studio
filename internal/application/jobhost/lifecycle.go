@@ -19,6 +19,8 @@ func (host *Host) dispatchLocked() {
 		if host.concurrency+control.units > uint64(host.policy.MaxConcurrency) {
 			return
 		}
+		// The remaining slice still keeps the consumed slot's backing array alive.
+		host.queue[0] = nil
 		host.queue = host.queue[1:]
 		if control.timer != nil {
 			control.timer.Stop()
