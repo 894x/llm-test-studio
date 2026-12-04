@@ -2,7 +2,7 @@
 
 [English](README.en.md) | [简体中文](README.md)
 
-Wan 3.0 standard and Prime share current protocol Cases. Suite schema 2 contains references and input mappings; the Run binds the upstream model and credential. Four model mutation Cases are disabled and excluded from Suite membership. Each named model profile retains these five scenarios:
+Wan 3.0 standard and Prime share the five scenario Suites below. Suite schema 1 stores Case references and input mappings. Select `wan3.0-video` or `wan3.0-video-prime` and bind the credential when starting a Run. The four disabled model mutation Cases were removed from the Suites.
 
 | Directory suffix | Suite key suffix | Case count | Directly runnable | Scenario |
 |---|---|---:|---|---|

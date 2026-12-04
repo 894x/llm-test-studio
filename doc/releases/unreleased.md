@@ -2,6 +2,10 @@
 
 当前正式版本为 [v0.2.2](v0.2.2.md)。
 
+- Wan 3.0 标准版和 Prime 在原生协议下共用五个场景 Suite，运行时选择实际模型。25 个 Wan 2.x
+  Case 和 15 个 Suite 退出可选目录。已保存的 Plan 和旧 Prime Suite 引用继续解析，CLI
+  仍支持通过 `--case` 显式选择旧 Case。升级说明见[兼容性政策](../compatibility-policy.md#待发布-wan-内置测试目录调整)。
+
 - Wan 3.0 标准版和 Prime 的完整测试矩阵可在两个网关协议下选择。每条协议提供五个
   场景 Suite，包含 70 个自动用例和 117 个禁用模板。原生 Wan Suite 继续可用。
   请求映射、断言和前置条件见[网关测试矩阵](../../data/cases/wan-video/wan3-gateway-matrix.md)。

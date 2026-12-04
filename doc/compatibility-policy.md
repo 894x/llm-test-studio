@@ -1,5 +1,30 @@
 # Compatibility and data upgrades / 兼容性与数据升级
 
+## 待发布 Wan 内置测试目录调整
+
+Wan 原生测试目录聚焦 `wan3.0-video` 和 `wan3.0-video-prime`。桌面与 CLI 的 Wan 可选
+Case 从 216 个收敛至 191 个，桌面内置 Suite 从 25 个收敛至 5 个。
+`audit run --suite wan-video --all-cases` 选择 70 个 Wan 3.0 自动 Case。
+
+Wan 3.0 标准版和 Prime 共用这五个场景 Suite。共享场景沿用 `wan-video.wan3.0-video`
+及其点号场景后缀对应的原 key 和 ID，统一显示为 `Wan 3.0 · 场景`。
+五份旧 Prime Suite 以原 ID 和原定义进入 `compatibility` 目录，支持已有 Plan 和快速测试引用。
+每次运行由 Run 绑定实际模型 ID 和渠道凭据。
+
+保留 v0.2.0 至 v0.2.4 已发布的 Wan 2.x 目录引用。25 个 Case 和 15 个 Suite 的文档
+按原 ID 存入各自的 `compatibility` 目录，包含 v0.2.1 新增的 Wan 2.5 尺寸分档。
+已保存的 Plan 和历史快速测试可以按原 ID 解析这些定义。CLI 仍可用原 key 显式
+传入 `--case`，例如 `wan22.t2v.size_invalid`。用户目录中的同 ID 覆盖仍优先，历史报告
+读取运行时保存的快照。内置目录中没有 Wan Plan。
+
+升级随应用提供只读目录兼容层，无需 SQLite 或用户文件迁移。降级时用旧程序配套的
+目录运行 CLI，并按对应发行版的工作区回退规则处理其他功能。兼容文档随已发布 ID 的
+支持窗口保留，暂未设定移除日期。
+
+已逐份比对发行版中的历史 JSON 和稳定 ID。回归覆盖新目录、工作区重开、保存的旧 Plan
+和快速测试的运行准备，以及 CLI 全量选例和按旧 key 显式选例的 dry-run。
+场景合并回归覆盖同一个连通性 Suite 分别绑定标准版和 Prime，以及旧 Prime ID 的快速测试准备。
+
 ## 待发布：网关视频协议
 
 基于 v0.2.4，快速功能测试和用例目录新增 `openai-video`（`/v1/videos`）与

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "key": "wan-video.wan3.0-video.automatic",
-  "name": "Wan 3.0 标准版 · 完整测试（自动可执行）",
+  "name": "Wan 3.0 · 完整测试（自动可执行）",
   "protocol": "wan-video",
   "description": "",
   "cases": [

@@ -2,7 +2,7 @@
 
 [English](README.en.md) | [简体中文](README.md)
 
-Wan 3.0 标准版与 Prime 共用当前协议 Case。Suite schema 2 保存引用和输入映射，上游模型与凭据由 Run 绑定。4 个修改模型的 Case 已停用并移出 Suite。每个命名模型场景仍保留以下五类：
+Wan 3.0 标准版和 Prime 共用下列五个场景 Suite。Suite schema 1 保存 Case 引用和输入映射。运行时在 Run 中选择 `wan3.0-video` 或 `wan3.0-video-prime` 并绑定凭据。已停用的四个模型修改 Case 已退出 Suite。
 
 | 目录后缀 | Suite key 后缀 | Case 数 | 可直接运行 | 场景 |
 |---|---|---:|---|---|

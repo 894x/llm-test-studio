@@ -194,8 +194,28 @@ func (service *Service) Find(ctx context.Context, id string) (Entry, error) {
 			return entry, nil
 		}
 	}
-	return Entry{}, fs.ErrNotExist
+	return service.findCompatibility(ctx, id)
+}
 
+func (service *Service) findCompatibility(ctx context.Context, id string) (Entry, error) {
+	if err := ctx.Err(); err != nil {
+		return Entry{}, err
+	}
+	paths, err := fs.Glob(service.builtin, "compatibility/"+id+"/*/*.json")
+	if err != nil {
+		return Entry{}, err
+	}
+	if len(paths) == 0 {
+		return Entry{}, fs.ErrNotExist
+	}
+	if len(paths) != 1 {
+		return Entry{}, fmt.Errorf("%w: compatibility Case %s", ErrCollision, id)
+	}
+	entry, err := casecodec.ReadCompatibilityCase(service.builtin, paths[0])
+	if err != nil {
+		return Entry{}, fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
+	return Entry{Group: entry.Group, Directory: entry.Directory, Source: SourceBuiltin, TestCase: entry.TestCase}, nil
 }
 
 func (service *Service) SaveCase(ctx context.Context, group, directory string, testCase domain.TestCase) error {

@@ -51,13 +51,14 @@ func (service *Preparer) resolveEntries(ctx context.Context, plan domain.Plan) (
 			entries = append(entries, entry)
 			continue
 		case domain.PlanTargetCase:
-			testCase, found := cases[item.TargetID]
-			if !found {
+			testCase, err := service.resolveCase(ctx, cases, item.TargetID)
+			if err != nil {
 				return nil, fmt.Errorf(
-					"%w: entry %s references unavailable Case %s",
+					"%w: entry %s references unavailable Case %s: %w",
 					ErrNotRunnable,
 					item.EntryID,
 					item.TargetID,
+					err,
 				)
 			}
 			entry.Name, entry.Key = testCase.Name, testCase.Key
@@ -66,25 +67,35 @@ func (service *Preparer) resolveEntries(ctx context.Context, plan domain.Plan) (
 		case domain.PlanTargetSuite:
 			suite, found := suites[item.TargetID]
 			if !found {
-				return nil, fmt.Errorf(
-					"%w: entry %s references unavailable Suite %s",
-					ErrNotRunnable,
-					item.EntryID,
-					item.TargetID,
-				)
+				var err error
+				suite, err = service.repository.GetSuite(ctx, item.TargetID)
+				if err != nil {
+					return nil, fmt.Errorf(
+						"%w: entry %s references unavailable Suite %s: %w",
+						ErrNotRunnable,
+						item.EntryID,
+						item.TargetID,
+						err,
+					)
+				}
+				if suite.ID != item.TargetID {
+					return nil, fmt.Errorf("%w: invalid referenced Suite %s", ErrNotRunnable, item.TargetID)
+				}
+				suites[suite.ID] = suite
 			}
 			if suite.Protocol != plan.Protocol {
 				return nil, fmt.Errorf("%w: entry %s has a different protocol", ErrNotRunnable, item.EntryID)
 			}
 			entry.Suite, entry.Name, entry.Key = &suite, suite.Name, suite.Key
 			for _, ref := range suite.Cases {
-				testCase, exists := cases[ref.CaseID]
-				if !exists {
+				testCase, err := service.resolveCase(ctx, cases, ref.CaseID)
+				if err != nil {
 					return nil, fmt.Errorf(
-						"%w: entry %s references unavailable Case %s",
+						"%w: entry %s references unavailable Case %s: %w",
 						ErrNotRunnable,
 						item.EntryID,
 						ref.CaseID,
+						err,
 					)
 				}
 				definitions = append(definitions, testCase)
@@ -137,6 +148,25 @@ func (service *Preparer) resolveEntries(ctx context.Context, plan domain.Plan) (
 		entries = append(entries, entry)
 	}
 	return entries, nil
+}
+
+func (service *Preparer) resolveCase(
+	ctx context.Context,
+	cases map[string]domain.TestCase,
+	id string,
+) (domain.TestCase, error) {
+	if testCase, found := cases[id]; found {
+		return testCase, nil
+	}
+	testCase, err := service.repository.GetTestCase(ctx, id)
+	if err != nil {
+		return domain.TestCase{}, err
+	}
+	if testCase.ID != id {
+		return domain.TestCase{}, fmt.Errorf("%w: invalid referenced Case %s", ErrNotRunnable, id)
+	}
+	cases[id] = testCase
+	return testCase, nil
 }
 
 func indexTestCases(testCases []domain.TestCase) (map[string]domain.TestCase, error) {

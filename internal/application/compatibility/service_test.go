@@ -217,19 +217,58 @@ func TestRunDryRunSupportsWanVideoSuite(t *testing.T) {
 		WriteReport: func(_ string, report apiaudit.Report) error { written = report; return nil }, Now: time.Now,
 	})
 	_, err := service.Run(context.Background(), compatibility.RunRequest{
-		Suite: "wan-video", CasesRoot: casesRoot, BaseURL: "https://workspace.example", Model: "wan2.6-t2v", AllCases: true,
+		Suite: "wan-video", CasesRoot: casesRoot, BaseURL: "https://workspace.example", Model: "wan3.0-video", AllCases: true,
 		DryRun: true, OutputDir: t.TempDir(), PollInterval: time.Second, Timeout: time.Second, Concurrency: 1,
 	})
 	if err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
-	if len(written.Results) != 95 {
+	if len(written.Results) != 70 {
 		t.Fatalf("results count = %d", len(written.Results))
 	}
 	for _, result := range written.Results {
-		if result.Protocol != "wan-video" || result.Model != "wan2.6-t2v" || result.Exchanges[0].RequestBody["model"] != "wan2.6-t2v" {
+		boundModel := result.Model == "wan3.0-video" && result.Exchanges[0].RequestBody["model"] == "wan3.0-video"
+		if result.Protocol != "wan-video" || !boundModel || !strings.HasPrefix(result.ID, "wan30.") {
 			t.Fatalf("bound protocol result = %#v", result)
 		}
+	}
+}
+
+func TestRunDryRunResolvesRetiredWanCaseByKey(t *testing.T) {
+	const key = "wan22.t2v.size_invalid"
+	root := filepath.Join("..", "..", "..", "data", "cases")
+	var written apiaudit.Report
+	service := compatibility.New(compatibility.Dependencies{
+		HTTPDoer: panicHTTPDoer{}, Emit: func(compatibility.Event) {},
+		WriteReport: func(_ string, report apiaudit.Report) error { written = report; return nil },
+	})
+	listed, err := service.List(context.Background(), compatibility.ListRequest{Suite: "wan-video", CasesRoot: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(listed) != 191 {
+		t.Fatalf("listed %d Wan Cases, want 191", len(listed))
+	}
+	for _, testCase := range listed {
+		if !strings.HasPrefix(testCase.ID, "wan30.") {
+			t.Fatalf("unexpected Wan Case in list: %s", testCase.ID)
+		}
+	}
+	_, err = service.Run(context.Background(), compatibility.RunRequest{
+		Suite: "wan-video", CasesRoot: root, BaseURL: "https://workspace.example", Model: "wan2.2-t2v-plus",
+		CaseIDs: []string{key}, DryRun: true, OutputDir: t.TempDir(),
+		PollInterval: time.Second, Timeout: time.Second, Concurrency: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(written.Results) != 1 || written.Results[0].ID != key {
+		t.Fatalf("did not use the explicitly selected Case %s: %+v", key, written.Results)
+	}
+	request := written.Results[0].Exchanges[0].RequestBody
+	parameters, ok := request["parameters"].(map[string]any)
+	if !ok || request["model"] != "wan2.2-t2v-plus" || parameters["size"] != "1280*720" {
+		t.Fatalf("the retired Case request changed: %v", request)
 	}
 }
 

@@ -146,7 +146,11 @@ func (service *Service) Run(ctx context.Context, request RunRequest) (FinalEvent
 	if err != nil {
 		return FinalEvent{}, &ConfigError{Err: err}
 	}
-	cases, err := apiaudit.LoadSuite(request.CasesRoot, config.Suite)
+	explicitCases := request.CaseIDs
+	if request.AllCases {
+		explicitCases = nil
+	}
+	cases, err := apiaudit.LoadSuiteForCases(request.CasesRoot, config.Suite, explicitCases)
 	if err != nil {
 		return FinalEvent{}, &ConfigError{Err: err}
 	}

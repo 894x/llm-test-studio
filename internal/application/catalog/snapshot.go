@@ -307,7 +307,22 @@ func (service *Service) buildSnapshot(
 			summary := planEntrySummary(entry)
 			switch entry.TargetKind {
 			case domain.PlanTargetCase:
-				if target, exists := testCaseByID[entry.TargetID]; exists {
+				target, exists := testCaseByID[entry.TargetID]
+				if !exists {
+					var err error
+					target, err = service.repository.GetTestCase(ctx, entry.TargetID)
+					if err != nil && !errors.Is(err, ErrNotFound) {
+						return Snapshot{}, service.portError(ctx, err)
+					}
+					if err == nil {
+						if target.ID != entry.TargetID || target.Validate() != nil {
+							return Snapshot{}, fmt.Errorf("%w: invalid referenced Case %q", ErrCorrupt, entry.TargetID)
+						}
+						testCaseByID[entry.TargetID] = target
+						exists = true
+					}
+				}
+				if exists {
 					summary.TargetKey = target.Key
 					summary.TargetName = target.Name
 					summary.CaseCount = 1

@@ -37,13 +37,13 @@ func TestBundledSuiteReferencesAndInputMappings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 129 || len(byID) != 1316 {
+	if len(entries) != 109 || len(byID) != 1291 {
 		t.Fatalf("catalog size = %d Suites / %d Cases", len(entries), len(byID))
 	}
-	protocols := map[domain.Protocol]bool{}
+	protocols := map[domain.Protocol]int{}
 	for _, entry := range entries {
 		suite := entry.Suite
-		protocols[suite.Protocol] = true
+		protocols[suite.Protocol]++
 		before, _ := json.Marshal(suite)
 		if len(suite.Cases) == 0 {
 			t.Fatalf("empty bundled Suite %s", suite.Key)
@@ -96,12 +96,14 @@ func TestBundledSuiteReferencesAndInputMappings(t *testing.T) {
 	if len(protocols) != 8 {
 		t.Fatalf("bundled protocols = %v", protocols)
 	}
+	if protocols[domain.ProtocolWanVideo] != 5 {
+		t.Fatalf("selectable Wan Suites = %d, want five shared scenarios", protocols[domain.ProtocolWanVideo])
+	}
 	// Scenario membership stays authored; model/channel binding happens once at Run start.
 	for _, profile := range []struct{ prefix, automatic, complete string }{
 		{"openai-chat.glm-5.3", ".automatic-regression", ".complete"},
 		{"minimax-video.MiniMax-H3", ".automatic-regression", ""},
 		{"wan-video.wan3.0-video", ".automatic", ""},
-		{"wan-video.wan3.0-video-prime", ".automatic", ""},
 	} {
 		groups := map[string]map[string]bool{}
 		for _, entry := range entries {

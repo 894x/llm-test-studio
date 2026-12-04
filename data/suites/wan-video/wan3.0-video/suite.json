@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "key": "wan-video.wan3.0-video",
-  "name": "Wan 3.0 标准版 · 完整矩阵（含禁用模板）",
+  "name": "Wan 3.0 · 完整矩阵（含禁用模板）",
   "protocol": "wan-video",
   "description": "",
   "cases": [

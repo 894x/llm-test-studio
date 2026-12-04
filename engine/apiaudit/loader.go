@@ -17,6 +17,11 @@ import (
 var safeResultIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._@-]*$`)
 
 func LoadSuite(root, suite string) ([]CaseDefinition, error) {
+	return LoadSuiteForCases(root, suite, nil)
+}
+
+// LoadSuiteForCases also resolves explicitly requested retired Case keys.
+func LoadSuiteForCases(root, suite string, ids []string) ([]CaseDefinition, error) {
 	registry := protocols.NewRegistry()
 	if !containsProtocol(suite) {
 		return nil, fmt.Errorf("unsupported protocol %q", suite)
@@ -51,29 +56,85 @@ func LoadSuite(root, suite string) ([]CaseDefinition, error) {
 		if !candidate.SupportsProtocol(domain.Protocol(suite)) {
 			continue
 		}
-		spec, err := candidate.SpecFor(domain.Protocol(suite))
+		definition, err := toCaseDefinition(registry, suite, candidate)
 		if err != nil {
-			return nil, err
-		}
-		if err = registry.Validate(suite, spec); err != nil {
 			return nil, err
 		}
 		if seen[candidate.Key] {
 			return nil, fmt.Errorf("duplicate case %s", candidate.Key)
 		}
 		seen[candidate.Key] = true
-		cases = append(cases, CaseDefinition{
-			ID: candidate.Key, Name: candidate.Name, Dimension: candidate.Dimension,
-			Protocol: suite, Type: suite,
-			Default: candidate.Default, Disabled: !candidate.Enabled,
-			ExecutionMode: string(candidate.ExecutionMode), Severity: string(candidate.Severity), Spec: spec,
-		})
+		cases = append(cases, definition)
+	}
+	missing := map[string]bool{}
+	for _, id := range ids {
+		id = strings.TrimSpace(id)
+		if !seen[id] {
+			missing[id] = true
+		}
+	}
+	if len(missing) > 0 {
+		retired, err := loadCompatibilityCases(os.DirFS(root), registry, suite, missing)
+		if err != nil {
+			return nil, err
+		}
+		cases = append(cases, retired...)
 	}
 	if len(cases) == 0 {
 		return nil, fmt.Errorf("suite %s has no case directories", suite)
 	}
 	sort.Slice(cases, func(i, j int) bool { return cases[i].ID < cases[j].ID })
 	return cases, nil
+}
+
+func loadCompatibilityCases(
+	source fs.FS,
+	registry *protocols.Registry,
+	suite string,
+	missing map[string]bool,
+) ([]CaseDefinition, error) {
+	paths, err := fs.Glob(source, "compatibility/*/"+suite+"/*.json")
+	if err != nil {
+		return nil, err
+	}
+	retired := []CaseDefinition{}
+	seen := map[string]bool{}
+	for _, path := range paths {
+		entry, err := casecodec.ReadCompatibilityCase(source, path)
+		if err != nil {
+			return nil, err
+		}
+		candidate := entry.TestCase
+		if !missing[candidate.Key] {
+			continue
+		}
+		if seen[candidate.Key] {
+			return nil, fmt.Errorf("duplicate compatibility case %s", candidate.Key)
+		}
+		definition, err := toCaseDefinition(registry, suite, candidate)
+		if err != nil {
+			return nil, err
+		}
+		seen[candidate.Key] = true
+		retired = append(retired, definition)
+	}
+	return retired, nil
+}
+
+func toCaseDefinition(registry *protocols.Registry, suite string, candidate domain.TestCase) (CaseDefinition, error) {
+	spec, err := candidate.SpecFor(domain.Protocol(suite))
+	if err != nil {
+		return CaseDefinition{}, err
+	}
+	if err := registry.Validate(suite, spec); err != nil {
+		return CaseDefinition{}, err
+	}
+	return CaseDefinition{
+		ID: candidate.Key, Name: candidate.Name, Dimension: candidate.Dimension,
+		Protocol: suite, Type: suite,
+		Default: candidate.Default, Disabled: !candidate.Enabled,
+		ExecutionMode: string(candidate.ExecutionMode), Severity: string(candidate.Severity), Spec: spec,
+	}, nil
 }
 
 func SelectCases(cases []CaseDefinition, ids []string, all bool) ([]CaseDefinition, error) {

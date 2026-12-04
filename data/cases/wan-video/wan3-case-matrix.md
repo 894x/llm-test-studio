@@ -1,15 +1,16 @@
 # Wan 3.0 具体测试 Case 矩阵
 
-本表是 Wan 3.0 的实际 `case.json` 清单，不是抽象覆盖项。两个模型 `wan3.0-video`、`wan3.0-video-prime` 共用同一合同，每个 Case 都显式绑定这两个 `model_targets`。
+本表对应 Wan 3.0 的实际 `case.json` 清单。`wan3.0-video` 和 `wan3.0-video-prime` 共用用例，Run 绑定上游模型。
 
 - 总计 191 个具体 Case。
-- 自动 Case 74 个：正向 35、负向 39；全部 `default=false`，真实运行仍需显式确认付费套件。
+- 自动 Case 70 个，其中正向和负向各 35 个，全部 `default=false`。
+- 模型修改 Case 4 个，全部禁用并已退出 Suite。
 - 禁用模板 117 个：正向 66、负向 51；用于素材边界、地域/鉴权、传输原始字节和成品/语义 oracle，未提供前不会进入运行计划。
 - 本次只做静态、模拟与 dry-run 验证，没有调用真实百炼接口。
 
 自动负向 Case 的稳定通过条件是：创建阶段 HTTP 400 的 `InvalidParameter`，或创建成功后终态 `FAILED` 的 `InvalidParameter`；鉴权、欠费、限流和网关错误不能冒充参数边界通过。
 
-为不同执行场景，两个 Wan3 模型分别提供连通性 1 Case、基本功能 6 Case、参数拒绝 39 Case、完整测试（自动可执行）74 Case、完整矩阵（含禁用模板）191 Case 的分层 Suite；详细用途见 [Wan 视频 API 边界用例](README.md#wan-30-suite-分层)。
+两个 Wan 3.0 模型共用五个场景 Suite，分别是连通性（1 个 Case）、基本功能（6 个）、参数拒绝（35 个）、完整自动测试（70 个）和含禁用模板的完整矩阵（187 个）。详细用途见 [Wan 3.0 视频 API 边界用例](README.md#wan-30-suite-分层)。
 
 | Case | 名称 | 维度 | 状态 | 稳定预期 / 禁用原因 |
 |---|---|---|---|---|
@@ -22,10 +23,10 @@
 | [wan30.t2v.ratio_invalid](W3007-ratio-invalid/case.json) | Wan 3.0 · 非法宽高比 | boundary | 自动 | 创建阶段或任务终态以 `InvalidParameter` 拒绝 |
 | [wan30.input.prompt_or_media_required](W3008-input-missing/case.json) | Wan 3.0 · 缺少 Prompt 与媒体 | required | 自动 | 创建阶段或任务终态以 `InvalidParameter` 拒绝 |
 | [wan30.model.target_valid](W3009-model-target-success/case.json) | Wan 3.0 · 目标模型名称有效 | compatibility | 自动 | 创建后轮询至 `SUCCEEDED`，且返回安全的 HTTP(S) `video_url` |
-| [wan30.model.required](W3010-model-missing/case.json) | Wan 3.0 · 缺少 model | required | 自动 | 创建阶段或任务终态以 `InvalidParameter` 拒绝 |
-| [wan30.model.empty](W3011-model-empty/case.json) | Wan 3.0 · model 为空字符串 | parameters | 自动 | 创建阶段或任务终态以 `InvalidParameter` 拒绝 |
-| [wan30.model.unknown](W3012-model-unknown/case.json) | Wan 3.0 · model 为未知枚举 | parameters | 自动 | 创建阶段或任务终态以 `InvalidParameter` 拒绝 |
-| [wan30.model.wrong_type](W3013-model-wrong-type/case.json) | Wan 3.0 · model 类型错误 | type | 自动 | 创建阶段或任务终态以 `InvalidParameter` 拒绝 |
+| [wan30.model.required](W3010-model-missing/case.json) | Wan 3.0 · 缺少 model | required | 禁用 | 模型由 Run 绑定，此用例保留原通过条件供审阅 |
+| [wan30.model.empty](W3011-model-empty/case.json) | Wan 3.0 · model 为空字符串 | parameters | 禁用 | 模型由 Run 绑定，此用例保留原通过条件供审阅 |
+| [wan30.model.unknown](W3012-model-unknown/case.json) | Wan 3.0 · model 为未知枚举 | parameters | 禁用 | 模型由 Run 绑定，此用例保留原通过条件供审阅 |
+| [wan30.model.wrong_type](W3013-model-wrong-type/case.json) | Wan 3.0 · model 类型错误 | type | 禁用 | 模型由 Run 绑定，此用例保留原通过条件供审阅 |
 | [wan30.input.null](W3014-input-null/case.json) | Wan 3.0 · input 为 null | type | 自动 | 创建阶段或任务终态以 `InvalidParameter` 拒绝 |
 | [wan30.input.string](W3015-input-string/case.json) | Wan 3.0 · input 为字符串 | type | 自动 | 创建阶段或任务终态以 `InvalidParameter` 拒绝 |
 | [wan30.input.array](W3016-input-array/case.json) | Wan 3.0 · input 为数组 | type | 自动 | 创建阶段或任务终态以 `InvalidParameter` 拒绝 |
