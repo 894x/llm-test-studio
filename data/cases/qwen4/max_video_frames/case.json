@@ -1,0 +1,104 @@
+{
+  "schema_version": 3,
+  "id": "055705f9-0eca-5615-bee3-c2ae138d9ede",
+  "key": "q4.max_video_frames",
+  "name": "Qwen 4 Max · Chat 图像列表视频",
+  "description": "T1 · 运行时绑定百炼 qwen4-max。提交四张含蓝圆的 Base64 图像作为连续帧，核验画面理解。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions、https://help.aliyun.com/zh/model-studio/qwen4-max",
+  "dimension": "multimodal",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "video",
+                  "video": [
+                    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAQMAAABoEv5EAAAABlBMVEX///8AKPXFSHtHAAABK0lEQVR42u2XvQ2EMAxGQRSUjJBRGA1GYxRGoKRA+HR34mKH7xPk+GmIyzyBHQPxI8tSpEixK1q8XIoMEDQiQi7Al9RvMAMgn2jxndC93BdMOAVKIoKTFAvoce51dreACedeZ28WELQr/61Lh4sKyyo9sGVVHoy42rDe2oOZVBvUq9ZNG3MNuj2g0KDH+7M7rDQY9wCnwYQ3brdOge6I6QkFZl01K7eg2waFBf0BUFowbIPKgvEAcBZMV4DagvkKYB+5eujPBcG6f91Tr1bgjlf0jk/txJMh/lg68UyMP5Dp2f7HmIgfRXSqxQ9IOmvpdI4f9NQZuGVQL6EmQ92H2hL1K2pk1OG49VFPpGZJXZTaK/ddasjUqamFc2+npk//DfjfBP3/SJHiqfEC+YA0VdGgAPIAAAAASUVORK5CYII=",
+                    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAQMAAABoEv5EAAAABlBMVEX///8AKPXFSHtHAAABK0lEQVR42u2XvQ2EMAxGQRSUjJBRGA1GYxRGoKRA+HR34mKH7xPk+GmIyzyBHQPxI8tSpEixK1q8XIoMEDQiQi7Al9RvMAMgn2jxndC93BdMOAVKIoKTFAvoce51dreACedeZ28WELQr/61Lh4sKyyo9sGVVHoy42rDe2oOZVBvUq9ZNG3MNuj2g0KDH+7M7rDQY9wCnwYQ3brdOge6I6QkFZl01K7eg2waFBf0BUFowbIPKgvEAcBZMV4DagvkKYB+5eujPBcG6f91Tr1bgjlf0jk/txJMh/lg68UyMP5Dp2f7HmIgfRXSqxQ9IOmvpdI4f9NQZuGVQL6EmQ92H2hL1K2pk1OG49VFPpGZJXZTaK/ddasjUqamFc2+npk//DfjfBP3/SJHiqfEC+YA0VdGgAPIAAAAASUVORK5CYII=",
+                    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAQMAAABoEv5EAAAABlBMVEX///8AKPXFSHtHAAABK0lEQVR42u2XvQ2EMAxGQRSUjJBRGA1GYxRGoKRA+HR34mKH7xPk+GmIyzyBHQPxI8tSpEixK1q8XIoMEDQiQi7Al9RvMAMgn2jxndC93BdMOAVKIoKTFAvoce51dreACedeZ28WELQr/61Lh4sKyyo9sGVVHoy42rDe2oOZVBvUq9ZNG3MNuj2g0KDH+7M7rDQY9wCnwYQ3brdOge6I6QkFZl01K7eg2waFBf0BUFowbIPKgvEAcBZMV4DagvkKYB+5eujPBcG6f91Tr1bgjlf0jk/txJMh/lg68UyMP5Dp2f7HmIgfRXSqxQ9IOmvpdI4f9NQZuGVQL6EmQ92H2hL1K2pk1OG49VFPpGZJXZTaK/ddasjUqamFc2+npk//DfjfBP3/SJHiqfEC+YA0VdGgAPIAAAAASUVORK5CYII=",
+                    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAQMAAABoEv5EAAAABlBMVEX///8AKPXFSHtHAAABK0lEQVR42u2XvQ2EMAxGQRSUjJBRGA1GYxRGoKRA+HR34mKH7xPk+GmIyzyBHQPxI8tSpEixK1q8XIoMEDQiQi7Al9RvMAMgn2jxndC93BdMOAVKIoKTFAvoce51dreACedeZ28WELQr/61Lh4sKyyo9sGVVHoy42rDe2oOZVBvUq9ZNG3MNuj2g0KDH+7M7rDQY9wCnwYQ3brdOge6I6QkFZl01K7eg2waFBf0BUFowbIPKgvEAcBZMV4DagvkKYB+5eujPBcG6f91Tr1bgjlf0jk/txJMh/lg68UyMP5Dp2f7HmIgfRXSqxQ9IOmvpdI4f9NQZuGVQL6EmQ92H2hL1K2pk1OG49VFPpGZJXZTaK/ddasjUqamFc2+npk//DfjfBP3/SJHiqfEC+YA0VdGgAPIAAAAASUVORK5CYII="
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": "What color is the circle in the frames? Choose one of RED, GREEN, BLUE, or YELLOW. Reply only with the color."
+                }
+              ]
+            }
+          ],
+          "max_tokens": 768,
+          "enable_thinking": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?BLUE[\"']?[.!。]?$",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

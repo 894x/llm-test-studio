@@ -1,0 +1,34 @@
+{
+  "file_schema_version": 2,
+  "schema_version": 1,
+  "id": "af56f2cf-1307-57b9-a897-7e0b45d036f8",
+  "revision": 1,
+  "created_at": "2026-12-04T00:00:00Z",
+  "updated_at": "2026-12-04T00:00:00Z",
+  "name": "Qwen 4 35B vLLM · Chat Completions · 自托管验证计划",
+  "protocol": "openai-chat",
+  "seed": 894,
+  "entries": [
+    {
+      "entry_id": "36d2cfca-bea2-5d5f-851b-52f219e33e97",
+      "name": "自托管验证",
+      "on_failure": "continue",
+      "target_kind": "suite",
+      "target_id": "a66d53d6-3e3e-58ee-b7a1-7ac89c2c0bf9",
+      "parameters": {},
+      "load": {
+        "mode": "single",
+        "concurrency": 1,
+        "request_count": 1,
+        "rate_per_second": 0,
+        "duration_ms": 0,
+        "request_timeout_ms": 120000
+      },
+      "sla": {
+        "thresholds": {}
+      },
+      "warmup_count": 0,
+      "settings": {}
+    }
+  ]
+}

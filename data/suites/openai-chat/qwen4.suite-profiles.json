@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "protocol": "openai-chat",
+  "profiles": [
+    {
+      "directory": "qwen4-connectivity",
+      "schema_version": 1,
+      "key": "openai-chat.qwen4.connectivity",
+      "name": "Qwen 4 百炼 · Chat Completions · 连通性",
+      "protocol": "openai-chat",
+      "description": "两条短请求检验 JSON 与 SSE，适用于 qwen4-max 或 qwen4-35b-a3b。",
+      "cases": [
+        {
+          "case_id": "ba6c6161-333b-5711-b941-cf685512c0df"
+        },
+        {
+          "case_id": "fc4f4b07-c7d2-5b2c-a969-423e6fdaa787"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "qwen4-regression",
+      "schema_version": 1,
+      "key": "openai-chat.qwen4.regression",
+      "name": "Qwen 4 百炼 · Chat Completions · 契约回归",
+      "protocol": "openai-chat",
+      "description": "同套件可分别绑定 qwen4-max 或 qwen4-35b-a3b。覆盖协议、用量、工具和参数拒绝。",
+      "cases": [
+        {
+          "case_id": "ba6c6161-333b-5711-b941-cf685512c0df"
+        },
+        {
+          "case_id": "fc4f4b07-c7d2-5b2c-a969-423e6fdaa787"
+        },
+        {
+          "case_id": "c383b432-8e00-5c3a-af3a-2d7623bbf536"
+        },
+        {
+          "case_id": "964d9b63-5f0e-5b61-8952-fa1bb630cc66"
+        },
+        {
+          "case_id": "3813eee6-0012-5b43-a690-6bfdccc8b3df"
+        },
+        {
+          "case_id": "afc09944-9a95-592c-ad78-b84dff9e7e94"
+        },
+        {
+          "case_id": "6f917eed-b018-513b-a2c5-3e8c92c9dd05"
+        },
+        {
+          "case_id": "9d152472-8c55-51d0-86cd-6c1ca52164e4"
+        },
+        {
+          "case_id": "d494ed3f-d214-5d3b-8dd9-dbb3dad3ac4c"
+        },
+        {
+          "case_id": "13c9e5ce-b27a-5b23-8d76-6166006c6298"
+        },
+        {
+          "case_id": "06012473-7023-57fe-ab20-1f925333b077"
+        },
+        {
+          "case_id": "395ea7a7-c4d8-5e52-b078-9df26207c27d"
+        },
+        {
+          "case_id": "9b1bfa42-b428-5297-a760-cabc3ed5dd96"
+        },
+        {
+          "case_id": "a4f218f6-6347-5745-b435-c9de6fb09169"
+        },
+        {
+          "case_id": "726218c4-ba6b-5ab2-9378-664375f86364"
+        },
+        {
+          "case_id": "b3f444f6-bf46-5289-a077-d0bfe0f92c9c"
+        },
+        {
+          "case_id": "eab671d3-fd17-5cad-bf9f-640fe957e812"
+        },
+        {
+          "case_id": "08085214-708d-5ba0-a9d9-2a34e37e4881"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "qwen4-media",
+      "schema_version": 1,
+      "key": "openai-chat.qwen4.media",
+      "name": "Qwen 4 百炼 · Chat Completions · 多模态",
+      "protocol": "openai-chat",
+      "description": "以合成图像或视频核验理解结果，适用于 qwen4-max 或 qwen4-35b-a3b。",
+      "cases": [
+        {
+          "case_id": "5b934edd-a807-5e4a-8f02-43537dfb2e84"
+        },
+        {
+          "case_id": "58a250b9-0fb5-515a-a810-76a8b6aa8b56"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "qwen4-max-special",
+      "schema_version": 1,
+      "key": "openai-chat.qwen4.max-special",
+      "name": "Qwen 4 Max · Chat Completions · 专项回归",
+      "protocol": "openai-chat",
+      "description": "运行时绑定百炼 qwen4-max。覆盖本协议下公开的密文续轮、预算及模型特有能力。",
+      "cases": [
+        {
+          "case_id": "f4390eec-d0c1-5217-928e-916dd70c2500"
+        },
+        {
+          "case_id": "7556e557-9061-5dcd-be85-4884bf12409d"
+        },
+        {
+          "case_id": "a272abf1-5b00-5187-a44a-94d7d12e7bde"
+        },
+        {
+          "case_id": "21c396e1-6113-56bd-802f-a9eecc2f410a"
+        },
+        {
+          "case_id": "9e5db9b4-b376-57a4-ab11-153c64fdc47f"
+        },
+        {
+          "case_id": "d9866ba9-a43c-59e6-8361-81ce4b341fcb"
+        },
+        {
+          "case_id": "a5334a27-8956-5226-a313-0a4abc0fcdfd"
+        },
+        {
+          "case_id": "a32e9929-e0e0-564e-a192-fb4e482be1d8"
+        },
+        {
+          "case_id": "5e306e6c-ba94-5b59-90fb-ba22848a62c0"
+        },
+        {
+          "case_id": "145f7232-8eac-549f-abb7-bd84d0a874be"
+        },
+        {
+          "case_id": "ccbcc4b9-aa51-56dd-b7da-687f61cd29e1"
+        },
+        {
+          "case_id": "363289a9-51eb-5c2a-9701-ec202bc4c8d9"
+        },
+        {
+          "case_id": "0d710979-c909-53d8-a3a6-63a41f75805b"
+        },
+        {
+          "case_id": "32aa4345-6b38-5114-999e-c683d210ec89"
+        },
+        {
+          "case_id": "c8bf21c1-05d2-521a-a06a-ab857853a6cc"
+        },
+        {
+          "case_id": "112d1284-cd9f-5e28-8291-454c8996b34a"
+        },
+        {
+          "case_id": "856d0b89-214e-51a2-bc23-30256559443f"
+        },
+        {
+          "case_id": "543f7af8-7f99-5f16-a55c-919a09f446cd"
+        },
+        {
+          "case_id": "b43550ed-d0a2-58a8-af9e-08b4bf2e57cd"
+        },
+        {
+          "case_id": "bf255a50-c99a-59e2-a4f0-4f0f6d7e4ca0"
+        },
+        {
+          "case_id": "59016b52-ce65-52b2-8e59-8ae8b3d87032"
+        },
+        {
+          "case_id": "d1a7b960-cf2f-52d7-9b6d-7d74080ded4c"
+        },
+        {
+          "case_id": "055705f9-0eca-5615-bee3-c2ae138d9ede"
+        },
+        {
+          "case_id": "0aaaa509-f5d7-5029-8646-78c30972dd44"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "qwen4-vllm",
+      "schema_version": 1,
+      "key": "openai-chat.qwen4.vllm",
+      "name": "Qwen 4 35B vLLM · Chat Completions · 自托管验证",
+      "protocol": "openai-chat",
+      "description": "绑定 vLLM 暴露的 Qwen/Qwen4-35B-A3B，采用 Qwen 4 模板推理参数。",
+      "cases": [
+        {
+          "case_id": "fac4ec18-5353-52be-82bb-6e1271f8ae09"
+        },
+        {
+          "case_id": "48cc21c8-8f8c-5bcb-a069-bed86bf52c59"
+        },
+        {
+          "case_id": "a3794d40-7f5a-51fa-a8e1-53ed18bef324"
+        }
+      ],
+      "inputs": []
+    }
+  ]
+}

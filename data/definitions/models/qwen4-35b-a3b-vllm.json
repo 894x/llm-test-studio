@@ -1,0 +1,15 @@
+{
+  "schema_version": 2,
+  "id": "qwen4-35b-a3b-vllm",
+  "display_name": "Qwen 4 35B-A3B vLLM",
+  "model": "Qwen/Qwen4-35B-A3B",
+  "protocols": [
+    "openai-chat"
+  ],
+  "endpoint": "",
+  "suites": [
+    "openai-chat.qwen4.vllm"
+  ],
+  "capabilities": [],
+  "enabled": true
+}

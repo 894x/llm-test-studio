@@ -1,0 +1,137 @@
+{
+  "schema_version": 3,
+  "id": "bf255a50-c99a-59e2-a4f0-4f0f6d7e4ca0",
+  "key": "q4.max_logprobs_zero",
+  "name": "Qwen 4 Max · Chat top_logprobs=0",
+  "description": "T1 · 运行时绑定百炼 qwen4-max。开启 logprobs，检查候选数边界和正文 Token 的原生概率项。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen4-max、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly QWEN4_OK."
+            }
+          ],
+          "max_tokens": 512,
+          "enable_thinking": false,
+          "logprobs": true,
+          "top_logprobs": 0
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?QWEN4_OK[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "actual_token_probs",
+          "source": "response",
+          "pointer": "/choices/0/logprobs/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "valid_token_probs",
+          "source": "response",
+          "pointer": "/choices/0/logprobs/content",
+          "each_mode": "all",
+          "each": [
+            {
+              "id": "token",
+              "source": "item",
+              "pointer": "/token",
+              "operator": "non_empty"
+            },
+            {
+              "id": "log_probability",
+              "source": "item",
+              "pointer": "/logprob",
+              "operator": "type",
+              "value": "number"
+            },
+            {
+              "id": "no_candidates",
+              "any": [
+                {
+                  "id": "candidates_omitted",
+                  "source": "item",
+                  "pointer": "/top_logprobs",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "candidates_empty",
+                  "source": "item",
+                  "pointer": "/top_logprobs",
+                  "operator": "length_equals",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

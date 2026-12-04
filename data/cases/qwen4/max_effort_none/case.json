@@ -1,0 +1,197 @@
+{
+  "schema_version": 3,
+  "id": "a32e9929-e0e0-564e-a192-fb4e482be1d8",
+  "key": "q4.max_effort_none",
+  "name": "Qwen 4 Max · 推理档位 none",
+  "description": "T1 · 运行时绑定百炼 qwen4-max。核对该协议下显式档位、别名或关停配置的准入和原生结果。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen4-max、https://help.aliyun.com/zh/model-studio/deep-thinking、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses、https://help.aliyun.com/zh/model-studio/anthropic-api-messages",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly QWEN4_OK."
+            }
+          ],
+          "max_tokens": 512,
+          "reasoning_effort": "none"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?QWEN4_OK[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "no_reasoning_content",
+          "any": [
+            {
+              "id": "no_reasoning_content_missing",
+              "source": "response",
+              "pointer": "/choices/0/message/reasoning_content",
+              "operator": "not_exists"
+            },
+            {
+              "id": "no_reasoning_content_null",
+              "source": "response",
+              "pointer": "/choices/0/message/reasoning_content",
+              "operator": "type",
+              "value": "null"
+            },
+            {
+              "id": "no_reasoning_content_empty",
+              "source": "response",
+              "pointer": "/choices/0/message/reasoning_content",
+              "operator": "equals",
+              "value": ""
+            }
+          ]
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Reply with exactly QWEN4_OK.",
+          "max_output_tokens": 4096,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "completed",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?QWEN4_OK[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "no_reasoning",
+          "source": "response",
+          "pointer": "/output",
+          "each_mode": "all",
+          "each": [
+            {
+              "id": "other_block",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "not_equals",
+              "value": "reasoning"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

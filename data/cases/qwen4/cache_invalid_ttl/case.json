@@ -1,0 +1,192 @@
+{
+  "schema_version": 3,
+  "id": "08085214-708d-5ba0-a9d9-2a34e37e4881",
+  "key": "q4.cache_invalid_ttl",
+  "name": "Qwen 4 · 拒绝非法缓存 TTL",
+  "description": "T2 · 运行时绑定百炼 qwen4-max 或 qwen4-35b-a3b。保留合法的长断点和模式，传入枚举外 TTL 2h。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/explicit-cache-qwen4、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses、https://help.aliyun.com/zh/model-studio/anthropic-api-messages",
+  "dimension": "cache",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": {
+                    "$generate": "repeat",
+                    "count": 160,
+                    "text": "The sample inventory ledger lists lanterns white cards wooden crates paper rolls and enamel cups. "
+                  },
+                  "prompt_cache_breakpoint": {
+                    "mode": "explicit"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "Reply with exactly QWEN4_OK."
+                }
+              ]
+            }
+          ],
+          "max_tokens": 512,
+          "enable_thinking": false,
+          "prompt_cache_options": {
+            "mode": "explicit",
+            "ttl": "2h"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "bad_request_diagnostic",
+          "any": [
+            {
+              "id": "diagnostic_0",
+              "source": "response",
+              "pointer": "/error/message",
+              "operator": "non_empty"
+            },
+            {
+              "id": "diagnostic_1",
+              "source": "response",
+              "pointer": "/message",
+              "operator": "non_empty"
+            }
+          ]
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "input_text",
+                  "text": {
+                    "$generate": "repeat",
+                    "count": 160,
+                    "text": "The sample inventory ledger lists lanterns white cards wooden crates paper rolls and enamel cups. "
+                  },
+                  "prompt_cache_breakpoint": {
+                    "mode": "explicit"
+                  }
+                },
+                {
+                  "type": "input_text",
+                  "text": "Reply with exactly QWEN4_OK."
+                }
+              ]
+            }
+          ],
+          "max_output_tokens": 512,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": false,
+          "prompt_cache_options": {
+            "mode": "explicit",
+            "ttl": "2h"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "bad_request_diagnostic",
+          "any": [
+            {
+              "id": "diagnostic_0",
+              "source": "response",
+              "pointer": "/error/message",
+              "operator": "non_empty"
+            },
+            {
+              "id": "diagnostic_1",
+              "source": "response",
+              "pointer": "/message",
+              "operator": "non_empty"
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly QWEN4_OK."
+            }
+          ],
+          "max_tokens": 512,
+          "thinking": {
+            "type": "disabled"
+          },
+          "system": [
+            {
+              "type": "text",
+              "text": {
+                "$generate": "repeat",
+                "count": 160,
+                "text": "The sample inventory ledger lists lanterns white cards wooden crates paper rolls and enamel cups. "
+              },
+              "cache_control": {
+                "type": "ephemeral",
+                "ttl": "2h"
+              }
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "provider_error_type",
+          "source": "response",
+          "pointer": "/error/type",
+          "operator": "equals",
+          "value": "invalid_request_error"
+        },
+        {
+          "id": "diagnostic_0",
+          "source": "response",
+          "pointer": "/error/message",
+          "operator": "non_empty"
+        }
+      ]
+    }
+  }
+}

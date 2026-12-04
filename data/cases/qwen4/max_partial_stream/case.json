@@ -1,0 +1,149 @@
+{
+  "schema_version": 3,
+  "id": "b43550ed-d0a2-58a8-af9e-08b4bf2e57cd",
+  "key": "q4.max_partial_stream",
+  "name": "Qwen 4 Max · SSE JSON 前缀续写",
+  "description": "T1 · 运行时绑定百炼 qwen4-max。在尾部 assistant 传入固定前缀，将续写结果与前缀拼接后核验精确 JSON 对象。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen4-max、https://help.aliyun.com/zh/model-studio/partial-mode、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions",
+  "dimension": "structured",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Complete the assistant's unfinished object. Its only key is sku and the value is Q4_PARTIAL."
+            },
+            {
+              "role": "assistant",
+              "content": "{\"sku\":\"",
+              "partial": true
+            }
+          ],
+          "max_tokens": 512,
+          "enable_thinking": false,
+          "stream": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion.chunk"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "complete_json",
+          "source": "text",
+          "pointer": "",
+          "operator": "json_prefix_equals",
+          "value": {
+            "prefix": "{\"sku\":\"",
+            "expected": {
+              "sku": "Q4_PARTIAL"
+            }
+          }
+        },
+        {
+          "id": "stream_completed",
+          "source": "stream.completed",
+          "pointer": "",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "stream_finish_count",
+          "source": "metrics",
+          "pointer": "/stream_finish_count",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "stream_response_ids",
+          "source": "metrics",
+          "pointer": "/stream_response_ids",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "stream_model_ids",
+          "source": "metrics",
+          "pointer": "/stream_model_ids",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "stream_data_after_done",
+          "source": "metrics",
+          "pointer": "/stream_data_after_done",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "stream_content_after_finish",
+          "source": "metrics",
+          "pointer": "/stream_content_after_finish",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "stream_provider_error_count",
+          "source": "metrics",
+          "pointer": "/stream_provider_error_count",
+          "operator": "equals",
+          "value": 0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "schema_version": 3,
+  "id": "d494ed3f-d214-5d3b-8dd9-dbb3dad3ac4c",
+  "key": "q4.stream_type",
+  "name": "Qwen 4 · 拒绝错误 stream 类型",
+  "description": "T2 · 运行时绑定百炼 qwen4-max 或 qwen4-35b-a3b。将布尔 stream 改为 JSON 数字。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses、https://help.aliyun.com/zh/model-studio/anthropic-api-messages、https://help.aliyun.com/zh/model-studio/error-code",
+  "dimension": "streaming",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly QWEN4_OK."
+            }
+          ],
+          "max_tokens": 512,
+          "enable_thinking": false,
+          "stream": 9
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "bad_request_diagnostic",
+          "any": [
+            {
+              "id": "diagnostic_0",
+              "source": "response",
+              "pointer": "/error/message",
+              "operator": "non_empty"
+            },
+            {
+              "id": "diagnostic_1",
+              "source": "response",
+              "pointer": "/message",
+              "operator": "non_empty"
+            }
+          ]
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Reply with exactly QWEN4_OK.",
+          "max_output_tokens": 512,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": false,
+          "stream": 9
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "bad_request_diagnostic",
+          "any": [
+            {
+              "id": "diagnostic_0",
+              "source": "response",
+              "pointer": "/error/message",
+              "operator": "non_empty"
+            },
+            {
+              "id": "diagnostic_1",
+              "source": "response",
+              "pointer": "/message",
+              "operator": "non_empty"
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly QWEN4_OK."
+            }
+          ],
+          "max_tokens": 512,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": 9
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "provider_error_type",
+          "source": "response",
+          "pointer": "/error/type",
+          "operator": "equals",
+          "value": "invalid_request_error"
+        },
+        {
+          "id": "diagnostic_0",
+          "source": "response",
+          "pointer": "/error/message",
+          "operator": "non_empty"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "key": "anthropic-messages.qwen4.media",
+  "name": "Qwen 4 百炼 · Anthropic Messages · 多模态",
+  "protocol": "anthropic-messages",
+  "description": "以合成图像或视频核验理解结果，适用于 qwen4-max 或 qwen4-35b-a3b。",
+  "cases": [
+    {
+      "case_id": "5b934edd-a807-5e4a-8f02-43537dfb2e84"
+    }
+  ],
+  "inputs": []
+}

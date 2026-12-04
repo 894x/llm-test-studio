@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "id": "c3a9c11b-5cdc-5288-986d-d13ca95c1e71",
+  "key": "q4.max_responses_minimum",
+  "name": "Qwen 4 Max · Responses 最小输出限额",
+  "description": "T1 · 运行时绑定百炼 qwen4-max。给定 16 Token 和明显超长的目标，核验 HTTP 200 的 incomplete、非零用量和预算上界。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen4-max、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses",
+  "dimension": "boundary",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Work out 231 × 589 plus 913 × 1237 and list all intermediate products in at least 12 sentences.",
+          "max_output_tokens": 16,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "budget_incomplete",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "incomplete"
+        },
+        {
+          "id": "output_within_budget",
+          "source": "response",
+          "pointer": "/usage/output_tokens",
+          "operator": "lte",
+          "value": 16
+        },
+        {
+          "id": "output_positive",
+          "source": "response",
+          "pointer": "/usage/output_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "only_incomplete_issue",
+          "source": "issues",
+          "pointer": "",
+          "each_mode": "all",
+          "each": [
+            {
+              "id": "budget_warning",
+              "source": "item",
+              "pointer": "/code",
+              "operator": "equals",
+              "value": "provider_incomplete"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

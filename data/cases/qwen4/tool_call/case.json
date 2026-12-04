@@ -1,0 +1,392 @@
+{
+  "schema_version": 3,
+  "id": "726218c4-ba6b-5ab2-9378-664375f86364",
+  "key": "q4.tool_call",
+  "name": "Qwen 4 · JSON 函数工具",
+  "description": "T1 · 运行时绑定百炼 qwen4-max 或 qwen4-35b-a3b。确定性 SKU 回调，检查函数名、工具 ID 和精确参数对象。流式检查原始参数增量。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses、https://help.aliyun.com/zh/model-studio/anthropic-api-messages",
+  "dimension": "tool",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Call lookup_fixture exactly once with sku QWEN4. After the tool returns, answer only with its code."
+            }
+          ],
+          "max_tokens": 512,
+          "enable_thinking": false,
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "lookup_fixture",
+                "description": "Return the code for a synthetic inventory SKU.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "sku": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "sku"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "tool_finish",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "tool_calls"
+        },
+        {
+          "id": "one_tool",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "tool_id",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls/0/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "tool_kind",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls/0/type",
+          "operator": "equals",
+          "value": "function"
+        },
+        {
+          "id": "tool_name",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls/0/function/name",
+          "operator": "equals",
+          "value": "lookup_fixture"
+        },
+        {
+          "id": "tool_args",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls/0/function/arguments",
+          "operator": "equals",
+          "value": {
+            "sku": "QWEN4"
+          },
+          "transform": "json"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Call lookup_fixture exactly once with sku QWEN4. After the tool returns, answer only with its code.",
+          "max_output_tokens": 512,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": false,
+          "tools": [
+            {
+              "type": "function",
+              "name": "lookup_fixture",
+              "description": "Return the code for a synthetic inventory SKU.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "sku": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sku"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "tool_finish",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "one_tool",
+          "source": "metrics",
+          "pointer": "/tool_call_count",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "tool_record",
+          "source": "response",
+          "pointer": "/output",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "tool_kind",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "function_call"
+            },
+            {
+              "id": "tool_id",
+              "source": "item",
+              "pointer": "/call_id",
+              "operator": "non_empty"
+            },
+            {
+              "id": "tool_name",
+              "source": "item",
+              "pointer": "/name",
+              "operator": "equals",
+              "value": "lookup_fixture"
+            },
+            {
+              "id": "tool_args",
+              "source": "item",
+              "pointer": "/arguments",
+              "operator": "equals",
+              "value": {
+                "sku": "QWEN4"
+              },
+              "transform": "json"
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Call lookup_fixture exactly once with sku QWEN4. After the tool returns, answer only with its code."
+            }
+          ],
+          "max_tokens": 512,
+          "thinking": {
+            "type": "disabled"
+          },
+          "tools": [
+            {
+              "name": "lookup_fixture",
+              "description": "Return the code for a synthetic inventory SKU.",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "sku": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sku"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "tool_finish",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "tool_use"
+        },
+        {
+          "id": "one_tool",
+          "source": "metrics",
+          "pointer": "/tool_call_count",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "tool_record",
+          "source": "response",
+          "pointer": "/content",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "tool_kind",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "tool_use"
+            },
+            {
+              "id": "tool_id",
+              "source": "item",
+              "pointer": "/id",
+              "operator": "non_empty"
+            },
+            {
+              "id": "tool_name",
+              "source": "item",
+              "pointer": "/name",
+              "operator": "equals",
+              "value": "lookup_fixture"
+            },
+            {
+              "id": "tool_args",
+              "source": "item",
+              "pointer": "/input",
+              "operator": "equals",
+              "value": {
+                "sku": "QWEN4"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

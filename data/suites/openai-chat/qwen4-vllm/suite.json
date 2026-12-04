@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "key": "openai-chat.qwen4.vllm",
+  "name": "Qwen 4 35B vLLM · Chat Completions · 自托管验证",
+  "protocol": "openai-chat",
+  "description": "绑定 vLLM 暴露的 Qwen/Qwen4-35B-A3B，采用 Qwen 4 模板推理参数。",
+  "cases": [
+    {
+      "case_id": "fac4ec18-5353-52be-82bb-6e1271f8ae09"
+    },
+    {
+      "case_id": "48cc21c8-8f8c-5bcb-a069-bed86bf52c59"
+    },
+    {
+      "case_id": "a3794d40-7f5a-51fa-a8e1-53ed18bef324"
+    }
+  ],
+  "inputs": []
+}

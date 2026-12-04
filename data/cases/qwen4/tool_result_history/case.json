@@ -1,0 +1,233 @@
+{
+  "schema_version": 3,
+  "id": "a7881112-fcb4-5bd4-bdfb-7363461661e3",
+  "key": "q4.tool_result_history",
+  "name": "Qwen 4 · Messages / Responses 工具历史",
+  "description": "T1 · 运行时绑定百炼 qwen4-max 或 qwen4-35b-a3b。用协议原生的配对 ID 和文本工具结果检查历史可用性。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/anthropic-api-messages、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses",
+  "dimension": "tool",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Call lookup_fixture exactly once with sku QWEN4. After the tool returns, answer only with its code."
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "tool_use",
+                  "id": "toolu_q4_fixture",
+                  "name": "lookup_fixture",
+                  "input": {
+                    "sku": "QWEN4"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_q4_fixture",
+                  "content": "QWEN_TOOL_RESULT_482"
+                }
+              ]
+            }
+          ],
+          "max_tokens": 512,
+          "thinking": {
+            "type": "disabled"
+          },
+          "tools": [
+            {
+              "name": "lookup_fixture",
+              "description": "Return the code for a synthetic inventory SKU.",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "sku": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sku"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "end_turn"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?QWEN_TOOL_RESULT_482[\"']?[.!。]?$",
+          "transform": "trim"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "user",
+              "content": "Call lookup_fixture exactly once with sku QWEN4. After the tool returns, answer only with its code."
+            },
+            {
+              "type": "function_call",
+              "call_id": "call_q4_fixture",
+              "name": "lookup_fixture",
+              "arguments": "{\"sku\":\"QWEN4\"}"
+            },
+            {
+              "type": "function_call_output",
+              "call_id": "call_q4_fixture",
+              "output": "QWEN_TOOL_RESULT_482"
+            }
+          ],
+          "max_output_tokens": 512,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": false,
+          "tools": [
+            {
+              "type": "function",
+              "name": "lookup_fixture",
+              "description": "Return the code for a synthetic inventory SKU.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "sku": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sku"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "completed",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?QWEN_TOOL_RESULT_482[\"']?[.!。]?$",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

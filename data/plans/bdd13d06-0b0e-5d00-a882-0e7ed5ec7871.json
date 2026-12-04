@@ -1,0 +1,34 @@
+{
+  "file_schema_version": 2,
+  "schema_version": 1,
+  "id": "bdd13d06-0b0e-5d00-a882-0e7ed5ec7871",
+  "revision": 1,
+  "created_at": "2026-12-04T00:00:00Z",
+  "updated_at": "2026-12-04T00:00:00Z",
+  "name": "Qwen 4 百炼 · Responses · 多模态计划",
+  "protocol": "openai-responses",
+  "seed": 894,
+  "entries": [
+    {
+      "entry_id": "de237508-ea33-538d-a3e2-7ce75258d3c7",
+      "name": "多模态",
+      "on_failure": "continue",
+      "target_kind": "suite",
+      "target_id": "445b25c3-c0e7-5c12-8218-07c7bef88ca0",
+      "parameters": {},
+      "load": {
+        "mode": "single",
+        "concurrency": 1,
+        "request_count": 1,
+        "rate_per_second": 0,
+        "duration_ms": 0,
+        "request_timeout_ms": 120000
+      },
+      "sla": {
+        "thresholds": {}
+      },
+      "warmup_count": 0,
+      "settings": {}
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "key": "openai-responses.qwen4.max-special",
+  "name": "Qwen 4 Max · Responses · 专项回归",
+  "protocol": "openai-responses",
+  "description": "运行时绑定百炼 qwen4-max。覆盖本协议下公开的密文续轮、预算及模型特有能力。",
+  "cases": [
+    {
+      "case_id": "f4390eec-d0c1-5217-928e-916dd70c2500"
+    },
+    {
+      "case_id": "fc2c7faf-0d8d-5c15-bf6f-9c1e21484f66"
+    },
+    {
+      "case_id": "6da3c379-fc4d-58c1-854f-168ac2515167"
+    },
+    {
+      "case_id": "7556e557-9061-5dcd-be85-4884bf12409d"
+    },
+    {
+      "case_id": "a272abf1-5b00-5187-a44a-94d7d12e7bde"
+    },
+    {
+      "case_id": "21c396e1-6113-56bd-802f-a9eecc2f410a"
+    },
+    {
+      "case_id": "9e5db9b4-b376-57a4-ab11-153c64fdc47f"
+    },
+    {
+      "case_id": "d9866ba9-a43c-59e6-8361-81ce4b341fcb"
+    },
+    {
+      "case_id": "a5334a27-8956-5226-a313-0a4abc0fcdfd"
+    },
+    {
+      "case_id": "a32e9929-e0e0-564e-a192-fb4e482be1d8"
+    },
+    {
+      "case_id": "5e306e6c-ba94-5b59-90fb-ba22848a62c0"
+    },
+    {
+      "case_id": "c3a9c11b-5cdc-5288-986d-d13ca95c1e71"
+    },
+    {
+      "case_id": "951aa353-5631-592a-bfe5-8e022c05a1c2"
+    },
+    {
+      "case_id": "112d1284-cd9f-5e28-8291-454c8996b34a"
+    },
+    {
+      "case_id": "856d0b89-214e-51a2-bc23-30256559443f"
+    }
+  ],
+  "inputs": []
+}

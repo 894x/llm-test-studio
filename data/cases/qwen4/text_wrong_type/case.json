@@ -1,0 +1,123 @@
+{
+  "schema_version": 3,
+  "id": "9d152472-8c55-51d0-86cd-6c1ca52164e4",
+  "key": "q4.text_wrong_type",
+  "name": "Qwen 4 · 拒绝错误输入类型",
+  "description": "T2 · 运行时绑定百炼 qwen4-max 或 qwen4-35b-a3b。将协议必填输入改为布尔值，检查 400 和错误体。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses、https://help.aliyun.com/zh/model-studio/anthropic-api-messages、https://help.aliyun.com/zh/model-studio/error-code",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": true,
+          "max_tokens": 512,
+          "enable_thinking": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "bad_request_diagnostic",
+          "any": [
+            {
+              "id": "diagnostic_0",
+              "source": "response",
+              "pointer": "/error/message",
+              "operator": "non_empty"
+            },
+            {
+              "id": "diagnostic_1",
+              "source": "response",
+              "pointer": "/message",
+              "operator": "non_empty"
+            }
+          ]
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": true,
+          "max_output_tokens": 512,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "bad_request_diagnostic",
+          "any": [
+            {
+              "id": "diagnostic_0",
+              "source": "response",
+              "pointer": "/error/message",
+              "operator": "non_empty"
+            },
+            {
+              "id": "diagnostic_1",
+              "source": "response",
+              "pointer": "/message",
+              "operator": "non_empty"
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": true,
+          "max_tokens": 512,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "provider_error_type",
+          "source": "response",
+          "pointer": "/error/type",
+          "operator": "equals",
+          "value": "invalid_request_error"
+        },
+        {
+          "id": "diagnostic_0",
+          "source": "response",
+          "pointer": "/error/message",
+          "operator": "non_empty"
+        }
+      ]
+    }
+  }
+}

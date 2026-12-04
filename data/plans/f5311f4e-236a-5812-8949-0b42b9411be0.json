@@ -1,0 +1,34 @@
+{
+  "file_schema_version": 2,
+  "schema_version": 1,
+  "id": "f5311f4e-236a-5812-8949-0b42b9411be0",
+  "revision": 1,
+  "created_at": "2026-12-04T00:00:00Z",
+  "updated_at": "2026-12-04T00:00:00Z",
+  "name": "Qwen 4 Max · Responses · 专项回归计划",
+  "protocol": "openai-responses",
+  "seed": 894,
+  "entries": [
+    {
+      "entry_id": "4f86d02e-be6c-5056-b982-32b72113cb0b",
+      "name": "专项回归",
+      "on_failure": "continue",
+      "target_kind": "suite",
+      "target_id": "04e4481d-69fe-5909-9a6c-b60ccd38a1cf",
+      "parameters": {},
+      "load": {
+        "mode": "single",
+        "concurrency": 1,
+        "request_count": 1,
+        "rate_per_second": 0,
+        "duration_ms": 0,
+        "request_timeout_ms": 120000
+      },
+      "sla": {
+        "thresholds": {}
+      },
+      "warmup_count": 0,
+      "settings": {}
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "key": "anthropic-messages.qwen4.regression",
+  "name": "Qwen 4 百炼 · Anthropic Messages · 契约回归",
+  "protocol": "anthropic-messages",
+  "description": "同套件可分别绑定 qwen4-max 或 qwen4-35b-a3b。覆盖协议、用量、工具和参数拒绝。",
+  "cases": [
+    {
+      "case_id": "ba6c6161-333b-5711-b941-cf685512c0df"
+    },
+    {
+      "case_id": "fc4f4b07-c7d2-5b2c-a969-423e6fdaa787"
+    },
+    {
+      "case_id": "c383b432-8e00-5c3a-af3a-2d7623bbf536"
+    },
+    {
+      "case_id": "964d9b63-5f0e-5b61-8952-fa1bb630cc66"
+    },
+    {
+      "case_id": "3813eee6-0012-5b43-a690-6bfdccc8b3df"
+    },
+    {
+      "case_id": "afc09944-9a95-592c-ad78-b84dff9e7e94"
+    },
+    {
+      "case_id": "6f917eed-b018-513b-a2c5-3e8c92c9dd05"
+    },
+    {
+      "case_id": "9d152472-8c55-51d0-86cd-6c1ca52164e4"
+    },
+    {
+      "case_id": "d494ed3f-d214-5d3b-8dd9-dbb3dad3ac4c"
+    },
+    {
+      "case_id": "13c9e5ce-b27a-5b23-8d76-6166006c6298"
+    },
+    {
+      "case_id": "06012473-7023-57fe-ab20-1f925333b077"
+    },
+    {
+      "case_id": "395ea7a7-c4d8-5e52-b078-9df26207c27d"
+    },
+    {
+      "case_id": "9b1bfa42-b428-5297-a760-cabc3ed5dd96"
+    },
+    {
+      "case_id": "a4f218f6-6347-5745-b435-c9de6fb09169"
+    },
+    {
+      "case_id": "726218c4-ba6b-5ab2-9378-664375f86364"
+    },
+    {
+      "case_id": "b3f444f6-bf46-5289-a077-d0bfe0f92c9c"
+    },
+    {
+      "case_id": "a7881112-fcb4-5bd4-bdfb-7363461661e3"
+    },
+    {
+      "case_id": "08085214-708d-5ba0-a9d9-2a34e37e4881"
+    }
+  ],
+  "inputs": []
+}

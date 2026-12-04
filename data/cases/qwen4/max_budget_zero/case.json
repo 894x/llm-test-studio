@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "id": "0d710979-c909-53d8-a3a6-63a41f75805b",
+  "key": "q4.max_budget_zero",
+  "name": "Qwen 4 Max · Chat 拒绝零思考预算",
+  "description": "T2 · 运行时绑定百炼 qwen4-max。启用思考并传入 0，检查正整数约束。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen4-max、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions",
+  "dimension": "boundary",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly QWEN4_OK."
+            }
+          ],
+          "max_tokens": 512,
+          "enable_thinking": true,
+          "thinking_budget": 0
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "bad_request_diagnostic",
+          "any": [
+            {
+              "id": "diagnostic_0",
+              "source": "response",
+              "pointer": "/error/message",
+              "operator": "non_empty"
+            },
+            {
+              "id": "diagnostic_1",
+              "source": "response",
+              "pointer": "/message",
+              "operator": "non_empty"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

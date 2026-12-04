@@ -1,0 +1,290 @@
+{
+  "schema_version": 3,
+  "id": "964d9b63-5f0e-5b61-8952-fa1bb630cc66",
+  "key": "q4.thinking_off",
+  "name": "Qwen 4 · 关闭深度思考",
+  "description": "T1 · 运行时绑定百炼 qwen4-max 或 qwen4-35b-a3b。显式关闭思考并要求可见答复，核对原生思考字段为空或省略。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/deep-thinking、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses、https://help.aliyun.com/zh/model-studio/anthropic-api-messages",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Calculate 17 times 23. Reply only with the integer."
+            }
+          ],
+          "max_tokens": 512,
+          "enable_thinking": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?391[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "no_reasoning_content",
+          "any": [
+            {
+              "id": "no_reasoning_content_missing",
+              "source": "response",
+              "pointer": "/choices/0/message/reasoning_content",
+              "operator": "not_exists"
+            },
+            {
+              "id": "no_reasoning_content_null",
+              "source": "response",
+              "pointer": "/choices/0/message/reasoning_content",
+              "operator": "type",
+              "value": "null"
+            },
+            {
+              "id": "no_reasoning_content_empty",
+              "source": "response",
+              "pointer": "/choices/0/message/reasoning_content",
+              "operator": "equals",
+              "value": ""
+            }
+          ]
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Calculate 17 times 23. Reply only with the integer.",
+          "max_output_tokens": 512,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "completed",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?391[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "no_reasoning",
+          "source": "response",
+          "pointer": "/output",
+          "each_mode": "all",
+          "each": [
+            {
+              "id": "other_block",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "not_equals",
+              "value": "reasoning"
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Calculate 17 times 23. Reply only with the integer."
+            }
+          ],
+          "max_tokens": 512,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "end_turn"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?391[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "no_reasoning",
+          "source": "response",
+          "pointer": "/content",
+          "each_mode": "all",
+          "each": [
+            {
+              "id": "other_block",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "not_equals",
+              "value": "thinking"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,251 @@
+{
+  "schema_version": 3,
+  "id": "48cc21c8-8f8c-5bcb-a069-bed86bf52c59",
+  "key": "q4.local_effort_off",
+  "name": "Qwen 4 35B vLLM · Chat SSE · off",
+  "description": "T1 · 运行时绑定vLLM 上的 Qwen/Qwen4-35B-A3B。使用 vLLM 的 chat_template_kwargs，按档位检查独立思考输出和最终正文。 来源（2026-12-04）https://huggingface.co/Qwen/Qwen4-35B-A3B、https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly QWEN4_OK."
+            }
+          ],
+          "max_tokens": 1024,
+          "chat_template_kwargs": {
+            "reasoning_effort": "off",
+            "preserve_thinking": true
+          },
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion.chunk"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?QWEN4_OK[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "stream_completed",
+          "source": "stream.completed",
+          "pointer": "",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "stream_finish_count",
+          "source": "metrics",
+          "pointer": "/stream_finish_count",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "stream_response_ids",
+          "source": "metrics",
+          "pointer": "/stream_response_ids",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "stream_model_ids",
+          "source": "metrics",
+          "pointer": "/stream_model_ids",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "stream_data_after_done",
+          "source": "metrics",
+          "pointer": "/stream_data_after_done",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "stream_content_after_finish",
+          "source": "metrics",
+          "pointer": "/stream_content_after_finish",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "stream_provider_error_count",
+          "source": "metrics",
+          "pointer": "/stream_provider_error_count",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "final_usage_once",
+          "source": "metrics",
+          "pointer": "/stream_final_usage_count",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "input_token_integer",
+          "source": "usage",
+          "pointer": "/prompt_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "input_token_nonnegative",
+          "source": "usage",
+          "pointer": "/prompt_tokens",
+          "operator": "gte",
+          "value": 0
+        },
+        {
+          "id": "output_token_integer",
+          "source": "usage",
+          "pointer": "/completion_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "output_token_positive",
+          "source": "usage",
+          "pointer": "/completion_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "total_token_integer",
+          "source": "usage",
+          "pointer": "/total_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "token_sum",
+          "source": "usage",
+          "pointer": "",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/prompt_tokens",
+              "/completion_tokens"
+            ]
+          }
+        },
+        {
+          "id": "no_reasoning_content",
+          "any": [
+            {
+              "id": "no_reasoning_content_missing",
+              "source": "response",
+              "pointer": "/choices/0/message/reasoning_content",
+              "operator": "not_exists"
+            },
+            {
+              "id": "no_reasoning_content_null",
+              "source": "response",
+              "pointer": "/choices/0/message/reasoning_content",
+              "operator": "type",
+              "value": "null"
+            },
+            {
+              "id": "no_reasoning_content_empty",
+              "source": "response",
+              "pointer": "/choices/0/message/reasoning_content",
+              "operator": "equals",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "id": "no_reasoning",
+          "any": [
+            {
+              "id": "no_reasoning_missing",
+              "source": "response",
+              "pointer": "/choices/0/message/reasoning",
+              "operator": "not_exists"
+            },
+            {
+              "id": "no_reasoning_null",
+              "source": "response",
+              "pointer": "/choices/0/message/reasoning",
+              "operator": "type",
+              "value": "null"
+            },
+            {
+              "id": "no_reasoning_empty",
+              "source": "response",
+              "pointer": "/choices/0/message/reasoning",
+              "operator": "equals",
+              "value": ""
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

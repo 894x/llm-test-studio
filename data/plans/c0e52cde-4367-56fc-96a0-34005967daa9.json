@@ -1,0 +1,34 @@
+{
+  "file_schema_version": 2,
+  "schema_version": 1,
+  "id": "c0e52cde-4367-56fc-96a0-34005967daa9",
+  "revision": 1,
+  "created_at": "2026-12-04T00:00:00Z",
+  "updated_at": "2026-12-04T00:00:00Z",
+  "name": "Qwen 4 百炼 · Chat Completions · 契约回归计划",
+  "protocol": "openai-chat",
+  "seed": 894,
+  "entries": [
+    {
+      "entry_id": "a982cc8e-9041-5c7d-a5b4-398bf5aac36b",
+      "name": "契约回归",
+      "on_failure": "continue",
+      "target_kind": "suite",
+      "target_id": "e83ed3d2-bf10-5b43-8491-9d813ca1acd5",
+      "parameters": {},
+      "load": {
+        "mode": "single",
+        "concurrency": 1,
+        "request_count": 1,
+        "rate_per_second": 0,
+        "duration_ms": 0,
+        "request_timeout_ms": 120000
+      },
+      "sla": {
+        "thresholds": {}
+      },
+      "warmup_count": 0,
+      "settings": {}
+    }
+  ]
+}

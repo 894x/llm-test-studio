@@ -1,0 +1,89 @@
+{
+  "schema_version": 3,
+  "id": "fac4ec18-5353-52be-82bb-6e1271f8ae09",
+  "key": "q4.local_text",
+  "name": "Qwen 4 35B vLLM · Chat 连通性",
+  "description": "T1 · 运行时绑定vLLM 上的 Qwen/Qwen4-35B-A3B。用 Qwen 官方权重在 vLLM 标准 Chat 端点核验短文本。 来源（2026-12-04）https://huggingface.co/Qwen/Qwen4-35B-A3B、https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B",
+  "dimension": "connectivity",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly QWEN4_OK."
+            }
+          ],
+          "max_tokens": 1024
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?QWEN4_OK[\"']?[.!。]?$",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

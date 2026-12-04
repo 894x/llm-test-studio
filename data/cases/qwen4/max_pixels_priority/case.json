@@ -1,0 +1,167 @@
+{
+  "schema_version": 3,
+  "id": "0aaaa509-f5d7-5029-8646-78c30972dd44",
+  "key": "q4.max_pixels_priority",
+  "name": "Qwen 4 Max · Chat 图像像素预算优先级",
+  "description": "T1 · 运行时绑定百炼 qwen4-max。两轮用相同 1024px 蓝圆 PNG，保持 detail=high；第二轮设置 max_pixels=65536，要求识别正常且图像 Token 数下降。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen4-max、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions",
+  "dimension": "multimodal",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "data:image/png;base64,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",
+                    "detail": "high"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "What color is the circle? Choose one of RED, GREEN, BLUE, or YELLOW. Reply only with the color."
+                }
+              ]
+            }
+          ],
+          "max_tokens": 768,
+          "enable_thinking": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?BLUE[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "first_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "first_answer",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "regex",
+          "value": "(?i)^[\"']?BLUE[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "resized_image_tokens_positive",
+          "source": "response",
+          "pointer": "/usage/prompt_tokens_details/image_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "fewer_image_tokens",
+          "source": "response",
+          "pointer": "/usage/prompt_tokens_details/image_tokens",
+          "operator": "lt",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/usage/prompt_tokens_details/image_tokens"
+          }
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "apply_explicit_max_pixels",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "image_url",
+                        "image_url": {
+                          "url": "data:image/png;base64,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",
+                          "detail": "high"
+                        },
+                        "max_pixels": 65536
+                      },
+                      {
+                        "type": "text",
+                        "text": "What color is the circle? Choose one of RED, GREEN, BLUE, or YELLOW. Reply only with the color."
+                      }
+                    ]
+                  }
+                ],
+                "max_tokens": 768,
+                "enable_thinking": false
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

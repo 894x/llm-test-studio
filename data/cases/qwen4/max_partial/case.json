@@ -1,0 +1,99 @@
+{
+  "schema_version": 3,
+  "id": "543f7af8-7f99-5f16-a55c-919a09f446cd",
+  "key": "q4.max_partial",
+  "name": "Qwen 4 Max · JSON 前缀续写",
+  "description": "T1 · 运行时绑定百炼 qwen4-max。在尾部 assistant 传入固定前缀，将续写结果与前缀拼接后核验精确 JSON 对象。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen4-max、https://help.aliyun.com/zh/model-studio/partial-mode、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions",
+  "dimension": "structured",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Complete the assistant's unfinished object. Its only key is sku and the value is Q4_PARTIAL."
+            },
+            {
+              "role": "assistant",
+              "content": "{\"sku\":\"",
+              "partial": true
+            }
+          ],
+          "max_tokens": 512,
+          "enable_thinking": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "complete_json",
+          "source": "text",
+          "pointer": "",
+          "operator": "json_prefix_equals",
+          "value": {
+            "prefix": "{\"sku\":\"",
+            "expected": {
+              "sku": "Q4_PARTIAL"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

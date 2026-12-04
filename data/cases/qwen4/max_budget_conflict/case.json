@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "id": "32aa4345-6b38-5114-999e-c683d210ec89",
+  "key": "q4.max_budget_conflict",
+  "name": "Qwen 4 Max · Chat 拒绝双思考控制",
+  "description": "T2 · 运行时绑定百炼 qwen4-max。同时发送两个分别合法的思考控制字段，核验互斥规则。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen4-max、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions、https://help.aliyun.com/zh/model-studio/deep-thinking",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly QWEN4_OK."
+            }
+          ],
+          "max_tokens": 512,
+          "enable_thinking": true,
+          "thinking_budget": 1024,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "bad_request_diagnostic",
+          "any": [
+            {
+              "id": "diagnostic_0",
+              "source": "response",
+              "pointer": "/error/message",
+              "operator": "non_empty"
+            },
+            {
+              "id": "diagnostic_1",
+              "source": "response",
+              "pointer": "/message",
+              "operator": "non_empty"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

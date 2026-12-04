@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "key": "anthropic-messages.qwen4.max-special",
+  "name": "Qwen 4 Max · Anthropic Messages · 专项回归",
+  "protocol": "anthropic-messages",
+  "description": "运行时绑定百炼 qwen4-max。覆盖本协议下公开的密文续轮、预算及模型特有能力。",
+  "cases": [
+    {
+      "case_id": "7556e557-9061-5dcd-be85-4884bf12409d"
+    },
+    {
+      "case_id": "a272abf1-5b00-5187-a44a-94d7d12e7bde"
+    },
+    {
+      "case_id": "21c396e1-6113-56bd-802f-a9eecc2f410a"
+    },
+    {
+      "case_id": "d9866ba9-a43c-59e6-8361-81ce4b341fcb"
+    },
+    {
+      "case_id": "a5334a27-8956-5226-a313-0a4abc0fcdfd"
+    },
+    {
+      "case_id": "5e306e6c-ba94-5b59-90fb-ba22848a62c0"
+    },
+    {
+      "case_id": "112d1284-cd9f-5e28-8291-454c8996b34a"
+    },
+    {
+      "case_id": "856d0b89-214e-51a2-bc23-30256559443f"
+    }
+  ],
+  "inputs": []
+}

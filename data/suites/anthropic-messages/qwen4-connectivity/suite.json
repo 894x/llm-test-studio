@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "key": "anthropic-messages.qwen4.connectivity",
+  "name": "Qwen 4 百炼 · Anthropic Messages · 连通性",
+  "protocol": "anthropic-messages",
+  "description": "两条短请求检验 JSON 与 SSE，适用于 qwen4-max 或 qwen4-35b-a3b。",
+  "cases": [
+    {
+      "case_id": "ba6c6161-333b-5711-b941-cf685512c0df"
+    },
+    {
+      "case_id": "fc4f4b07-c7d2-5b2c-a969-423e6fdaa787"
+    }
+  ],
+  "inputs": []
+}

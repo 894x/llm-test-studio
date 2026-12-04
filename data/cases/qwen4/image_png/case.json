@@ -1,0 +1,273 @@
+{
+  "schema_version": 3,
+  "id": "5b934edd-a807-5e4a-8f02-43537dfb2e84",
+  "key": "q4.image_png",
+  "name": "Qwen 4 · PNG 图像理解",
+  "description": "T1 · 运行时绑定百炼 qwen4-max 或 qwen4-35b-a3b。使用仓库合成蓝圆 PNG，三种接口分别使用各自的 Base64 输入，检查实际识别颜色。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses、https://help.aliyun.com/zh/model-studio/anthropic-api-messages、https://help.aliyun.com/zh/model-studio/qwen4-max、https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b",
+  "dimension": "multimodal",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAQMAAABoEv5EAAAABlBMVEX///8AKPXFSHtHAAABK0lEQVR42u2XvQ2EMAxGQRSUjJBRGA1GYxRGoKRA+HR34mKH7xPk+GmIyzyBHQPxI8tSpEixK1q8XIoMEDQiQi7Al9RvMAMgn2jxndC93BdMOAVKIoKTFAvoce51dreACedeZ28WELQr/61Lh4sKyyo9sGVVHoy42rDe2oOZVBvUq9ZNG3MNuj2g0KDH+7M7rDQY9wCnwYQ3brdOge6I6QkFZl01K7eg2waFBf0BUFowbIPKgvEAcBZMV4DagvkKYB+5eujPBcG6f91Tr1bgjlf0jk/txJMh/lg68UyMP5Dp2f7HmIgfRXSqxQ9IOmvpdI4f9NQZuGVQL6EmQ92H2hL1K2pk1OG49VFPpGZJXZTaK/ddasjUqamFc2+npk//DfjfBP3/SJHiqfEC+YA0VdGgAPIAAAAASUVORK5CYII="
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "What color is the circle? Choose one of RED, GREEN, BLUE, or YELLOW. Reply only with the color."
+                }
+              ]
+            }
+          ],
+          "max_tokens": 768,
+          "enable_thinking": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?BLUE[\"']?[.!。]?$",
+          "transform": "trim"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "input_image",
+                  "image_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAQMAAABoEv5EAAAABlBMVEX///8AKPXFSHtHAAABK0lEQVR42u2XvQ2EMAxGQRSUjJBRGA1GYxRGoKRA+HR34mKH7xPk+GmIyzyBHQPxI8tSpEixK1q8XIoMEDQiQi7Al9RvMAMgn2jxndC93BdMOAVKIoKTFAvoce51dreACedeZ28WELQr/61Lh4sKyyo9sGVVHoy42rDe2oOZVBvUq9ZNG3MNuj2g0KDH+7M7rDQY9wCnwYQ3brdOge6I6QkFZl01K7eg2waFBf0BUFowbIPKgvEAcBZMV4DagvkKYB+5eujPBcG6f91Tr1bgjlf0jk/txJMh/lg68UyMP5Dp2f7HmIgfRXSqxQ9IOmvpdI4f9NQZuGVQL6EmQ92H2hL1K2pk1OG49VFPpGZJXZTaK/ddasjUqamFc2+npk//DfjfBP3/SJHiqfEC+YA0VdGgAPIAAAAASUVORK5CYII="
+                },
+                {
+                  "type": "input_text",
+                  "text": "What color is the circle? Choose one of RED, GREEN, BLUE, or YELLOW. Reply only with the color."
+                }
+              ]
+            }
+          ],
+          "max_output_tokens": 768,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "completed",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?BLUE[\"']?[.!。]?$",
+          "transform": "trim"
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "media_type": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAQMAAABoEv5EAAAABlBMVEX///8AKPXFSHtHAAABK0lEQVR42u2XvQ2EMAxGQRSUjJBRGA1GYxRGoKRA+HR34mKH7xPk+GmIyzyBHQPxI8tSpEixK1q8XIoMEDQiQi7Al9RvMAMgn2jxndC93BdMOAVKIoKTFAvoce51dreACedeZ28WELQr/61Lh4sKyyo9sGVVHoy42rDe2oOZVBvUq9ZNG3MNuj2g0KDH+7M7rDQY9wCnwYQ3brdOge6I6QkFZl01K7eg2waFBf0BUFowbIPKgvEAcBZMV4DagvkKYB+5eujPBcG6f91Tr1bgjlf0jk/txJMh/lg68UyMP5Dp2f7HmIgfRXSqxQ9IOmvpdI4f9NQZuGVQL6EmQ92H2hL1K2pk1OG49VFPpGZJXZTaK/ddasjUqamFc2+npk//DfjfBP3/SJHiqfEC+YA0VdGgAPIAAAAASUVORK5CYII="
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "What color is the circle? Choose one of RED, GREEN, BLUE, or YELLOW. Reply only with the color."
+                }
+              ]
+            }
+          ],
+          "max_tokens": 768,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "end_turn"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?BLUE[\"']?[.!。]?$",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

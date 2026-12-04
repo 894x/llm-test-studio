@@ -1,0 +1,34 @@
+{
+  "file_schema_version": 2,
+  "schema_version": 1,
+  "id": "d8454c45-e624-59af-bab7-b78cc2f3b7b2",
+  "revision": 1,
+  "created_at": "2026-12-04T00:00:00Z",
+  "updated_at": "2026-12-04T00:00:00Z",
+  "name": "Qwen 4 Max · Chat Completions · 专项回归计划",
+  "protocol": "openai-chat",
+  "seed": 894,
+  "entries": [
+    {
+      "entry_id": "d4a5a617-a97b-52e4-8aac-e755f5ffd21d",
+      "name": "专项回归",
+      "on_failure": "continue",
+      "target_kind": "suite",
+      "target_id": "2343f4be-add4-537d-a6ff-077fd15c43f0",
+      "parameters": {},
+      "load": {
+        "mode": "single",
+        "concurrency": 1,
+        "request_count": 1,
+        "rate_per_second": 0,
+        "duration_ms": 0,
+        "request_timeout_ms": 120000
+      },
+      "sla": {
+        "thresholds": {}
+      },
+      "warmup_count": 0,
+      "settings": {}
+    }
+  ]
+}

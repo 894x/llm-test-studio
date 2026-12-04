@@ -174,7 +174,9 @@ func TestBuiltinMiniMaxM4PlansResolveSuitesAndScheduleEveryCaseOnce(t *testing.T
 				t.Fatalf("MiniMax M4 plan %q is not built in", plan.Name)
 			}
 			planCount++
-			verifyMiniMaxM4Plan(t, plan, suitesByID, suiteUse)
+			for _, profile := range verifyBuiltinSuitePlan(t, plan, suitesByID, "minimax-m4") {
+				suiteUse[profile]++
+			}
 		}
 		if planCount != 3 {
 			t.Fatalf("%s has %d MiniMax M4 plans, want 3", protocol, planCount)
@@ -187,23 +189,105 @@ func TestBuiltinMiniMaxM4PlansResolveSuitesAndScheduleEveryCaseOnce(t *testing.T
 	}
 }
 
-func verifyMiniMaxM4Plan(
+func TestBuiltinQwen4PlansForCloudAndVLLM(t *testing.T) {
+	repository, err := OpenCatalog(t.TempDir(), CatalogOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	models, err := repository.ListModels(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	protocols := []domain.Protocol{
+		domain.ProtocolOpenAIChat,
+		domain.ProtocolOpenAIResponses,
+		domain.ProtocolAnthropicMessages,
+	}
+	expectedModels := map[string][]domain.Protocol{
+		"qwen4-max":          protocols,
+		"qwen4-35b-a3b":      protocols,
+		"Qwen/Qwen4-35B-A3B": {domain.ProtocolOpenAIChat},
+	}
+	for _, model := range models {
+		expected, matched := expectedModels[model.Name]
+		if !matched {
+			continue
+		}
+		if !model.Builtin || len(model.Protocols) != len(expected) {
+			t.Fatalf("Qwen 4 model %s exposes unexpected protocols: %v", model.Name, model.Protocols)
+		}
+		for _, protocol := range expected {
+			if !model.SupportsProtocol(protocol) {
+				t.Fatalf("Qwen 4 model %s is missing %s", model.Name, protocol)
+			}
+		}
+		delete(expectedModels, model.Name)
+	}
+	if len(expectedModels) != 0 {
+		t.Fatalf("missing Qwen 4 models: %v", expectedModels)
+	}
+
+	suites, err := repository.ListSuites(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	suitesByID := make(map[string]domain.Suite, len(suites))
+	for _, suite := range suites {
+		suitesByID[suite.ID] = suite
+	}
+	plans, err := repository.ListPlans(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	used := make(map[string]int)
+	for _, plan := range plans {
+		if !strings.HasPrefix(plan.Name, "Qwen 4 ") {
+			continue
+		}
+		if !plan.Builtin || len(plan.Entries) != 1 {
+			t.Fatalf("unexpected Qwen 4 plan: %q", plan.Name)
+		}
+		for _, profile := range verifyBuiltinSuitePlan(t, plan, suitesByID, "qwen4") {
+			used[string(plan.Protocol)+"/"+profile]++
+		}
+	}
+	for _, protocol := range protocols {
+		profiles := []string{"connectivity", "regression", "media", "max-special"}
+		if protocol == domain.ProtocolOpenAIChat {
+			profiles = append(profiles, "vllm")
+		}
+		for _, profile := range profiles {
+			key := string(protocol) + "/" + profile
+			if used[key] != 1 {
+				t.Fatalf("Qwen 4 profile %s is referenced %d times, want 1", key, used[key])
+			}
+			delete(used, key)
+		}
+	}
+	if len(used) != 0 {
+		t.Fatalf("unexpected Qwen 4 plan profiles: %v", used)
+	}
+}
+
+func verifyBuiltinSuitePlan(
 	t *testing.T,
 	plan domain.Plan,
 	suitesByID map[string]domain.Suite,
-	suiteUse map[string]int,
-) {
+	catalogKey string,
+) []string {
 	t.Helper()
 	seen := make(map[string]bool)
+	profiles := make([]string, 0, len(plan.Entries))
+	prefix := string(plan.Protocol) + "." + catalogKey + "."
 	for _, entry := range plan.Entries {
 		suite, found := suitesByID[entry.TargetID]
-		prefix := string(plan.Protocol) + ".minimax-m4."
 		profile, matches := strings.CutPrefix(suite.Key, prefix)
 		validTarget := found && matches && suite.Protocol == plan.Protocol
 		if entry.TargetKind != domain.PlanTargetSuite || !validTarget {
-			t.Fatalf("plan %q targets an invalid MiniMax M4 suite: %s", plan.Name, entry.TargetID)
+			t.Fatalf("plan %q targets an invalid %s Suite: %s", plan.Name, catalogKey, entry.TargetID)
 		}
-		suiteUse[profile]++
+		profiles = append(profiles, profile)
 		for _, member := range suite.Cases {
 			if seen[member.CaseID] {
 				t.Fatalf("plan %q schedules Case %s twice", plan.Name, member.CaseID)
@@ -219,4 +303,5 @@ func verifyMiniMaxM4Plan(
 			t.Fatalf("plan %q does not execute each member of %s once", plan.Name, suite.Key)
 		}
 	}
+	return profiles
 }

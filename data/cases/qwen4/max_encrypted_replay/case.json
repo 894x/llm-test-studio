@@ -1,0 +1,537 @@
+{
+  "schema_version": 3,
+  "id": "856d0b89-214e-51a2-bc23-30256559443f",
+  "key": "q4.max_encrypted_replay",
+  "name": "Qwen 4 Max · 思维链密文原样续轮",
+  "description": "T1 · 运行时绑定百炼 qwen4-max。两轮均启用摘要加密，用首轮真实密文补齐后续请求并校验字节等价；Responses 明确 store=false 并回传原生的单 reasoning 和单 message。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen4-max、https://help.aliyun.com/zh/model-studio/cot-summary、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses、https://help.aliyun.com/zh/model-studio/anthropic-api-messages",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Calculate the last three digits of 37^17 + 29^19 modulo 1000. Reply with only the resulting integer."
+            }
+          ],
+          "max_tokens": 4096,
+          "enable_thinking": true,
+          "reasoning_effort": "high",
+          "thinking_display": "summarized",
+          "preserve_thinking": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?603[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "nonempty_cipher",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/encrypted_content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "first_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "same_cipher_bytes",
+          "source": "requests",
+          "pointer": "/1/request_body/messages/1/encrypted_content",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/choices/0/message/encrypted_content"
+          }
+        },
+        {
+          "id": "two_calls",
+          "source": "requests",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 2
+        },
+        {
+          "id": "first_answer",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "regex",
+          "value": "(?i)^[\"']?586[\"']?[.!。]?$",
+          "transform": "trim"
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "replay_cipher",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Calculate the last three digits of 37^17 + 29^19 modulo 1000. Reply with only the resulting integer."
+                  },
+                  {
+                    "role": "assistant",
+                    "content": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/content"
+                    },
+                    "encrypted_content": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/encrypted_content"
+                    }
+                  },
+                  {
+                    "role": "user",
+                    "content": "Add 17 to that result. Reply only with the new integer."
+                  }
+                ],
+                "max_tokens": 4096,
+                "enable_thinking": true,
+                "reasoning_effort": "high",
+                "thinking_display": "summarized",
+                "preserve_thinking": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Calculate the last three digits of 37^17 + 29^19 modulo 1000. Reply with only the resulting integer.",
+          "max_output_tokens": 4096,
+          "reasoning": {
+            "effort": "high",
+            "summary": "auto"
+          },
+          "store": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "completed",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?603[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "nonempty_cipher",
+          "source": "requests",
+          "pointer": "/0/response/output/0/encrypted_content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "reasoning_item",
+          "source": "requests",
+          "pointer": "/0/response/output/0/type",
+          "operator": "equals",
+          "value": "reasoning"
+        },
+        {
+          "id": "answer_item",
+          "source": "requests",
+          "pointer": "/0/response/output/1/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "first_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "same_cipher_bytes",
+          "source": "requests",
+          "pointer": "/1/request_body/input/1/encrypted_content",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/output/0/encrypted_content"
+          }
+        },
+        {
+          "id": "two_calls",
+          "source": "requests",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 2
+        },
+        {
+          "id": "first_answer",
+          "source": "requests",
+          "pointer": "/0/response/output/1/content/0/text",
+          "operator": "regex",
+          "value": "(?i)^[\"']?586[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "two_initial_items",
+          "source": "requests",
+          "pointer": "/0/response/output",
+          "operator": "length_equals",
+          "value": 2
+        },
+        {
+          "id": "same_reasoning_item",
+          "source": "requests",
+          "pointer": "/1/request_body/input/1",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/output/0"
+          }
+        },
+        {
+          "id": "same_message_item",
+          "source": "requests",
+          "pointer": "/1/request_body/input/2",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/output/1"
+          }
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "replay_cipher",
+            "request": {
+              "body": {
+                "input": [
+                  {
+                    "role": "user",
+                    "content": "Calculate the last three digits of 37^17 + 29^19 modulo 1000. Reply with only the resulting integer."
+                  },
+                  {
+                    "$response": "initial",
+                    "pointer": "/output/0"
+                  },
+                  {
+                    "$response": "initial",
+                    "pointer": "/output/1"
+                  },
+                  {
+                    "role": "user",
+                    "content": "Add 17 to that result. Reply only with the new integer."
+                  }
+                ],
+                "max_output_tokens": 4096,
+                "reasoning": {
+                  "effort": "high",
+                  "summary": "auto"
+                },
+                "store": false
+              }
+            }
+          }
+        ]
+      }
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Calculate the last three digits of 37^17 + 29^19 modulo 1000. Reply with only the resulting integer."
+            }
+          ],
+          "max_tokens": 4096,
+          "thinking": {
+            "type": "enabled",
+            "budget_tokens": 1024,
+            "display": "summarized"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "end_turn"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?603[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "nonempty_cipher",
+          "source": "requests",
+          "pointer": "/0/response/content/0/signature",
+          "operator": "non_empty"
+        },
+        {
+          "id": "thinking_block",
+          "source": "requests",
+          "pointer": "/0/response/content/0/type",
+          "operator": "equals",
+          "value": "thinking"
+        },
+        {
+          "id": "first_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "same_cipher_bytes",
+          "source": "requests",
+          "pointer": "/1/request_body/messages/1/content/0/signature",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/content/0/signature"
+          }
+        },
+        {
+          "id": "two_calls",
+          "source": "requests",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 2
+        },
+        {
+          "id": "first_answer_block",
+          "source": "requests",
+          "pointer": "/0/response/content",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "first_text_type",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "text"
+            },
+            {
+              "id": "first_answer",
+              "source": "item",
+              "pointer": "/text",
+              "operator": "regex",
+              "value": "(?i)^[\"']?586[\"']?[.!。]?$",
+              "transform": "trim"
+            }
+          ]
+        },
+        {
+          "id": "same_assistant_blocks",
+          "source": "requests",
+          "pointer": "/1/request_body/messages/1/content",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/content"
+          }
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "replay_cipher",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Calculate the last three digits of 37^17 + 29^19 modulo 1000. Reply with only the resulting integer."
+                  },
+                  {
+                    "role": "assistant",
+                    "content": {
+                      "$response": "initial",
+                      "pointer": "/content"
+                    }
+                  },
+                  {
+                    "role": "user",
+                    "content": "Add 17 to that result. Reply only with the new integer."
+                  }
+                ],
+                "max_tokens": 4096,
+                "thinking": {
+                  "type": "enabled",
+                  "budget_tokens": 1024,
+                  "display": "summarized"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,283 @@
+{
+  "schema_version": 3,
+  "id": "a291c01d-dab3-5ded-9432-6db20f8fa143",
+  "key": "q4.server_search",
+  "name": "Qwen 4 · 服务端联网搜索",
+  "description": "T3 · 运行时绑定百炼 qwen4-max 或 qwen4-35b-a3b。使用三种原生搜索入口，核验实际调用证据和正文；账户需具备搜索资格。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/web-search、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses、https://help.aliyun.com/zh/model-studio/anthropic-api-messages",
+  "dimension": "tool",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "manual",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Use web search to find the official Alibaba Qwen4-Max launch announcement. State its title in one sentence."
+            }
+          ],
+          "max_tokens": 2048,
+          "enable_thinking": false,
+          "enable_search": true,
+          "search_options": {
+            "forced_search": true,
+            "search_strategy": "max"
+          },
+          "include_tool_usage": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "search_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "non_empty"
+        },
+        {
+          "id": "search_calls",
+          "source": "response",
+          "pointer": "/usage/x_tools/web_search/count",
+          "operator": "gt",
+          "value": 0
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Use web search to find the official Alibaba Qwen4-Max launch announcement. State its title in one sentence.",
+          "max_output_tokens": 2048,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": false,
+          "tools": [
+            {
+              "type": "web_search"
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "completed",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "search_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "non_empty"
+        },
+        {
+          "id": "search_call",
+          "source": "response",
+          "pointer": "/output",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "search_type",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "web_search_call"
+            },
+            {
+              "id": "search_status",
+              "source": "item",
+              "pointer": "/status",
+              "operator": "equals",
+              "value": "completed"
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Use web search to find the official Alibaba Qwen4-Max launch announcement. State its title in one sentence."
+            }
+          ],
+          "max_tokens": 2048,
+          "thinking": {
+            "type": "disabled"
+          },
+          "tools": [
+            {
+              "type": "web_search_20250305",
+              "name": "web_search",
+              "max_uses": 2
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "end_turn"
+        },
+        {
+          "id": "search_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "non_empty"
+        },
+        {
+          "id": "search_calls",
+          "source": "response",
+          "pointer": "/usage/server_tool_use/web_search_requests",
+          "operator": "gt",
+          "value": 0
+        }
+      ]
+    }
+  }
+}

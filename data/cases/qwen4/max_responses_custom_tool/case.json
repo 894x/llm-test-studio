@@ -1,0 +1,117 @@
+{
+  "schema_version": 3,
+  "id": "6da3c379-fc4d-58c1-854f-168ac2515167",
+  "key": "q4.max_responses_custom_tool",
+  "name": "Qwen 4 Max · Responses 自由文本工具",
+  "description": "T1 · 运行时绑定百炼 qwen4-max。强制调用唯一 custom 工具并检查 call_id、名称和自由文本 input。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses、https://help.aliyun.com/zh/model-studio/qwen4-max",
+  "dimension": "tool",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Use emit_label to send the exact plain text QWEN_CUSTOM_718.",
+          "max_output_tokens": 512,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": false,
+          "tools": [
+            {
+              "type": "custom",
+              "name": "emit_label",
+              "description": "Record a plain text label."
+            }
+          ],
+          "tool_choice": "required"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "completed",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "custom_call",
+          "source": "response",
+          "pointer": "/output",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "call_kind",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "custom_tool_call"
+            },
+            {
+              "id": "call_name",
+              "source": "item",
+              "pointer": "/name",
+              "operator": "equals",
+              "value": "emit_label"
+            },
+            {
+              "id": "call_id",
+              "source": "item",
+              "pointer": "/call_id",
+              "operator": "non_empty"
+            },
+            {
+              "id": "plain_argument",
+              "source": "item",
+              "pointer": "/input",
+              "operator": "regex",
+              "value": "(?i)^[\"']?QWEN_CUSTOM_718[\"']?[.!。]?$",
+              "transform": "trim"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

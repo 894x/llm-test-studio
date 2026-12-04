@@ -1,0 +1,540 @@
+{
+  "schema_version": 3,
+  "id": "c7b880f0-da52-5073-97c3-d15e9d5af7ff",
+  "key": "q4.cache_5m",
+  "name": "Qwen 4 · 5m 显式缓存创建与读取",
+  "description": "T3 · 运行时绑定百炼 qwen4-max 或 qwen4-35b-a3b。随机化合成前缀以隔离首轮，按协议核对 TTL 写入明细、相同前缀的正读取用量和重复请求零创建。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/explicit-cache-qwen4、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses、https://help.aliyun.com/zh/model-studio/anthropic-api-messages",
+  "dimension": "cache",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "manual",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": {
+                    "$generate": "concat",
+                    "parts": [
+                      {
+                        "$generate": "random_text",
+                        "length": 48,
+                        "alphabet": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+                      },
+                      "\n",
+                      {
+                        "$generate": "repeat",
+                        "count": 160,
+                        "text": "The sample inventory ledger lists lanterns white cards wooden crates paper rolls and enamel cups. "
+                      }
+                    ]
+                  },
+                  "prompt_cache_breakpoint": {
+                    "mode": "explicit"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "Reply with exactly QWEN4_OK."
+                }
+              ]
+            }
+          ],
+          "max_tokens": 512,
+          "enable_thinking": false,
+          "prompt_cache_options": {
+            "mode": "explicit",
+            "ttl": "5m"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?QWEN4_OK[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "first_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "initial_write",
+          "source": "requests",
+          "pointer": "/0/response/usage/prompt_tokens_details/cache_write_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "initial_ttl_write",
+          "source": "requests",
+          "pointer": "/0/response/usage/prompt_tokens_details/cache_creation/ephemeral_5m_input_tokens",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/usage/prompt_tokens_details/cache_write_tokens"
+          }
+        },
+        {
+          "id": "request_reused",
+          "source": "requests",
+          "pointer": "/1/request_body",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/request_body"
+          }
+        },
+        {
+          "id": "same_cached_tokens",
+          "source": "usage",
+          "pointer": "/prompt_tokens_details/cached_tokens",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/usage/prompt_tokens_details/cache_write_tokens"
+          }
+        },
+        {
+          "id": "no_second_write",
+          "any": [
+            {
+              "id": "write_omitted",
+              "source": "usage",
+              "pointer": "/prompt_tokens_details/cache_write_tokens",
+              "operator": "not_exists"
+            },
+            {
+              "id": "write_zero",
+              "source": "usage",
+              "pointer": "/prompt_tokens_details/cache_write_tokens",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "read_cached_prefix",
+            "reuse_request_from": "initial"
+          }
+        ]
+      }
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "input_text",
+                  "text": {
+                    "$generate": "concat",
+                    "parts": [
+                      {
+                        "$generate": "random_text",
+                        "length": 48,
+                        "alphabet": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+                      },
+                      "\n",
+                      {
+                        "$generate": "repeat",
+                        "count": 160,
+                        "text": "The sample inventory ledger lists lanterns white cards wooden crates paper rolls and enamel cups. "
+                      }
+                    ]
+                  },
+                  "prompt_cache_breakpoint": {
+                    "mode": "explicit"
+                  }
+                },
+                {
+                  "type": "input_text",
+                  "text": "Reply with exactly QWEN4_OK."
+                }
+              ]
+            }
+          ],
+          "max_output_tokens": 512,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": false,
+          "prompt_cache_options": {
+            "mode": "explicit",
+            "ttl": "5m"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "completed",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?QWEN4_OK[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "first_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "initial_write",
+          "source": "requests",
+          "pointer": "/0/response/usage/input_tokens_details/cache_write_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "initial_ttl_write",
+          "source": "requests",
+          "pointer": "/0/response/usage/input_tokens_details/cache_write_tokens_details/ttl_5m_tokens",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/usage/input_tokens_details/cache_write_tokens"
+          }
+        },
+        {
+          "id": "request_reused",
+          "source": "requests",
+          "pointer": "/1/request_body",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/request_body"
+          }
+        },
+        {
+          "id": "same_cached_tokens",
+          "source": "usage",
+          "pointer": "/input_tokens_details/cached_tokens",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/usage/input_tokens_details/cache_write_tokens"
+          }
+        },
+        {
+          "id": "no_second_write",
+          "any": [
+            {
+              "id": "write_omitted",
+              "source": "usage",
+              "pointer": "/input_tokens_details/cache_write_tokens",
+              "operator": "not_exists"
+            },
+            {
+              "id": "write_zero",
+              "source": "usage",
+              "pointer": "/input_tokens_details/cache_write_tokens",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "read_cached_prefix",
+            "reuse_request_from": "initial"
+          }
+        ]
+      }
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly QWEN4_OK."
+            }
+          ],
+          "max_tokens": 512,
+          "thinking": {
+            "type": "disabled"
+          },
+          "system": [
+            {
+              "type": "text",
+              "text": {
+                "$generate": "concat",
+                "parts": [
+                  {
+                    "$generate": "random_text",
+                    "length": 48,
+                    "alphabet": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+                  },
+                  "\n",
+                  {
+                    "$generate": "repeat",
+                    "count": 160,
+                    "text": "The sample inventory ledger lists lanterns white cards wooden crates paper rolls and enamel cups. "
+                  }
+                ]
+              },
+              "cache_control": {
+                "type": "ephemeral",
+                "ttl": "5m"
+              }
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "end_turn"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?QWEN4_OK[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "first_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "initial_write",
+          "source": "requests",
+          "pointer": "/0/response/usage/cache_creation_input_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "initial_ttl_write",
+          "source": "requests",
+          "pointer": "/0/response/usage/cache_creation/ephemeral_5m_input_tokens",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/usage/cache_creation_input_tokens"
+          }
+        },
+        {
+          "id": "request_reused",
+          "source": "requests",
+          "pointer": "/1/request_body",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/request_body"
+          }
+        },
+        {
+          "id": "same_cached_tokens",
+          "source": "usage",
+          "pointer": "/cache_read_input_tokens",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/usage/cache_creation_input_tokens"
+          }
+        },
+        {
+          "id": "no_second_write",
+          "any": [
+            {
+              "id": "write_omitted",
+              "source": "usage",
+              "pointer": "/cache_creation_input_tokens",
+              "operator": "not_exists"
+            },
+            {
+              "id": "write_zero",
+              "source": "usage",
+              "pointer": "/cache_creation_input_tokens",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "read_cached_prefix",
+            "reuse_request_from": "initial"
+          }
+        ]
+      }
+    }
+  }
+}

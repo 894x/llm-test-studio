@@ -1,0 +1,87 @@
+{
+  "schema_version": 3,
+  "id": "fc2c7faf-0d8d-5c15-bf6f-9c1e21484f66",
+  "key": "q4.max_responses_tool_order",
+  "name": "Qwen 4 Max · Responses 拒绝工具结果乱序",
+  "description": "T2 · 运行时绑定百炼 qwen4-max。保持相同 call_id，将 function_call_output 放到对应 function_call 前，要求拒绝。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses",
+  "dimension": "tool",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "user",
+              "content": "Call lookup_fixture exactly once with sku QWEN4. After the tool returns, answer only with its code."
+            },
+            {
+              "type": "function_call_output",
+              "call_id": "call_q4_fixture",
+              "output": "QWEN_TOOL_RESULT_482"
+            },
+            {
+              "type": "function_call",
+              "call_id": "call_q4_fixture",
+              "name": "lookup_fixture",
+              "arguments": "{\"sku\":\"QWEN4\"}"
+            }
+          ],
+          "max_output_tokens": 512,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": false,
+          "tools": [
+            {
+              "type": "function",
+              "name": "lookup_fixture",
+              "description": "Return the code for a synthetic inventory SKU.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "sku": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sku"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "bad_request_diagnostic",
+          "any": [
+            {
+              "id": "diagnostic_0",
+              "source": "response",
+              "pointer": "/error/message",
+              "operator": "non_empty"
+            },
+            {
+              "id": "diagnostic_1",
+              "source": "response",
+              "pointer": "/message",
+              "operator": "non_empty"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

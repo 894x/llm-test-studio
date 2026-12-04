@@ -1,0 +1,135 @@
+{
+  "schema_version": 3,
+  "id": "c8937009-d882-5cc4-bcda-687755ac8dd3",
+  "key": "q4.response_id_replay",
+  "name": "Qwen 4 · Responses 存储 ID 续轮",
+  "description": "T1 · 运行时绑定百炼 qwen4-max 或 qwen4-35b-a3b。首轮显式保存，350ms 后用实际返回的 id 关联历史；新请求中不重复标记，最终回复须找回标记。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses",
+  "dimension": "context",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Remember the code QWEN_STORE_721. Reply with exactly QWEN4_OK.",
+          "max_output_tokens": 512,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "completed",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?QWEN_STORE_721[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "first_completed",
+          "source": "requests",
+          "pointer": "/0/response/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "first_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "same_response_id",
+          "source": "requests",
+          "pointer": "/1/request_body/previous_response_id",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/id"
+          }
+        },
+        {
+          "id": "wait_for_storage_ms",
+          "source": "requests",
+          "pointer": "/1/metrics/sequence_wait_ms",
+          "operator": "gte",
+          "value": 350
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "resume_stored",
+            "request": {
+              "body": {
+                "input": "What code did I ask you to remember? Reply only with the code.",
+                "max_output_tokens": 512,
+                "reasoning": {
+                  "effort": "none"
+                },
+                "store": false,
+                "previous_response_id": {
+                  "$response": "initial",
+                  "pointer": "/id"
+                }
+              }
+            },
+            "delay_ms": 350
+          }
+        ]
+      }
+    }
+  }
+}

@@ -37,7 +37,7 @@ func TestBundledSuiteReferencesAndInputMappings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 121 || len(byID) != 1355 {
+	if len(entries) != 134 || len(byID) != 1415 {
 		t.Fatalf("catalog size = %d Suites / %d Cases", len(entries), len(byID))
 	}
 	protocols := map[domain.Protocol]int{}
@@ -56,6 +56,11 @@ func TestBundledSuiteReferencesAndInputMappings(t *testing.T) {
 			candidate, exists := byID[member.CaseID]
 			if !exists || !candidate.SupportsProtocol(suite.Protocol) {
 				t.Fatalf("%s has missing or cross-protocol member %s", suite.Key, member.CaseID)
+			}
+			if strings.Contains(suite.Key, ".qwen4.") {
+				if !candidate.Enabled || candidate.ExecutionMode != domain.CaseExecutionAutomatic {
+					t.Fatalf("%s includes non-runnable Qwen 4 Case %s", suite.Key, candidate.Key)
+				}
 			}
 			spec, err := candidate.SpecFor(suite.Protocol)
 			if err != nil {

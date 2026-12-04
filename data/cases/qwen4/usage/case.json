@@ -1,0 +1,359 @@
+{
+  "schema_version": 3,
+  "id": "c383b432-8e00-5c3a-af3a-2d7623bbf536",
+  "key": "q4.usage",
+  "name": "Qwen 4 · JSON 原生用量",
+  "description": "T1 · 运行时绑定百炼 qwen4-max 或 qwen4-35b-a3b。验证输入、输出计量为整数，Chat 和 Responses 检查总和。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses、https://help.aliyun.com/zh/model-studio/anthropic-api-messages",
+  "dimension": "usage",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly QWEN4_OK."
+            }
+          ],
+          "max_tokens": 512,
+          "enable_thinking": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?QWEN4_OK[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "input_token_integer",
+          "source": "usage",
+          "pointer": "/prompt_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "input_token_nonnegative",
+          "source": "usage",
+          "pointer": "/prompt_tokens",
+          "operator": "gte",
+          "value": 0
+        },
+        {
+          "id": "output_token_integer",
+          "source": "usage",
+          "pointer": "/completion_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "output_token_positive",
+          "source": "usage",
+          "pointer": "/completion_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "total_token_integer",
+          "source": "usage",
+          "pointer": "/total_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "token_sum",
+          "source": "usage",
+          "pointer": "",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/prompt_tokens",
+              "/completion_tokens"
+            ]
+          }
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Reply with exactly QWEN4_OK.",
+          "max_output_tokens": 512,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "completed",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?QWEN4_OK[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "input_token_integer",
+          "source": "usage",
+          "pointer": "/input_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "input_token_nonnegative",
+          "source": "usage",
+          "pointer": "/input_tokens",
+          "operator": "gte",
+          "value": 0
+        },
+        {
+          "id": "output_token_integer",
+          "source": "usage",
+          "pointer": "/output_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "output_token_positive",
+          "source": "usage",
+          "pointer": "/output_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "total_token_integer",
+          "source": "usage",
+          "pointer": "/total_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "token_sum",
+          "source": "usage",
+          "pointer": "",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/input_tokens",
+              "/output_tokens"
+            ]
+          }
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly QWEN4_OK."
+            }
+          ],
+          "max_tokens": 512,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "end_turn"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?QWEN4_OK[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "input_token_integer",
+          "source": "usage",
+          "pointer": "/input_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "input_token_nonnegative",
+          "source": "usage",
+          "pointer": "/input_tokens",
+          "operator": "gte",
+          "value": 0
+        },
+        {
+          "id": "output_token_integer",
+          "source": "usage",
+          "pointer": "/output_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "output_token_positive",
+          "source": "usage",
+          "pointer": "/output_tokens",
+          "operator": "gt",
+          "value": 0
+        }
+      ]
+    }
+  }
+}

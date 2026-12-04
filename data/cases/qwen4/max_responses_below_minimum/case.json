@@ -1,0 +1,53 @@
+{
+  "schema_version": 3,
+  "id": "951aa353-5631-592a-bfe5-8e022c05a1c2",
+  "key": "q4.max_responses_below_minimum",
+  "name": "Qwen 4 Max · Responses 拒绝低于最小输出预算",
+  "description": "T2 · 运行时绑定百炼 qwen4-max。将 max_output_tokens 设为 15，验证文档最小值 16 的外侧。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen4-max、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses",
+  "dimension": "boundary",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Reply with exactly QWEN4_OK.",
+          "max_output_tokens": 15,
+          "reasoning": {
+            "effort": "none"
+          },
+          "store": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "bad_request_diagnostic",
+          "any": [
+            {
+              "id": "diagnostic_0",
+              "source": "response",
+              "pointer": "/error/message",
+              "operator": "non_empty"
+            },
+            {
+              "id": "diagnostic_1",
+              "source": "response",
+              "pointer": "/message",
+              "operator": "non_empty"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

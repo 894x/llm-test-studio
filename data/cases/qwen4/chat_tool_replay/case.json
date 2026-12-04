@@ -1,0 +1,233 @@
+{
+  "schema_version": 3,
+  "id": "eab671d3-fd17-5cad-bf9f-640fe957e812",
+  "key": "q4.chat_tool_replay",
+  "name": "Qwen 4 · Chat 动态工具结果回传",
+  "description": "T1 · 运行时绑定百炼 qwen4-max 或 qwen4-35b-a3b。用真实返回的 tool_call_id 匹配工具结果，下一轮须答出只在该结果中出现的标记。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions",
+  "dimension": "tool",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Call lookup_fixture exactly once with sku QWEN4. After the tool returns, answer only with its code."
+            }
+          ],
+          "max_tokens": 512,
+          "enable_thinking": false,
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "lookup_fixture",
+                "description": "Return the code for a synthetic inventory SKU.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "sku": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "sku"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?QWEN_TOOL_RESULT_482[\"']?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "tool_finish",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "tool_calls"
+        },
+        {
+          "id": "one_tool",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/tool_calls",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "tool_id",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "tool_kind",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/type",
+          "operator": "equals",
+          "value": "function"
+        },
+        {
+          "id": "tool_name",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/function/name",
+          "operator": "equals",
+          "value": "lookup_fixture"
+        },
+        {
+          "id": "tool_args",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/function/arguments",
+          "operator": "equals",
+          "value": {
+            "sku": "QWEN4"
+          },
+          "transform": "json"
+        },
+        {
+          "id": "first_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "assistant_unchanged",
+          "source": "requests",
+          "pointer": "/1/request_body/messages/1",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/choices/0/message"
+          }
+        },
+        {
+          "id": "same_call_id",
+          "source": "requests",
+          "pointer": "/1/request_body/messages/2/tool_call_id",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/choices/0/message/tool_calls/0/id"
+          }
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "send_tool_result",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Call lookup_fixture exactly once with sku QWEN4. After the tool returns, answer only with its code."
+                  },
+                  {
+                    "$response": "initial",
+                    "pointer": "/choices/0/message"
+                  },
+                  {
+                    "role": "tool",
+                    "tool_call_id": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/tool_calls/0/id"
+                    },
+                    "content": "QWEN_TOOL_RESULT_482"
+                  }
+                ],
+                "max_tokens": 512,
+                "enable_thinking": false,
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "lookup_fixture",
+                      "description": "Return the code for a synthetic inventory SKU.",
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "sku": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "sku"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

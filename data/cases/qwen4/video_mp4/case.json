@@ -1,0 +1,101 @@
+{
+  "schema_version": 3,
+  "id": "58a250b9-0fb5-515a-a810-76a8b6aa8b56",
+  "key": "q4.video_mp4",
+  "name": "Qwen 4 · Chat MP4 视频理解",
+  "description": "T1 · 运行时绑定百炼 qwen4-max 或 qwen4-35b-a3b。使用 10 秒绿色合成 MP4，要求返回画面颜色。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions、https://help.aliyun.com/zh/model-studio/qwen4-max、https://help.aliyun.com/zh/model-studio/qwen4-35b-a3b",
+  "dimension": "multimodal",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "video_url",
+                  "video_url": {
+                    "url": "data:video/mp4;base64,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"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "What color fills the video? Choose one of RED, GREEN, BLUE, or YELLOW. Reply only with the color."
+                }
+              ]
+            }
+          ],
+          "max_tokens": 768,
+          "enable_thinking": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "expected_answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"']?GREEN[\"']?[.!。]?$",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

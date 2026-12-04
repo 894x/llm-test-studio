@@ -1,0 +1,150 @@
+{
+  "schema_version": 3,
+  "id": "c8bf21c1-05d2-521a-a06a-ab857853a6cc",
+  "key": "q4.max_output_alias",
+  "name": "Qwen 4 Max · Chat 新旧输出字段均计思考",
+  "description": "T1 · 运行时绑定百炼 qwen4-max。两轮分别只用 max_tokens 或 max_completion_tokens=16，要求两轮均有思考 Token、总输出受限并以 length 结束。 来源（2026-12-04）https://help.aliyun.com/zh/model-studio/qwen4-max、https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions、https://help.aliyun.com/zh/model-studio/api-compatibility-upgrade-notice",
+  "dimension": "boundary",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Work out 231 × 589 plus 913 × 1237 and list all intermediate products in at least 12 sentences."
+            }
+          ],
+          "max_tokens": 16,
+          "enable_thinking": true,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "two_calls",
+          "source": "requests",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 2
+        },
+        {
+          "id": "http_0",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "length_0",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "length"
+        },
+        {
+          "id": "output_within_budget_0",
+          "source": "requests",
+          "pointer": "/0/response/usage/completion_tokens",
+          "operator": "lte",
+          "value": 16
+        },
+        {
+          "id": "reasoning_consumed_0",
+          "source": "requests",
+          "pointer": "/0/response/usage/completion_tokens_details/reasoning_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "reasoning_within_output_0",
+          "source": "requests",
+          "pointer": "/0/response/usage/completion_tokens_details/reasoning_tokens",
+          "operator": "lte",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/usage/completion_tokens"
+          }
+        },
+        {
+          "id": "http_1",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "length_1",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "length"
+        },
+        {
+          "id": "output_within_budget_1",
+          "source": "requests",
+          "pointer": "/1/response/usage/completion_tokens",
+          "operator": "lte",
+          "value": 16
+        },
+        {
+          "id": "reasoning_consumed_1",
+          "source": "requests",
+          "pointer": "/1/response/usage/completion_tokens_details/reasoning_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "reasoning_within_output_1",
+          "source": "requests",
+          "pointer": "/1/response/usage/completion_tokens_details/reasoning_tokens",
+          "operator": "lte",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/1/response/usage/completion_tokens"
+          }
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "use_current_output_limit",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Work out 231 × 589 plus 913 × 1237 and list all intermediate products in at least 12 sentences."
+                  }
+                ],
+                "enable_thinking": true,
+                "reasoning_effort": "low",
+                "max_completion_tokens": 16
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
