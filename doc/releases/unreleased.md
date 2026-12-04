@@ -2,6 +2,10 @@
 
 当前正式版本为 [v0.2.2](v0.2.2.md)。
 
+- Wan 3.0 标准版和 Prime 的完整测试矩阵可在两个网关协议下选择。每条协议提供五个
+  场景 Suite，包含 70 个自动用例和 117 个禁用模板。原生 Wan Suite 继续可用。
+  请求映射、断言和前置条件见[网关测试矩阵](../../data/cases/wan-video/wan3-gateway-matrix.md)。
+
 - 快速功能测试新增 `/v1/videos` 和 `/v1/video/generations` 两个协议选项。选择
   对应的连通性套件并填写网关模型 ID，即可测试 Wan 3、MiniMax H3 和 Seedance 的
   创建、轮询和结果解析。原生接口继续可用。远程执行和降级见

@@ -62,6 +62,124 @@
       "workflow": {
         "mode": "wait"
       }
+    },
+    "openai-video": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "metadata": {
+            "input": {
+              "media": [
+                {
+                  "type": "reference_video",
+                  "url": "fixture://wan3/video/valid-oss.mp4"
+                }
+              ]
+            },
+            "parameters": {
+              "resolution": "480P",
+              "ratio": "adaptive",
+              "duration": 2,
+              "seed": 0,
+              "prompt_extend": false,
+              "watermark": false,
+              "audio": false
+            }
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "g8",
+          "source": "requests",
+          "each": [
+            {"id": "g6", "source": "item", "operator": "gte", "pointer": "/http_status", "value": 200},
+            {"id": "g7", "source": "item", "operator": "lt", "pointer": "/http_status", "value": 300}
+          ]
+        },
+        {"id": "g9", "source": "task", "operator": "equals", "pointer": "/terminal", "value": true},
+        {
+          "id": "g5",
+          "all": [
+            {"id": "g1", "source": "response", "operator": "equals", "pointer": "/status", "value": "completed"},
+            {
+              "id": "g4",
+              "any": [
+                {"id": "g2", "source": "response", "operator": "http_url", "pointer": "/video_url"},
+                {"id": "g3", "source": "response", "operator": "http_url", "pointer": "/metadata/url"}
+              ]
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    },
+    "video-generations": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "metadata": {
+            "input": {
+              "media": [
+                {
+                  "type": "reference_video",
+                  "url": "fixture://wan3/video/valid-oss.mp4"
+                }
+              ]
+            },
+            "parameters": {
+              "resolution": "480P",
+              "ratio": "adaptive",
+              "duration": 2,
+              "seed": 0,
+              "prompt_extend": false,
+              "watermark": false,
+              "audio": false
+            }
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "g12",
+          "source": "requests",
+          "each": [
+            {"id": "g10", "source": "item", "operator": "gte", "pointer": "/http_status", "value": 200},
+            {"id": "g11", "source": "item", "operator": "lt", "pointer": "/http_status", "value": 300}
+          ]
+        },
+        {"id": "g13", "source": "task", "operator": "equals", "pointer": "/terminal", "value": true},
+        {
+          "id": "g9",
+          "any": [
+            {
+              "id": "g8",
+              "all": [
+                {"id": "g6", "source": "response", "operator": "equals", "pointer": "/data/status", "value": "SUCCESS"},
+                {"id": "g7", "source": "response", "operator": "http_url", "pointer": "/data/result_url"}
+              ]
+            },
+            {
+              "id": "g5",
+              "all": [
+                {"id": "g1", "source": "response", "operator": "equals", "pointer": "/status", "value": "completed"},
+                {
+                  "id": "g4",
+                  "any": [
+                    {"id": "g2", "source": "response", "operator": "http_url", "pointer": "/video_url"},
+                    {"id": "g3", "source": "response", "operator": "http_url", "pointer": "/metadata/url"}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
     }
   }
 }

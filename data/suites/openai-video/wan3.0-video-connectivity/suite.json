@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "key": "openai-video.wan3.0-video.connectivity",
+  "name": "Wan 3.0 · 连通性测试",
+  "protocol": "openai-video",
+  "description": "通过 /v1/videos 测试 Wan 3.0 标准版或 Prime。提交一次文生视频任务，等待终态并检查视频输出。",
+  "cases": [
+    {
+      "case_id": "f13e891a-6069-56dd-b5aa-f1e92e25319c"
+    }
+  ],
+  "inputs": [
+    {
+      "key": "prompt",
+      "label": "提示词",
+      "type": "string",
+      "default": "一只小猫在月光下奔跑",
+      "bindings": [
+        {
+          "case_id": "f13e891a-6069-56dd-b5aa-f1e92e25319c",
+          "input": "prompt"
+        }
+      ]
+    }
+  ]
+}

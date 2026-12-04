@@ -80,6 +80,435 @@
       "workflow": {
         "mode": "wait"
       }
+    },
+    "openai-video": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "prompt": "一只小猫在月光下奔跑",
+          "metadata": {
+            "parameters": null
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "g55",
+          "any": [
+            {
+              "id": "g54",
+              "all": [
+                {
+                  "id": "g8",
+                  "source": "requests",
+                  "each": [
+                    {"id": "g6", "source": "item", "operator": "gte", "pointer": "/http_status", "value": 200},
+                    {"id": "g7", "source": "item", "operator": "lt", "pointer": "/http_status", "value": 300}
+                  ]
+                },
+                {"id": "g9", "source": "task", "operator": "equals", "pointer": "/terminal", "value": true},
+                {
+                  "id": "g5",
+                  "all": [
+                    {"id": "g1", "source": "response", "operator": "equals", "pointer": "/status", "value": "completed"},
+                    {
+                      "id": "g4",
+                      "any": [
+                        {"id": "g2", "source": "response", "operator": "http_url", "pointer": "/video_url"},
+                        {"id": "g3", "source": "response", "operator": "http_url", "pointer": "/metadata/url"}
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g33",
+              "all": [
+                {"id": "g31", "source": "http.status", "operator": "in", "value": [400, 422]},
+                {"id": "g32", "source": "requests", "operator": "length_equals", "value": 1},
+                {
+                  "id": "g30",
+                  "any": [
+                    {
+                      "id": "g16",
+                      "any": [
+                        {
+                          "id": "g12",
+                          "all": [
+                            {"id": "g10", "source": "response", "operator": "regex", "pointer": "/code", "value": "(?i)^(invalidparameter($|\\.)|.*\\.invalidparameter$)"},
+                            {"id": "g11", "source": "response", "operator": "non_empty", "pointer": "/message", "transform": "trim"}
+                          ]
+                        },
+                        {
+                          "id": "g15",
+                          "all": [
+                            {"id": "g13", "source": "response", "operator": "regex", "pointer": "/code", "value": "(?i)^(plugin_request_invalid|invalid_task_request|invalid_request(?:_error)?|invalid_input|invalid_parameter(?:_value)?|invalid_value|bad_request|validation_error|json_unmarshal_error)$"},
+                            {"id": "g14", "source": "response", "operator": "regex", "pointer": "/message", "value": "(?is)(?:(?:\\bparameters\\b|参数对象).*(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法)|(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法).*(?:\\bparameters\\b|参数对象))"}
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "g29",
+                      "any": [
+                        {
+                          "id": "g19",
+                          "all": [
+                            {"id": "g17", "source": "response", "operator": "regex", "pointer": "/error/code", "value": "(?i)^(invalidparameter($|\\.)|.*\\.invalidparameter$)"},
+                            {"id": "g18", "source": "response", "operator": "non_empty", "pointer": "/error/message", "transform": "trim"}
+                          ]
+                        },
+                        {
+                          "id": "g22",
+                          "all": [
+                            {"id": "g20", "source": "response", "operator": "regex", "pointer": "/error/code", "value": "(?i)^(plugin_request_invalid|invalid_task_request|invalid_request(?:_error)?|invalid_input|invalid_parameter(?:_value)?|invalid_value|bad_request|validation_error|json_unmarshal_error)$"},
+                            {"id": "g21", "source": "response", "operator": "regex", "pointer": "/error/message", "value": "(?is)(?:(?:\\bparameters\\b|参数对象).*(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法)|(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法).*(?:\\bparameters\\b|参数对象))"}
+                          ]
+                        },
+                        {
+                          "id": "g28",
+                          "all": [
+                            {"id": "g23", "source": "response", "operator": "equals", "pointer": "/error/type", "value": "invalid_request_error"},
+                            {
+                              "id": "g26",
+                              "any": [
+                                {"id": "g24", "source": "response", "operator": "not_exists", "pointer": "/error/code"},
+                                {"id": "g25", "source": "response", "operator": "equals", "pointer": "/error/code", "value": null}
+                              ]
+                            },
+                            {"id": "g27", "source": "response", "operator": "regex", "pointer": "/error/message", "value": "(?is)(?:(?:\\bparameters\\b|参数对象).*(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法)|(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法).*(?:\\bparameters\\b|参数对象))"}
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g53",
+              "all": [
+                {
+                  "id": "g51",
+                  "source": "requests",
+                  "each": [
+                    {"id": "g49", "source": "item", "operator": "gte", "pointer": "/http_status", "value": 200},
+                    {"id": "g50", "source": "item", "operator": "lt", "pointer": "/http_status", "value": 300}
+                  ]
+                },
+                {"id": "g52", "source": "task", "operator": "equals", "pointer": "/terminal", "value": true},
+                {
+                  "id": "g48",
+                  "all": [
+                    {"id": "g34", "source": "response", "operator": "equals", "pointer": "/status", "value": "failed"},
+                    {
+                      "id": "g47",
+                      "any": [
+                        {
+                          "id": "g37",
+                          "all": [
+                            {"id": "g35", "source": "response", "operator": "regex", "pointer": "/error/code", "value": "(?i)^(invalidparameter($|\\.)|.*\\.invalidparameter$)"},
+                            {"id": "g36", "source": "response", "operator": "non_empty", "pointer": "/error/message", "transform": "trim"}
+                          ]
+                        },
+                        {
+                          "id": "g40",
+                          "all": [
+                            {"id": "g38", "source": "response", "operator": "regex", "pointer": "/error/code", "value": "(?i)^(plugin_request_invalid|invalid_task_request|invalid_request(?:_error)?|invalid_input|invalid_parameter(?:_value)?|invalid_value|bad_request|validation_error|json_unmarshal_error)$"},
+                            {"id": "g39", "source": "response", "operator": "regex", "pointer": "/error/message", "value": "(?is)(?:(?:\\bparameters\\b|参数对象).*(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法)|(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法).*(?:\\bparameters\\b|参数对象))"}
+                          ]
+                        },
+                        {
+                          "id": "g46",
+                          "all": [
+                            {"id": "g41", "source": "response", "operator": "equals", "pointer": "/error/type", "value": "invalid_request_error"},
+                            {
+                              "id": "g44",
+                              "any": [
+                                {"id": "g42", "source": "response", "operator": "not_exists", "pointer": "/error/code"},
+                                {"id": "g43", "source": "response", "operator": "equals", "pointer": "/error/code", "value": null}
+                              ]
+                            },
+                            {"id": "g45", "source": "response", "operator": "regex", "pointer": "/error/message", "value": "(?is)(?:(?:\\bparameters\\b|参数对象).*(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法)|(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法).*(?:\\bparameters\\b|参数对象))"}
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    },
+    "video-generations": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "prompt": "一只小猫在月光下奔跑",
+          "metadata": {
+            "parameters": null
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "g90",
+          "any": [
+            {
+              "id": "g89",
+              "all": [
+                {
+                  "id": "g12",
+                  "source": "requests",
+                  "each": [
+                    {"id": "g10", "source": "item", "operator": "gte", "pointer": "/http_status", "value": 200},
+                    {"id": "g11", "source": "item", "operator": "lt", "pointer": "/http_status", "value": 300}
+                  ]
+                },
+                {"id": "g13", "source": "task", "operator": "equals", "pointer": "/terminal", "value": true},
+                {
+                  "id": "g9",
+                  "any": [
+                    {
+                      "id": "g8",
+                      "all": [
+                        {"id": "g6", "source": "response", "operator": "equals", "pointer": "/data/status", "value": "SUCCESS"},
+                        {"id": "g7", "source": "response", "operator": "http_url", "pointer": "/data/result_url"}
+                      ]
+                    },
+                    {
+                      "id": "g5",
+                      "all": [
+                        {"id": "g1", "source": "response", "operator": "equals", "pointer": "/status", "value": "completed"},
+                        {
+                          "id": "g4",
+                          "any": [
+                            {"id": "g2", "source": "response", "operator": "http_url", "pointer": "/video_url"},
+                            {"id": "g3", "source": "response", "operator": "http_url", "pointer": "/metadata/url"}
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g37",
+              "all": [
+                {"id": "g35", "source": "http.status", "operator": "in", "value": [400, 422]},
+                {"id": "g36", "source": "requests", "operator": "length_equals", "value": 1},
+                {
+                  "id": "g34",
+                  "any": [
+                    {
+                      "id": "g20",
+                      "any": [
+                        {
+                          "id": "g16",
+                          "all": [
+                            {"id": "g14", "source": "response", "operator": "regex", "pointer": "/code", "value": "(?i)^(invalidparameter($|\\.)|.*\\.invalidparameter$)"},
+                            {"id": "g15", "source": "response", "operator": "non_empty", "pointer": "/message", "transform": "trim"}
+                          ]
+                        },
+                        {
+                          "id": "g19",
+                          "all": [
+                            {"id": "g17", "source": "response", "operator": "regex", "pointer": "/code", "value": "(?i)^(plugin_request_invalid|invalid_task_request|invalid_request(?:_error)?|invalid_input|invalid_parameter(?:_value)?|invalid_value|bad_request|validation_error|json_unmarshal_error)$"},
+                            {"id": "g18", "source": "response", "operator": "regex", "pointer": "/message", "value": "(?is)(?:(?:\\bparameters\\b|参数对象).*(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法)|(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法).*(?:\\bparameters\\b|参数对象))"}
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "g33",
+                      "any": [
+                        {
+                          "id": "g23",
+                          "all": [
+                            {"id": "g21", "source": "response", "operator": "regex", "pointer": "/error/code", "value": "(?i)^(invalidparameter($|\\.)|.*\\.invalidparameter$)"},
+                            {"id": "g22", "source": "response", "operator": "non_empty", "pointer": "/error/message", "transform": "trim"}
+                          ]
+                        },
+                        {
+                          "id": "g26",
+                          "all": [
+                            {"id": "g24", "source": "response", "operator": "regex", "pointer": "/error/code", "value": "(?i)^(plugin_request_invalid|invalid_task_request|invalid_request(?:_error)?|invalid_input|invalid_parameter(?:_value)?|invalid_value|bad_request|validation_error|json_unmarshal_error)$"},
+                            {"id": "g25", "source": "response", "operator": "regex", "pointer": "/error/message", "value": "(?is)(?:(?:\\bparameters\\b|参数对象).*(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法)|(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法).*(?:\\bparameters\\b|参数对象))"}
+                          ]
+                        },
+                        {
+                          "id": "g32",
+                          "all": [
+                            {"id": "g27", "source": "response", "operator": "equals", "pointer": "/error/type", "value": "invalid_request_error"},
+                            {
+                              "id": "g30",
+                              "any": [
+                                {"id": "g28", "source": "response", "operator": "not_exists", "pointer": "/error/code"},
+                                {"id": "g29", "source": "response", "operator": "equals", "pointer": "/error/code", "value": null}
+                              ]
+                            },
+                            {"id": "g31", "source": "response", "operator": "regex", "pointer": "/error/message", "value": "(?is)(?:(?:\\bparameters\\b|参数对象).*(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法)|(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法).*(?:\\bparameters\\b|参数对象))"}
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g88",
+              "all": [
+                {
+                  "id": "g86",
+                  "source": "requests",
+                  "each": [
+                    {"id": "g84", "source": "item", "operator": "gte", "pointer": "/http_status", "value": 200},
+                    {"id": "g85", "source": "item", "operator": "lt", "pointer": "/http_status", "value": 300}
+                  ]
+                },
+                {"id": "g87", "source": "task", "operator": "equals", "pointer": "/terminal", "value": true},
+                {
+                  "id": "g83",
+                  "any": [
+                    {
+                      "id": "g82",
+                      "all": [
+                        {"id": "g53", "source": "response", "operator": "equals", "pointer": "/data/status", "value": "FAILURE"},
+                        {
+                          "id": "g81",
+                          "any": [
+                            {
+                              "id": "g60",
+                              "any": [
+                                {
+                                  "id": "g56",
+                                  "all": [
+                                    {"id": "g54", "source": "response", "operator": "regex", "pointer": "/data/data/output/code", "value": "(?i)^(invalidparameter($|\\.)|.*\\.invalidparameter$)"},
+                                    {"id": "g55", "source": "response", "operator": "non_empty", "pointer": "/data/data/output/message", "transform": "trim"}
+                                  ]
+                                },
+                                {
+                                  "id": "g59",
+                                  "all": [
+                                    {"id": "g57", "source": "response", "operator": "regex", "pointer": "/data/data/output/code", "value": "(?i)^(plugin_request_invalid|invalid_task_request|invalid_request(?:_error)?|invalid_input|invalid_parameter(?:_value)?|invalid_value|bad_request|validation_error|json_unmarshal_error)$"},
+                                    {"id": "g58", "source": "response", "operator": "regex", "pointer": "/data/data/output/message", "value": "(?is)(?:(?:\\bparameters\\b|参数对象).*(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法)|(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法).*(?:\\bparameters\\b|参数对象))"}
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "id": "g67",
+                              "any": [
+                                {
+                                  "id": "g63",
+                                  "all": [
+                                    {"id": "g61", "source": "response", "operator": "regex", "pointer": "/data/data/code", "value": "(?i)^(invalidparameter($|\\.)|.*\\.invalidparameter$)"},
+                                    {"id": "g62", "source": "response", "operator": "non_empty", "pointer": "/data/data/message", "transform": "trim"}
+                                  ]
+                                },
+                                {
+                                  "id": "g66",
+                                  "all": [
+                                    {"id": "g64", "source": "response", "operator": "regex", "pointer": "/data/data/code", "value": "(?i)^(plugin_request_invalid|invalid_task_request|invalid_request(?:_error)?|invalid_input|invalid_parameter(?:_value)?|invalid_value|bad_request|validation_error|json_unmarshal_error)$"},
+                                    {"id": "g65", "source": "response", "operator": "regex", "pointer": "/data/data/message", "value": "(?is)(?:(?:\\bparameters\\b|参数对象).*(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法)|(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法).*(?:\\bparameters\\b|参数对象))"}
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "id": "g80",
+                              "any": [
+                                {
+                                  "id": "g70",
+                                  "all": [
+                                    {"id": "g68", "source": "response", "operator": "regex", "pointer": "/data/data/error/code", "value": "(?i)^(invalidparameter($|\\.)|.*\\.invalidparameter$)"},
+                                    {"id": "g69", "source": "response", "operator": "non_empty", "pointer": "/data/data/error/message", "transform": "trim"}
+                                  ]
+                                },
+                                {
+                                  "id": "g73",
+                                  "all": [
+                                    {"id": "g71", "source": "response", "operator": "regex", "pointer": "/data/data/error/code", "value": "(?i)^(plugin_request_invalid|invalid_task_request|invalid_request(?:_error)?|invalid_input|invalid_parameter(?:_value)?|invalid_value|bad_request|validation_error|json_unmarshal_error)$"},
+                                    {"id": "g72", "source": "response", "operator": "regex", "pointer": "/data/data/error/message", "value": "(?is)(?:(?:\\bparameters\\b|参数对象).*(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法)|(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法).*(?:\\bparameters\\b|参数对象))"}
+                                  ]
+                                },
+                                {
+                                  "id": "g79",
+                                  "all": [
+                                    {"id": "g74", "source": "response", "operator": "equals", "pointer": "/data/data/error/type", "value": "invalid_request_error"},
+                                    {
+                                      "id": "g77",
+                                      "any": [
+                                        {"id": "g75", "source": "response", "operator": "not_exists", "pointer": "/data/data/error/code"},
+                                        {"id": "g76", "source": "response", "operator": "equals", "pointer": "/data/data/error/code", "value": null}
+                                      ]
+                                    },
+                                    {"id": "g78", "source": "response", "operator": "regex", "pointer": "/data/data/error/message", "value": "(?is)(?:(?:\\bparameters\\b|参数对象).*(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法)|(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法).*(?:\\bparameters\\b|参数对象))"}
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "g52",
+                      "all": [
+                        {"id": "g38", "source": "response", "operator": "equals", "pointer": "/status", "value": "failed"},
+                        {
+                          "id": "g51",
+                          "any": [
+                            {
+                              "id": "g41",
+                              "all": [
+                                {"id": "g39", "source": "response", "operator": "regex", "pointer": "/error/code", "value": "(?i)^(invalidparameter($|\\.)|.*\\.invalidparameter$)"},
+                                {"id": "g40", "source": "response", "operator": "non_empty", "pointer": "/error/message", "transform": "trim"}
+                              ]
+                            },
+                            {
+                              "id": "g44",
+                              "all": [
+                                {"id": "g42", "source": "response", "operator": "regex", "pointer": "/error/code", "value": "(?i)^(plugin_request_invalid|invalid_task_request|invalid_request(?:_error)?|invalid_input|invalid_parameter(?:_value)?|invalid_value|bad_request|validation_error|json_unmarshal_error)$"},
+                                {"id": "g43", "source": "response", "operator": "regex", "pointer": "/error/message", "value": "(?is)(?:(?:\\bparameters\\b|参数对象).*(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法)|(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法).*(?:\\bparameters\\b|参数对象))"}
+                              ]
+                            },
+                            {
+                              "id": "g50",
+                              "all": [
+                                {"id": "g45", "source": "response", "operator": "equals", "pointer": "/error/type", "value": "invalid_request_error"},
+                                {
+                                  "id": "g48",
+                                  "any": [
+                                    {"id": "g46", "source": "response", "operator": "not_exists", "pointer": "/error/code"},
+                                    {"id": "g47", "source": "response", "operator": "equals", "pointer": "/error/code", "value": null}
+                                  ]
+                                },
+                                {"id": "g49", "source": "response", "operator": "regex", "pointer": "/error/message", "value": "(?is)(?:(?:\\bparameters\\b|参数对象).*(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法)|(?:must|required|requires?|missing|empty|invalid|unsupported|not supported|not allowed|cannot|can't|unmarshal|out of range|too many|exceed|expected|illegal|wrong|less than|greater than|必须|需要|缺少|缺失|不能为空|无效|不支持|不允许|无法解析|超出|错误|不合法).*(?:\\bparameters\\b|参数对象))"}
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
     }
   }
 }

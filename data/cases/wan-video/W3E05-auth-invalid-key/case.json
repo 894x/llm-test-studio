@@ -88,6 +88,82 @@
       "workflow": {
         "mode": "wait"
       }
+    },
+    "openai-video": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "prompt": "一只小猫在月光下奔跑",
+          "metadata": {
+            "parameters": {
+              "resolution": "480P",
+              "ratio": "adaptive",
+              "duration": 2,
+              "seed": 0,
+              "prompt_extend": false,
+              "watermark": false,
+              "audio": false
+            }
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "g6",
+          "all": [
+            {"id": "g1", "source": "http.status", "operator": "in", "value": [401, 403]},
+            {"id": "g2", "source": "requests", "operator": "length_equals", "value": 1},
+            {
+              "id": "g5",
+              "any": [
+                {"id": "g3", "source": "response", "operator": "regex", "pointer": "/error/message", "value": "(?i)authenti[cz]|unauthorized|forbidden|api[ _-]?key|\\b(?:bearer|token)\\b|鉴权|认证|令牌|密钥"},
+                {"id": "g4", "source": "response", "operator": "regex", "pointer": "/message", "value": "(?i)authenti[cz]|unauthorized|forbidden|api[ _-]?key|\\b(?:bearer|token)\\b|鉴权|认证|令牌|密钥"}
+              ]
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    },
+    "video-generations": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "prompt": "一只小猫在月光下奔跑",
+          "metadata": {
+            "parameters": {
+              "resolution": "480P",
+              "ratio": "adaptive",
+              "duration": 2,
+              "seed": 0,
+              "prompt_extend": false,
+              "watermark": false,
+              "audio": false
+            }
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "g6",
+          "all": [
+            {"id": "g1", "source": "http.status", "operator": "in", "value": [401, 403]},
+            {"id": "g2", "source": "requests", "operator": "length_equals", "value": 1},
+            {
+              "id": "g5",
+              "any": [
+                {"id": "g3", "source": "response", "operator": "regex", "pointer": "/error/message", "value": "(?i)authenti[cz]|unauthorized|forbidden|api[ _-]?key|\\b(?:bearer|token)\\b|鉴权|认证|令牌|密钥"},
+                {"id": "g4", "source": "response", "operator": "regex", "pointer": "/message", "value": "(?i)authenti[cz]|unauthorized|forbidden|api[ _-]?key|\\b(?:bearer|token)\\b|鉴权|认证|令牌|密钥"}
+              ]
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
     }
   }
 }
