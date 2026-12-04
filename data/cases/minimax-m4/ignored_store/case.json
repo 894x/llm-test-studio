@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "id": "7c4f3bb5-cd61-5438-9acd-2c76d780d412",
+  "key": "m4.ignored_store",
+  "name": "MiniMax M4 · Responses 兼容字段 store",
+  "description": "T1 · 运行时绑定 MiniMax-M4。单独传入 store 的非生效值，检查仍可完成且原生响应返回文档指定的固定值。 来源（2026-12-04）https://platform.minimax.io/docs/api-reference/responses-create",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Reply with exactly M4_OK.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "low"
+          },
+          "store": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_OK[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "fixed_value",
+          "source": "response",
+          "pointer": "/store",
+          "operator": "equals",
+          "value": false
+        }
+      ]
+    }
+  }
+}

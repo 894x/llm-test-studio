@@ -1,0 +1,272 @@
+{
+  "schema_version": 3,
+  "id": "f10beeac-4adf-5f3c-9a35-00e9c2a94a9d",
+  "key": "m4.budget_one",
+  "name": "MiniMax M4 · 单 Token 预算截断",
+  "description": "T1 · 运行时绑定 MiniMax-M4。请求长答复但仅分配 1 Token，检查各协议的长度终态；Responses 与 Messages 检查文档约定的正文缺失。 来源（2026-12-04）https://platform.minimax.io/docs/api-reference/text-chat-openai、https://platform.minimax.io/docs/api-reference/responses-create、https://platform.minimax.io/docs/api-reference/text-chat-anthropic、https://platform.minimax.io/docs/api-reference/text-anthropic-api",
+  "dimension": "boundary",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Write an explanation with at least ten sentences about how to care for a cactus."
+            }
+          ],
+          "max_completion_tokens": 1,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "choice_count",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "choice_index",
+          "source": "response",
+          "pointer": "/choices/0/index",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "business_code",
+          "any": [
+            {
+              "id": "business_code_absent",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "not_exists"
+            },
+            {
+              "id": "business_success",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "truncated",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "length"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Write an explanation with at least ten sentences about how to care for a cactus.",
+          "max_output_tokens": 1,
+          "reasoning": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "incomplete",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "incomplete"
+        },
+        {
+          "id": "reason",
+          "source": "response",
+          "pointer": "/incomplete_details/reason",
+          "operator": "equals",
+          "value": "max_output_tokens"
+        },
+        {
+          "id": "no_message",
+          "source": "response",
+          "pointer": "/output",
+          "each_mode": "all",
+          "each": [
+            {
+              "id": "output_not_message",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "not_equals",
+              "value": "message"
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Write an explanation with at least ten sentences about how to care for a cactus."
+            }
+          ],
+          "max_tokens": 1,
+          "output_config": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "truncated",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "max_tokens"
+        },
+        {
+          "id": "no_text_block",
+          "source": "response",
+          "pointer": "/content",
+          "each_mode": "all",
+          "each": [
+            {
+              "id": "block_not_text",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "not_equals",
+              "value": "text"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

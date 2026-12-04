@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "id": "minimax-m4",
+  "display_name": "MiniMax M4",
+  "model": "MiniMax-M4",
+  "protocols": [
+    "openai-chat",
+    "openai-responses",
+    "anthropic-messages"
+  ],
+  "endpoint": "",
+  "suites": [
+    "openai-chat.minimax-m4.connectivity",
+    "openai-responses.minimax-m4.connectivity",
+    "anthropic-messages.minimax-m4.connectivity"
+  ],
+  "capabilities": [],
+  "enabled": true
+}

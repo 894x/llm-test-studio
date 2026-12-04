@@ -1,0 +1,309 @@
+{
+  "schema_version": 3,
+  "id": "437c4099-6928-514e-afb3-6119c7e40916",
+  "key": "m4.history",
+  "name": "MiniMax M4 · 消息历史与角色",
+  "description": "T1 · 运行时绑定 MiniMax-M4。提供历史和各协议的系统指令，用仅在历史中出现的 M4_HISTORY_631 证明正文使用了前文。 来源（2026-12-04）https://platform.minimax.io/docs/api-reference/text-chat-openai、https://platform.minimax.io/docs/api-reference/responses-create、https://platform.minimax.io/docs/api-reference/text-chat-anthropic",
+  "dimension": "context",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "Use the supplied conversation. Answer with the code only."
+            },
+            {
+              "role": "user",
+              "content": "Remember the label M4_HISTORY_631."
+            },
+            {
+              "role": "assistant",
+              "content": "I saved the label M4_HISTORY_631."
+            },
+            {
+              "role": "user",
+              "content": "What label did you save?"
+            }
+          ],
+          "max_completion_tokens": 1024,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "choice_count",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "choice_index",
+          "source": "response",
+          "pointer": "/choices/0/index",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "business_code",
+          "any": [
+            {
+              "id": "business_code_absent",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "not_exists"
+            },
+            {
+              "id": "business_success",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_HISTORY_631[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "system",
+              "content": "Answer precisely."
+            },
+            {
+              "role": "developer",
+              "content": "Use the supplied conversation. Answer with the code only."
+            },
+            {
+              "role": "user",
+              "content": "Remember the label M4_HISTORY_631."
+            },
+            {
+              "role": "assistant",
+              "content": "I saved the label M4_HISTORY_631."
+            },
+            {
+              "role": "user",
+              "content": "What label did you save?"
+            }
+          ],
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "low"
+          },
+          "instructions": "Read the conversation history."
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_HISTORY_631[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Remember the label M4_HISTORY_631."
+            },
+            {
+              "role": "assistant",
+              "content": "I saved the label M4_HISTORY_631."
+            },
+            {
+              "role": "user",
+              "content": "What label did you save?"
+            }
+          ],
+          "max_tokens": 1024,
+          "output_config": {
+            "effort": "low"
+          },
+          "system": "Use the supplied conversation. Answer with the code only."
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_HISTORY_631[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

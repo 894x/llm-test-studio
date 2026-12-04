@@ -1,0 +1,266 @@
+{
+  "schema_version": 3,
+  "id": "9df1cbf1-d55e-521f-95cc-6b86a55974ea",
+  "key": "m4.effort_medium",
+  "name": "MiniMax M4 · 推理强度 medium",
+  "description": "T1 · 运行时绑定 MiniMax-M4。核对 medium 档位的请求准入和完整回复。各档思考量由输入决定。 来源（2026-12-04）https://platform.minimax.io/docs/guides/text-generation、https://platform.minimax.io/docs/api-reference/text-chat-openai、https://platform.minimax.io/docs/api-reference/responses-create、https://platform.minimax.io/docs/api-reference/text-chat-anthropic",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly M4_OK."
+            }
+          ],
+          "max_completion_tokens": 2048,
+          "reasoning_effort": "medium"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "choice_count",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "choice_index",
+          "source": "response",
+          "pointer": "/choices/0/index",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "business_code",
+          "any": [
+            {
+              "id": "business_code_absent",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "not_exists"
+            },
+            {
+              "id": "business_success",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_OK[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Reply with exactly M4_OK.",
+          "max_output_tokens": 2048,
+          "reasoning": {
+            "effort": "medium"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_OK[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly M4_OK."
+            }
+          ],
+          "max_tokens": 2048,
+          "output_config": {
+            "effort": "medium"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_OK[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

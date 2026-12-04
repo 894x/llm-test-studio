@@ -1,0 +1,95 @@
+{
+  "schema_version": 3,
+  "id": "4d3822dc-ab31-5879-98ca-58103308059c",
+  "key": "m4.ignored_stop_sequence",
+  "name": "MiniMax M4 · Messages 忽略 stop_sequences",
+  "description": "T1 · 运行时绑定 MiniMax-M4。stop_sequences 包含预期完整答案 M4_OK，返回完整标记证明未按该词截断。 来源（2026-12-04）https://platform.minimax.io/docs/api-reference/text-anthropic-api",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly M4_OK."
+            }
+          ],
+          "max_tokens": 1024,
+          "output_config": {
+            "effort": "low"
+          },
+          "stop_sequences": [
+            "M4_OK"
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_OK[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

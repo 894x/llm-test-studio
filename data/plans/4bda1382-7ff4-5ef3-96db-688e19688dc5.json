@@ -1,0 +1,55 @@
+{
+  "file_schema_version": 2,
+  "schema_version": 1,
+  "id": "4bda1382-7ff4-5ef3-96db-688e19688dc5",
+  "revision": 1,
+  "created_at": "2026-12-04T00:00:00Z",
+  "updated_at": "2026-12-04T00:00:00Z",
+  "name": "MiniMax M4 · Responses · 契约回归计划",
+  "protocol": "openai-responses",
+  "seed": 894,
+  "entries": [
+    {
+      "entry_id": "2802e193-5dc0-516c-bcce-2f9157f355b1",
+      "name": "文本与工具回归",
+      "on_failure": "continue",
+      "target_kind": "suite",
+      "target_id": "4decebcd-4278-5859-ad72-f53577f910ab",
+      "parameters": {},
+      "load": {
+        "mode": "single",
+        "concurrency": 1,
+        "request_count": 1,
+        "rate_per_second": 0,
+        "duration_ms": 0,
+        "request_timeout_ms": 120000
+      },
+      "sla": {
+        "thresholds": {}
+      },
+      "warmup_count": 0,
+      "settings": {}
+    },
+    {
+      "entry_id": "450f4fb8-4cdc-5cad-8fe0-41173d735f85",
+      "name": "参数拒绝",
+      "on_failure": "continue",
+      "target_kind": "suite",
+      "target_id": "06f3964d-a545-5329-88a2-8aa3b96f7d4a",
+      "parameters": {},
+      "load": {
+        "mode": "single",
+        "concurrency": 1,
+        "request_count": 1,
+        "rate_per_second": 0,
+        "duration_ms": 0,
+        "request_timeout_ms": 120000
+      },
+      "sla": {
+        "thresholds": {}
+      },
+      "warmup_count": 0,
+      "settings": {}
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "schema_version": 3,
+  "id": "3c22953e-157f-5f5c-bf7c-5f0ede565fe2",
+  "key": "m4.service_tier",
+  "name": "MiniMax M4 · Responses M4 服务级字段",
+  "description": "T1 · 运行时绑定 MiniMax-M4。省略请求服务级别，确认 M4 返回 service_tier=null 并正常完成。 来源（2026-12-04）https://platform.minimax.io/docs/api-reference/responses-create",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Reply with exactly M4_OK.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_OK[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "tier_null",
+          "source": "response",
+          "pointer": "/service_tier",
+          "operator": "type",
+          "value": "null"
+        }
+      ]
+    }
+  }
+}

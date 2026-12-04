@@ -1,0 +1,214 @@
+{
+  "schema_version": 3,
+  "id": "172829c5-74c1-58ff-bcb3-78d8433d1aed",
+  "key": "m4.stream_without_usage",
+  "name": "MiniMax M4 · Chat SSE 显式关闭用量",
+  "description": "T1 · 运行时绑定 MiniMax-M4。设置 stream_options.include_usage=false，检查正常结束且无用量终帧。 来源（2026-12-04）https://platform.minimax.io/docs/api-reference/text-chat-openai",
+  "dimension": "streaming",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly M4_OK."
+            }
+          ],
+          "max_completion_tokens": 1024,
+          "reasoning_effort": "low",
+          "stream": true,
+          "stream_options": {
+            "include_usage": false
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion.chunk"
+        },
+        {
+          "id": "choice_count",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "choice_index",
+          "source": "response",
+          "pointer": "/choices/0/index",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "business_code",
+          "any": [
+            {
+              "id": "business_code_absent",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "not_exists"
+            },
+            {
+              "id": "business_success",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_OK[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "sse_complete",
+          "source": "stream.completed",
+          "pointer": "",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "stream_frames",
+          "source": "metrics",
+          "pointer": "/stream_frames",
+          "operator": "gte",
+          "value": 2
+        },
+        {
+          "id": "stream_finish_count",
+          "source": "metrics",
+          "pointer": "/stream_finish_count",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "stream_response_ids",
+          "source": "metrics",
+          "pointer": "/stream_response_ids",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "stream_model_ids",
+          "source": "metrics",
+          "pointer": "/stream_model_ids",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "stream_data_after_done",
+          "source": "metrics",
+          "pointer": "/stream_data_after_done",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "stream_content_after_finish",
+          "source": "metrics",
+          "pointer": "/stream_content_after_finish",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "stream_provider_error_count",
+          "source": "metrics",
+          "pointer": "/stream_provider_error_count",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "stream_invalid_delta_count",
+          "source": "metrics",
+          "pointer": "/stream_invalid_delta_count",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "stream_final_usage_count",
+          "source": "metrics",
+          "pointer": "/stream_final_usage_count",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "usage_omitted",
+          "any": [
+            {
+              "id": "usage_absent",
+              "source": "response",
+              "pointer": "/usage",
+              "operator": "not_exists"
+            },
+            {
+              "id": "usage_null",
+              "source": "response",
+              "pointer": "/usage",
+              "operator": "type",
+              "value": "null"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

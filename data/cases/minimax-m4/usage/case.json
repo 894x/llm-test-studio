@@ -1,0 +1,510 @@
+{
+  "schema_version": 3,
+  "id": "598025c3-a455-5b6d-ae98-991ada4d8c7f",
+  "key": "m4.usage",
+  "name": "MiniMax M4 · 非流式 Token 用量",
+  "description": "T1 · 运行时绑定 MiniMax-M4。检查原生用量字段为非负整数，输出为正；Chat/Responses 校验总量等于输入加输出，缓存子字段按返回情况检查。 来源（2026-12-04）https://platform.minimax.io/docs/api-reference/text-chat-openai、https://platform.minimax.io/docs/api-reference/responses-create、https://platform.minimax.io/docs/api-reference/text-chat-anthropic、https://platform.minimax.io/docs/api-reference/text-prompt-caching",
+  "dimension": "usage",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly M4_OK."
+            }
+          ],
+          "max_completion_tokens": 1024,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "choice_count",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "choice_index",
+          "source": "response",
+          "pointer": "/choices/0/index",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "business_code",
+          "any": [
+            {
+              "id": "business_code_absent",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "not_exists"
+            },
+            {
+              "id": "business_success",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_OK[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "input_tokens_type",
+          "source": "usage",
+          "pointer": "/prompt_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "input_tokens_nonnegative",
+          "source": "usage",
+          "pointer": "/prompt_tokens",
+          "operator": "gte",
+          "value": 0
+        },
+        {
+          "id": "output_tokens_type",
+          "source": "usage",
+          "pointer": "/completion_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "output_tokens_positive",
+          "source": "usage",
+          "pointer": "/completion_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "cache_read_optional",
+          "any": [
+            {
+              "id": "cache_read_optional_absent",
+              "source": "usage",
+              "pointer": "/prompt_tokens_details/cached_tokens",
+              "operator": "not_exists"
+            },
+            {
+              "id": "cache_read_present",
+              "all": [
+                {
+                  "id": "cache_read_integer",
+                  "source": "usage",
+                  "pointer": "/prompt_tokens_details/cached_tokens",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "cache_read_nonnegative",
+                  "source": "usage",
+                  "pointer": "/prompt_tokens_details/cached_tokens",
+                  "operator": "gte",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "total_tokens_type",
+          "source": "usage",
+          "pointer": "/total_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "usage_sum",
+          "source": "usage",
+          "pointer": "",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/prompt_tokens",
+              "/completion_tokens"
+            ]
+          }
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Reply with exactly M4_OK.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_OK[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "input_tokens_type",
+          "source": "usage",
+          "pointer": "/input_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "input_tokens_nonnegative",
+          "source": "usage",
+          "pointer": "/input_tokens",
+          "operator": "gte",
+          "value": 0
+        },
+        {
+          "id": "output_tokens_type",
+          "source": "usage",
+          "pointer": "/output_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "output_tokens_positive",
+          "source": "usage",
+          "pointer": "/output_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "cache_read_optional",
+          "any": [
+            {
+              "id": "cache_read_optional_absent",
+              "source": "usage",
+              "pointer": "/input_tokens_details/cached_tokens",
+              "operator": "not_exists"
+            },
+            {
+              "id": "cache_read_present",
+              "all": [
+                {
+                  "id": "cache_read_integer",
+                  "source": "usage",
+                  "pointer": "/input_tokens_details/cached_tokens",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "cache_read_nonnegative",
+                  "source": "usage",
+                  "pointer": "/input_tokens_details/cached_tokens",
+                  "operator": "gte",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "total_tokens_type",
+          "source": "usage",
+          "pointer": "/total_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "usage_sum",
+          "source": "usage",
+          "pointer": "",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/input_tokens",
+              "/output_tokens"
+            ]
+          }
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly M4_OK."
+            }
+          ],
+          "max_tokens": 1024,
+          "output_config": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_OK[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "input_tokens_type",
+          "source": "usage",
+          "pointer": "/input_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "input_tokens_nonnegative",
+          "source": "usage",
+          "pointer": "/input_tokens",
+          "operator": "gte",
+          "value": 0
+        },
+        {
+          "id": "output_tokens_type",
+          "source": "usage",
+          "pointer": "/output_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "output_tokens_positive",
+          "source": "usage",
+          "pointer": "/output_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "cache_read_optional",
+          "any": [
+            {
+              "id": "cache_read_optional_absent",
+              "source": "usage",
+              "pointer": "/cache_read_input_tokens",
+              "operator": "not_exists"
+            },
+            {
+              "id": "cache_read_present",
+              "all": [
+                {
+                  "id": "cache_read_integer",
+                  "source": "usage",
+                  "pointer": "/cache_read_input_tokens",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "cache_read_nonnegative",
+                  "source": "usage",
+                  "pointer": "/cache_read_input_tokens",
+                  "operator": "gte",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cache_creation_optional",
+          "any": [
+            {
+              "id": "cache_creation_optional_absent",
+              "source": "usage",
+              "pointer": "/cache_creation_input_tokens",
+              "operator": "not_exists"
+            },
+            {
+              "id": "cache_creation_present",
+              "all": [
+                {
+                  "id": "cache_creation_integer",
+                  "source": "usage",
+                  "pointer": "/cache_creation_input_tokens",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "cache_creation_nonnegative",
+                  "source": "usage",
+                  "pointer": "/cache_creation_input_tokens",
+                  "operator": "gte",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

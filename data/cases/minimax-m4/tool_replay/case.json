@@ -1,0 +1,272 @@
+{
+  "schema_version": 3,
+  "id": "a9389731-84d1-50e2-922f-f486e32c0aeb",
+  "key": "m4.tool_replay",
+  "name": "MiniMax M4 · Chat 工具结果动态回放",
+  "description": "T1 · 运行时绑定 MiniMax-M4。回传首轮完整 assistant 消息，包括可选 reasoning_content，并按真实 tool_call_id 注入结果。末轮必须输出仅存在于工具结果中的标记。 来源（2026-12-04）https://platform.minimax.io/docs/api-reference/text-chat-openai、https://platform.minimax.io/docs/guides/text-m3-function-call",
+  "dimension": "tool",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Use lookup_inventory exactly once with sku M4-TEST. After it returns, reply with exactly the code from the tool result."
+            }
+          ],
+          "max_completion_tokens": 1024,
+          "reasoning_effort": "low",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "lookup_inventory",
+                "description": "Look up a synthetic inventory code by SKU.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "sku": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "sku"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "choice_count",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "choice_index",
+          "source": "response",
+          "pointer": "/choices/0/index",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "business_code",
+          "any": [
+            {
+              "id": "business_code_absent",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "not_exists"
+            },
+            {
+              "id": "business_success",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_RESULT_572[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "two_requests",
+          "source": "requests",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 2
+        },
+        {
+          "id": "first_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "assistant_echo",
+          "source": "requests",
+          "pointer": "/1/request_body/messages/1",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/choices/0/message"
+          }
+        },
+        {
+          "id": "correlate_call",
+          "source": "requests",
+          "pointer": "/1/request_body/messages/2/tool_call_id",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/choices/0/message/tool_calls/0/id"
+          }
+        },
+        {
+          "id": "call_termination",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "tool_calls"
+        },
+        {
+          "id": "one_call",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/tool_calls",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "call_id",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "call_type",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/type",
+          "operator": "equals",
+          "value": "function"
+        },
+        {
+          "id": "call_name",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/function/name",
+          "operator": "equals",
+          "value": "lookup_inventory"
+        },
+        {
+          "id": "call_arguments",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/function/arguments",
+          "operator": "equals",
+          "value": {
+            "sku": "M4-TEST"
+          },
+          "transform": "json"
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "send_result",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Use lookup_inventory exactly once with sku M4-TEST. After it returns, reply with exactly the code from the tool result."
+                  },
+                  {
+                    "$response": "initial",
+                    "pointer": "/choices/0/message"
+                  },
+                  {
+                    "role": "tool",
+                    "tool_call_id": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/tool_calls/0/id"
+                    },
+                    "content": "M4_RESULT_572"
+                  }
+                ],
+                "max_completion_tokens": 1024,
+                "reasoning_effort": "low",
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "lookup_inventory",
+                      "description": "Look up a synthetic inventory code by SKU.",
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "sku": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "sku"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "key": "openai-responses.minimax-m4.connectivity",
+  "name": "MiniMax M4 · Responses · 连通性",
+  "protocol": "openai-responses",
+  "description": "两个短请求校验 JSON 和 SSE，可先检查绑定渠道与模型。 运行时绑定 MiniMax-M4。",
+  "cases": [
+    {
+      "case_id": "4f47706d-589c-5292-80e8-76c21e21e8ba"
+    },
+    {
+      "case_id": "b8309dd4-5818-593e-bcd8-deff6b3e1b18"
+    }
+  ],
+  "inputs": []
+}

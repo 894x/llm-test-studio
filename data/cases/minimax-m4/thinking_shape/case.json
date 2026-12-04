@@ -1,0 +1,387 @@
+{
+  "schema_version": 3,
+  "id": "3f17d366-9005-5b5a-807f-e20eeb246bb4",
+  "key": "m4.thinking_shape",
+  "name": "MiniMax M4 · 可选思考输出结构",
+  "description": "T1 · 运行时绑定 MiniMax-M4。求解方程，检查最终答案与可选思考内容的原生格式；Messages 保留 signature 字段。 来源（2026-12-04）https://platform.minimax.io/docs/guides/text-generation、https://platform.minimax.io/docs/api-reference/text-chat-openai、https://platform.minimax.io/docs/api-reference/responses-create、https://platform.minimax.io/docs/api-reference/text-chat-anthropic",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Solve 17x + 12 = 131. Reply only with the integer x."
+            }
+          ],
+          "max_completion_tokens": 1024,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "choice_count",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "choice_index",
+          "source": "response",
+          "pointer": "/choices/0/index",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "business_code",
+          "any": [
+            {
+              "id": "business_code_absent",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "not_exists"
+            },
+            {
+              "id": "business_success",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?7[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "thinking_when_present",
+          "any": [
+            {
+              "id": "thinking_when_present_absent",
+              "source": "response",
+              "pointer": "/choices/0/message/reasoning_content",
+              "operator": "not_exists"
+            },
+            {
+              "id": "thinking_string",
+              "source": "response",
+              "pointer": "/choices/0/message/reasoning_content",
+              "operator": "type",
+              "value": "string"
+            }
+          ]
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Solve 17x + 12 = 131. Reply only with the integer x.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?7[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "reasoning_items",
+          "source": "response",
+          "pointer": "/output",
+          "each_mode": "all",
+          "each": [
+            {
+              "id": "output_item",
+              "any": [
+                {
+                  "id": "other_item",
+                  "source": "item",
+                  "pointer": "/type",
+                  "operator": "not_equals",
+                  "value": "reasoning"
+                },
+                {
+                  "id": "reasoning_item",
+                  "all": [
+                    {
+                      "id": "reasoning_summary",
+                      "source": "item",
+                      "pointer": "/summary",
+                      "operator": "type",
+                      "value": "array"
+                    },
+                    {
+                      "id": "reasoning_content",
+                      "any": [
+                        {
+                          "id": "reasoning_content_absent",
+                          "source": "item",
+                          "pointer": "/content",
+                          "operator": "not_exists"
+                        },
+                        {
+                          "id": "reasoning_content_parts",
+                          "source": "item",
+                          "pointer": "/content",
+                          "each_mode": "all",
+                          "each": [
+                            {
+                              "id": "part_type",
+                              "source": "item",
+                              "pointer": "/type",
+                              "operator": "equals",
+                              "value": "reasoning_text"
+                            },
+                            {
+                              "id": "part_text",
+                              "source": "item",
+                              "pointer": "/text",
+                              "operator": "type",
+                              "value": "string"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Solve 17x + 12 = 131. Reply only with the integer x."
+            }
+          ],
+          "max_tokens": 1024,
+          "output_config": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?7[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "thinking_blocks",
+          "source": "response",
+          "pointer": "/content",
+          "each_mode": "all",
+          "each": [
+            {
+              "id": "block",
+              "any": [
+                {
+                  "id": "other_block",
+                  "source": "item",
+                  "pointer": "/type",
+                  "operator": "not_equals",
+                  "value": "thinking"
+                },
+                {
+                  "id": "thinking_block",
+                  "all": [
+                    {
+                      "id": "thinking_text",
+                      "source": "item",
+                      "pointer": "/thinking",
+                      "operator": "non_empty"
+                    },
+                    {
+                      "id": "signature_string",
+                      "source": "item",
+                      "pointer": "/signature",
+                      "operator": "type",
+                      "value": "string"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

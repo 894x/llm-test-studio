@@ -1,0 +1,48 @@
+{
+  "schema_version": 3,
+  "id": "9591c339-af49-5d46-82de-8887a0d2e7ba",
+  "key": "m4.output_above",
+  "name": "MiniMax M4 · 输出预算 262145",
+  "description": "T3 · 运行时绑定 MiniMax-M4。记录超上限时实际拒绝或调低行为，供确认服务端策略。 手动执行，可用输出配额较大。 来源（2026-12-04）https://platform.minimax.io/docs/api-reference/text-chat-openai、https://platform.minimax.io/docs/api-reference/text-chat-anthropic",
+  "dimension": "boundary",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "manual",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly M4_OK."
+            }
+          ],
+          "max_completion_tokens": 262145,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": []
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly M4_OK."
+            }
+          ],
+          "max_tokens": 262145,
+          "output_config": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": []
+    }
+  }
+}

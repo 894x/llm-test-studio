@@ -1,0 +1,207 @@
+{
+  "schema_version": 3,
+  "id": "1482a91e-842d-5de0-b450-994f2823fff8",
+  "key": "m4.server_search",
+  "name": "MiniMax M4 · 服务端 web_search",
+  "description": "T3 · 运行时绑定 MiniMax-M4。启用对应协议的 Beta 工具，确认实际发生查询并返回正文。需要支持 Server Tools 的账户。 来源（2026-12-04）https://platform.minimax.io/docs/guides/server-tools、https://platform.minimax.io/docs/api-reference/text-chat-anthropic、https://platform.minimax.io/docs/api-reference/responses-create",
+  "dimension": "tool",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "manual",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Use web_search to find the official MiniMax M4 announcement. Summarize the announcement in one sentence.",
+          "max_output_tokens": 4096,
+          "reasoning": {
+            "effort": "low"
+          },
+          "tools": [
+            {
+              "type": "web_search"
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "visible_result",
+          "source": "text",
+          "pointer": "",
+          "operator": "non_empty"
+        },
+        {
+          "id": "search_called",
+          "source": "response",
+          "pointer": "/output",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "search_kind",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "web_search_call"
+            },
+            {
+              "id": "search_query",
+              "source": "item",
+              "pointer": "/action/query",
+              "operator": "non_empty"
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Use web_search to find the official MiniMax M4 announcement. Summarize the announcement in one sentence."
+            }
+          ],
+          "max_tokens": 4096,
+          "output_config": {
+            "effort": "low"
+          },
+          "tools": [
+            {
+              "type": "web_search_20250305",
+              "name": "web_search"
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "end_turn"
+        },
+        {
+          "id": "visible_result",
+          "source": "text",
+          "pointer": "",
+          "operator": "non_empty"
+        },
+        {
+          "id": "search_called",
+          "source": "response",
+          "pointer": "/content",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "search_kind",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "server_tool_use"
+            },
+            {
+              "id": "search_query",
+              "source": "item",
+              "pointer": "/input/query",
+              "operator": "non_empty"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

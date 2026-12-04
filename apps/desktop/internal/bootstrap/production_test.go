@@ -198,13 +198,13 @@ func TestProductionInitializerMigratesAndOpensReadModelsOnlyUnderInjectedRoot(t 
 	}
 	emptyBindings := len(catalogSnapshot.Channels)+len(catalogSnapshot.ChannelModels) == 0
 	validDefaultCounts := len(catalogSnapshot.Models) > 0 && len(catalogSnapshot.Plans) == wantPlans
-	validCatalogCounts := len(catalogSnapshot.TestCases) == 1291 && len(catalogSnapshot.Suites) == 109
+	validCatalogCounts := len(catalogSnapshot.TestCases) == 1355 && len(catalogSnapshot.Suites) == 121
 	validCatalog := catalogSnapshot.SchemaVersion == catalog.CurrentSnapshotSchemaVersion &&
 		emptyBindings && validDefaultCounts && validCatalogCounts
 	if !validCatalog {
 		t.Fatalf(
 			"initialized catalog cardinalities = models:%d channels:%d mappings:%d cases:%d suites:%d plans:%d, "+
-				"want 1291 file-backed cases and 109 scenario suites",
+				"want 1355 file-backed cases and 121 scenario suites",
 			len(catalogSnapshot.Models),
 			len(catalogSnapshot.Channels),
 			len(catalogSnapshot.ChannelModels),
@@ -224,9 +224,9 @@ func TestProductionInitializerMigratesAndOpensReadModelsOnlyUnderInjectedRoot(t 
 			runnable++
 		}
 	}
-	if runnable != 974 || disabled != 210 || manual != 107 {
+	if runnable != 1033 || disabled != 210 || manual != 112 {
 		t.Fatalf(
-			"built-in case policy counts = runnable:%d disabled:%d manual:%d, want 974/210/107",
+			"built-in case policy counts = runnable:%d disabled:%d manual:%d, want 1033/210/112",
 			runnable,
 			disabled,
 			manual,
@@ -284,8 +284,8 @@ func TestProductionInitializerLoadsBuiltInCasesFromFilesWithoutDatabaseImport(t 
 	}
 	database := filepath.Join(configurationRoot, "llm-test-studio", "llm-test-studio.db")
 	assertProductionOperationalSchemaV1(t, database)
-	if len(firstSnapshot.Suites) != 109 {
-		t.Fatalf("file suites = %d, want 109", len(firstSnapshot.Suites))
+	if len(firstSnapshot.Suites) != 121 {
+		t.Fatalf("file suites = %d, want 121", len(firstSnapshot.Suites))
 	}
 
 	second, err := initialize(context.Background())
@@ -302,20 +302,20 @@ func TestProductionInitializerLoadsBuiltInCasesFromFilesWithoutDatabaseImport(t 
 		t.Fatalf("second catalog snapshot: %v", err)
 	}
 
-	if len(firstSnapshot.TestCases) != 1291 || len(secondSnapshot.TestCases) != 1291 {
+	if len(firstSnapshot.TestCases) != 1355 || len(secondSnapshot.TestCases) != 1355 {
 		t.Fatalf(
-			"case counts across restart = %d/%d, want 1291/1291",
+			"case counts across restart = %d/%d, want 1355/1355",
 			len(firstSnapshot.TestCases),
 			len(secondSnapshot.TestCases),
 		)
 	}
-	validSuiteCounts := len(firstSnapshot.Suites) == 109 && len(secondSnapshot.Suites) == 109
+	validSuiteCounts := len(firstSnapshot.Suites) == 121 && len(secondSnapshot.Suites) == 121
 	wantPlans := discoveredBuiltinPlanCount(t)
 	builtinPlans := len(firstSnapshot.Plans) == wantPlans && len(secondSnapshot.Plans) == wantPlans
 	if !validSuiteCounts || !builtinPlans {
 		t.Fatalf(
 			"suite/plan counts across restart = %d/%d suites, %d/%d plans, "+
-				"want 109 scenario suites and every discovered built-in plan",
+				"want 121 scenario suites and every discovered built-in plan",
 			len(firstSnapshot.Suites),
 			len(secondSnapshot.Suites),
 			len(firstSnapshot.Plans),

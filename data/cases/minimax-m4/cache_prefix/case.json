@@ -1,0 +1,443 @@
+{
+  "schema_version": 3,
+  "id": "64960491-02ce-5324-9d2f-4d233617c0e0",
+  "key": "m4.cache_prefix",
+  "name": "MiniMax M4 · 自动前缀缓存命中",
+  "description": "T3 · 运行时绑定 MiniMax-M4。两次发送相同的长合成前缀，验证第二轮原生用量出现正的缓存读取。 来源（2026-12-04）https://platform.minimax.io/docs/api-reference/text-prompt-caching、https://platform.minimax.io/docs/api-reference/text-chat-openai、https://platform.minimax.io/docs/api-reference/responses-create、https://platform.minimax.io/docs/api-reference/text-chat-anthropic",
+  "dimension": "cache",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "manual",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "system",
+              "content": {
+                "$generate": "concat",
+                "parts": [
+                  "Synthetic inventory ledger for a caching contract check.\n",
+                  {
+                    "$generate": "repeat",
+                    "text": "The example warehouse catalog lists reeds paper lamps trays baskets plates frames and dried leaves.\n",
+                    "count": 512
+                  }
+                ]
+              }
+            },
+            {
+              "role": "user",
+              "content": "Reply with exactly M4_OK."
+            }
+          ],
+          "max_completion_tokens": 1024,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion"
+        },
+        {
+          "id": "choice_count",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "choice_index",
+          "source": "response",
+          "pointer": "/choices/0/index",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "business_code",
+          "any": [
+            {
+              "id": "business_code_absent",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "not_exists"
+            },
+            {
+              "id": "business_success",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_OK[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "two_requests",
+          "source": "requests",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 2
+        },
+        {
+          "id": "initial_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "identical_prefix",
+          "source": "requests",
+          "pointer": "/1/request_body",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/request_body"
+          }
+        },
+        {
+          "id": "cache_read_integer",
+          "source": "usage",
+          "pointer": "/prompt_tokens_details/cached_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "cache_read_positive",
+          "source": "usage",
+          "pointer": "/prompt_tokens_details/cached_tokens",
+          "operator": "gt",
+          "value": 0
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "read_cached_prefix",
+            "reuse_request_from": "initial"
+          }
+        ]
+      }
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Reply with exactly M4_OK.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "low"
+          },
+          "instructions": {
+            "$generate": "concat",
+            "parts": [
+              "Synthetic inventory ledger for a caching contract check.\n",
+              {
+                "$generate": "repeat",
+                "text": "The example warehouse catalog lists reeds paper lamps trays baskets plates frames and dried leaves.\n",
+                "count": 512
+              }
+            ]
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_OK[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "two_requests",
+          "source": "requests",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 2
+        },
+        {
+          "id": "initial_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "identical_prefix",
+          "source": "requests",
+          "pointer": "/1/request_body",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/request_body"
+          }
+        },
+        {
+          "id": "cache_read_integer",
+          "source": "usage",
+          "pointer": "/input_tokens_details/cached_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "cache_read_positive",
+          "source": "usage",
+          "pointer": "/input_tokens_details/cached_tokens",
+          "operator": "gt",
+          "value": 0
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "read_cached_prefix",
+            "reuse_request_from": "initial"
+          }
+        ]
+      }
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly M4_OK."
+            }
+          ],
+          "max_tokens": 1024,
+          "output_config": {
+            "effort": "low"
+          },
+          "system": {
+            "$generate": "concat",
+            "parts": [
+              "Synthetic inventory ledger for a caching contract check.\n",
+              {
+                "$generate": "repeat",
+                "text": "The example warehouse catalog lists reeds paper lamps trays baskets plates frames and dried leaves.\n",
+                "count": 512
+              }
+            ]
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "pointer": "",
+          "operator": "regex",
+          "value": "(?i)^[\"'\\x60]?M4_OK[\"'\\x60]?[.!。]?$",
+          "transform": "trim"
+        },
+        {
+          "id": "two_requests",
+          "source": "requests",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 2
+        },
+        {
+          "id": "initial_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "identical_prefix",
+          "source": "requests",
+          "pointer": "/1/request_body",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/request_body"
+          }
+        },
+        {
+          "id": "cache_read_integer",
+          "source": "usage",
+          "pointer": "/cache_read_input_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "cache_read_positive",
+          "source": "usage",
+          "pointer": "/cache_read_input_tokens",
+          "operator": "gt",
+          "value": 0
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "read_cached_prefix",
+            "reuse_request_from": "initial"
+          }
+        ]
+      }
+    }
+  }
+}

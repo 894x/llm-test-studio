@@ -1,0 +1,147 @@
+{
+  "schema_version": 3,
+  "id": "dd0c5d87-ff1b-5853-b13b-853c35d277c0",
+  "key": "m4.input_wrong_type",
+  "name": "MiniMax M4 · 输入类型错误",
+  "description": "T2 · 运行时绑定 MiniMax-M4。用 JSON 整数替换 messages 或 input。 来源（2026-12-04）https://platform.minimax.io/docs/api-reference/text-chat-openai、https://platform.minimax.io/docs/api-reference/responses-create、https://platform.minimax.io/docs/api-reference/text-chat-anthropic",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": 17,
+          "max_completion_tokens": 1024,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "param_rejection",
+          "any": [
+            {
+              "id": "http_rejection",
+              "all": [
+                {
+                  "id": "invalid_http",
+                  "source": "http.status",
+                  "pointer": "",
+                  "operator": "equals",
+                  "value": 400
+                },
+                {
+                  "id": "error_diagnostic",
+                  "any": [
+                    {
+                      "id": "gateway_message",
+                      "source": "response",
+                      "pointer": "/error/message",
+                      "operator": "non_empty"
+                    },
+                    {
+                      "id": "minimax_param_code",
+                      "source": "response",
+                      "pointer": "/base_resp/status_code",
+                      "operator": "in",
+                      "value": [
+                        2013,
+                        2014
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "business_rejection",
+              "all": [
+                {
+                  "id": "envelope_http",
+                  "source": "http.status",
+                  "pointer": "",
+                  "operator": "equals",
+                  "value": 200
+                },
+                {
+                  "id": "envelope_param_code",
+                  "source": "response",
+                  "pointer": "/base_resp/status_code",
+                  "operator": "in",
+                  "value": [
+                    2013,
+                    2014
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": 17,
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "error_message",
+          "source": "response",
+          "pointer": "/error/message",
+          "operator": "non_empty"
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": 17,
+          "max_tokens": 1024,
+          "output_config": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "error_type",
+          "source": "response",
+          "pointer": "/error/type",
+          "operator": "equals",
+          "value": "invalid_request_error"
+        },
+        {
+          "id": "error_message",
+          "source": "response",
+          "pointer": "/error/message",
+          "operator": "non_empty"
+        }
+      ]
+    }
+  }
+}

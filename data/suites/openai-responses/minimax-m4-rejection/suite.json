@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "key": "openai-responses.minimax-m4.rejection",
+  "name": "MiniMax M4 · Responses · 参数拒绝",
+  "protocol": "openai-responses",
+  "description": "逐项修改入参，核验 HTTP 400 或 Chat 原生参数错误码。 运行时绑定 MiniMax-M4。",
+  "cases": [
+    {
+      "case_id": "f85a0b8c-faa2-5bca-ae85-1eb1bc82aef0"
+    },
+    {
+      "case_id": "8cd44562-a06a-5d51-8e81-beedb215ed81"
+    },
+    {
+      "case_id": "c38c7218-e3bd-5dc2-89c2-e41f6ac5ec4f"
+    },
+    {
+      "case_id": "0937237a-2960-5acf-b511-f6484c6632da"
+    },
+    {
+      "case_id": "dd0c5d87-ff1b-5853-b13b-853c35d277c0"
+    },
+    {
+      "case_id": "c5265336-5832-5c93-996a-81a8966a9139"
+    },
+    {
+      "case_id": "887cdb3c-9f2a-5e5b-99dd-6cafe544414f"
+    },
+    {
+      "case_id": "2814a945-c3e1-5a4a-98d5-106ff72de6bd"
+    },
+    {
+      "case_id": "c684b154-b3e9-5731-93b7-c2f85d794e77"
+    },
+    {
+      "case_id": "0c7ca96d-2f80-59ea-9ce0-d7d8678483a8"
+    }
+  ],
+  "inputs": []
+}

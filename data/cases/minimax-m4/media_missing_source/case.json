@@ -1,0 +1,192 @@
+{
+  "schema_version": 3,
+  "id": "0c7ca96d-2f80-59ea-9ce0-d7d8678483a8",
+  "key": "m4.media_missing_source",
+  "name": "MiniMax M4 · 图片缺少媒体内容",
+  "description": "T2 · 运行时绑定 MiniMax-M4。保留合法图片类别，Chat/Responses 移除 url，Messages 移除 base64 data。 来源（2026-12-04）https://platform.minimax.io/docs/api-reference/text-chat-openai、https://platform.minimax.io/docs/api-reference/responses-create、https://platform.minimax.io/docs/api-reference/text-chat-anthropic",
+  "dimension": "multimodal",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "What color is the circle? Choose one of RED, GREEN, BLUE, or YELLOW. Reply with only the color."
+                },
+                {
+                  "type": "image_url",
+                  "image_url": {}
+                }
+              ]
+            }
+          ],
+          "max_completion_tokens": 1024,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "param_rejection",
+          "any": [
+            {
+              "id": "http_rejection",
+              "all": [
+                {
+                  "id": "invalid_http",
+                  "source": "http.status",
+                  "pointer": "",
+                  "operator": "equals",
+                  "value": 400
+                },
+                {
+                  "id": "error_diagnostic",
+                  "any": [
+                    {
+                      "id": "gateway_message",
+                      "source": "response",
+                      "pointer": "/error/message",
+                      "operator": "non_empty"
+                    },
+                    {
+                      "id": "minimax_param_code",
+                      "source": "response",
+                      "pointer": "/base_resp/status_code",
+                      "operator": "in",
+                      "value": [
+                        2013,
+                        2014
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "business_rejection",
+              "all": [
+                {
+                  "id": "envelope_http",
+                  "source": "http.status",
+                  "pointer": "",
+                  "operator": "equals",
+                  "value": 200
+                },
+                {
+                  "id": "envelope_param_code",
+                  "source": "response",
+                  "pointer": "/base_resp/status_code",
+                  "operator": "in",
+                  "value": [
+                    2013,
+                    2014
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "input_text",
+                  "text": "What color is the circle? Choose one of RED, GREEN, BLUE, or YELLOW. Reply with only the color."
+                },
+                {
+                  "type": "input_image",
+                  "image_url": {}
+                }
+              ]
+            }
+          ],
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "error_message",
+          "source": "response",
+          "pointer": "/error/message",
+          "operator": "non_empty"
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "What color is the circle? Choose one of RED, GREEN, BLUE, or YELLOW. Reply with only the color."
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "media_type": "image/png"
+                  }
+                }
+              ]
+            }
+          ],
+          "max_tokens": 1024,
+          "output_config": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "error_type",
+          "source": "response",
+          "pointer": "/error/type",
+          "operator": "equals",
+          "value": "invalid_request_error"
+        },
+        {
+          "id": "error_message",
+          "source": "response",
+          "pointer": "/error/message",
+          "operator": "non_empty"
+        }
+      ]
+    }
+  }
+}

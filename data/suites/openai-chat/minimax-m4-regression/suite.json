@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "key": "openai-chat.minimax-m4.regression",
+  "name": "MiniMax M4 · Chat Completions · 文本与工具回归",
+  "protocol": "openai-chat",
+  "description": "短请求覆盖响应、推理、Token 用量、参数兼容性及工具交互。 运行时绑定 MiniMax-M4。",
+  "cases": [
+    {
+      "case_id": "4f47706d-589c-5292-80e8-76c21e21e8ba"
+    },
+    {
+      "case_id": "b8309dd4-5818-593e-bcd8-deff6b3e1b18"
+    },
+    {
+      "case_id": "172829c5-74c1-58ff-bcb3-78d8433d1aed"
+    },
+    {
+      "case_id": "598025c3-a455-5b6d-ae98-991ada4d8c7f"
+    },
+    {
+      "case_id": "437c4099-6928-514e-afb3-6119c7e40916"
+    },
+    {
+      "case_id": "bd69f601-fb7e-5f8b-a8d0-8866e759180f"
+    },
+    {
+      "case_id": "6941b3a1-cb0a-55c4-882b-6d6e74c34939"
+    },
+    {
+      "case_id": "9df1cbf1-d55e-521f-95cc-6b86a55974ea"
+    },
+    {
+      "case_id": "bbabb3cb-e8bd-55b7-af49-4f81c5ebbc9e"
+    },
+    {
+      "case_id": "a53676ce-199d-5995-b5f0-ffcb04cbaf2b"
+    },
+    {
+      "case_id": "9a32cc53-6e30-5fb5-ae26-0e8dfb18031c"
+    },
+    {
+      "case_id": "2a2d6911-ec40-5cde-b5be-59c2faf1b401"
+    },
+    {
+      "case_id": "3f17d366-9005-5b5a-807f-e20eeb246bb4"
+    },
+    {
+      "case_id": "d03046a5-ff63-5cc8-9571-90040fa38a3d"
+    },
+    {
+      "case_id": "f10beeac-4adf-5f3c-9a35-00e9c2a94a9d"
+    },
+    {
+      "case_id": "218e663e-8540-5790-8cbb-90cd7e4aeb91"
+    },
+    {
+      "case_id": "d696a132-1872-54ac-b56e-597171c685b1"
+    },
+    {
+      "case_id": "5eb71f71-c4bf-5e0d-b757-069a1d40dd52"
+    },
+    {
+      "case_id": "7f18835c-107c-587c-8239-66587fef6e90"
+    },
+    {
+      "case_id": "301e90c1-c2f6-5d5f-b774-5486b82a1c9b"
+    },
+    {
+      "case_id": "ec64c4a8-6b1c-5bf8-8f40-b2dee29f3fad"
+    },
+    {
+      "case_id": "32728f8b-3feb-5e0d-a005-f0029aaed618"
+    },
+    {
+      "case_id": "a9389731-84d1-50e2-922f-f486e32c0aeb"
+    },
+    {
+      "case_id": "d30f5f89-5a2f-5717-b901-21c4d9e6739b"
+    }
+  ],
+  "inputs": []
+}

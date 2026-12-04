@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "id": "d30f5f89-5a2f-5717-b901-21c4d9e6739b",
+  "key": "m4.model_list",
+  "name": "MiniMax M4 · Chat 模型目录",
+  "description": "T1 · 运行时绑定 MiniMax-M4。GET /v1/models 并要求列表含运行目标的精确模型 ID，适合验证账户暴露的模型。 来源（2026-12-04）https://platform.minimax.io/docs/guides/text-generation、https://platform.minimax.io/docs/api-reference/models/openai/list-models",
+  "dimension": "connectivity",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {}
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "model_list_entry",
+          "source": "response",
+          "pointer": "/data",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "expected_model",
+              "source": "item",
+              "pointer": "/id",
+              "operator": "equals",
+              "expected_from": {
+                "source": "model",
+                "pointer": ""
+              }
+            }
+          ]
+        }
+      ],
+      "operation": "models.list"
+    }
+  }
+}

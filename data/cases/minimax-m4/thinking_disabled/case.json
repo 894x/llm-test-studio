@@ -1,0 +1,108 @@
+{
+  "schema_version": 3,
+  "id": "c732e2ba-a940-50b7-a631-d3da863fd68c",
+  "key": "m4.thinking_disabled",
+  "name": "MiniMax M4 · 拒绝关闭思考",
+  "description": "T2 · 运行时绑定 MiniMax-M4。发送 thinking.type=disabled，要求文档规定的 HTTP 400。 来源（2026-12-04）https://platform.minimax.io/docs/guides/text-generation、https://platform.minimax.io/docs/api-reference/text-chat-openai、https://platform.minimax.io/docs/api-reference/text-chat-anthropic",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly M4_OK."
+            }
+          ],
+          "max_completion_tokens": 1024,
+          "reasoning_effort": "low",
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http_rejection",
+          "all": [
+            {
+              "id": "invalid_http",
+              "source": "http.status",
+              "pointer": "",
+              "operator": "equals",
+              "value": 400
+            },
+            {
+              "id": "error_diagnostic",
+              "any": [
+                {
+                  "id": "gateway_message",
+                  "source": "response",
+                  "pointer": "/error/message",
+                  "operator": "non_empty"
+                },
+                {
+                  "id": "minimax_param_code",
+                  "source": "response",
+                  "pointer": "/base_resp/status_code",
+                  "operator": "in",
+                  "value": [
+                    2013
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly M4_OK."
+            }
+          ],
+          "max_tokens": 1024,
+          "output_config": {
+            "effort": "low"
+          },
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "error_type",
+          "source": "response",
+          "pointer": "/error/type",
+          "operator": "equals",
+          "value": "invalid_request_error"
+        },
+        {
+          "id": "error_message",
+          "source": "response",
+          "pointer": "/error/message",
+          "operator": "non_empty"
+        }
+      ]
+    }
+  }
+}

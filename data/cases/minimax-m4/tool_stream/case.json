@@ -1,0 +1,596 @@
+{
+  "schema_version": 3,
+  "id": "32728f8b-3feb-5e0d-a005-f0029aaed618",
+  "key": "m4.tool_stream",
+  "name": "MiniMax M4 · SSE 函数参数增量",
+  "description": "T1 · 运行时绑定 MiniMax-M4。Messages/Responses 显式使用 auto。检查 SSE 中存在工具参数增量、重建参数正确、调用 ID 非空且流正常结束。 来源（2026-12-04）https://platform.minimax.io/docs/api-reference/text-chat-openai、https://platform.minimax.io/docs/api-reference/responses-create、https://platform.minimax.io/docs/api-reference/text-chat-anthropic、https://platform.minimax.io/docs/guides/text-m3-function-call",
+  "dimension": "tool",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Use lookup_inventory exactly once with sku M4-TEST. After it returns, reply with exactly the code from the tool result."
+            }
+          ],
+          "max_completion_tokens": 1024,
+          "reasoning_effort": "low",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "lookup_inventory",
+                "description": "Look up a synthetic inventory code by SKU.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "sku": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "sku"
+                  ]
+                }
+              }
+            }
+          ],
+          "stream": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "chat.completion.chunk"
+        },
+        {
+          "id": "choice_count",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "choice_index",
+          "source": "response",
+          "pointer": "/choices/0/index",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "business_code",
+          "any": [
+            {
+              "id": "business_code_absent",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "not_exists"
+            },
+            {
+              "id": "business_success",
+              "source": "response",
+              "pointer": "/base_resp/status_code",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "call_termination",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "tool_calls"
+        },
+        {
+          "id": "one_call",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "call_id",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls/0/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "call_type",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls/0/type",
+          "operator": "equals",
+          "value": "function"
+        },
+        {
+          "id": "call_name",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls/0/function/name",
+          "operator": "equals",
+          "value": "lookup_inventory"
+        },
+        {
+          "id": "call_arguments",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls/0/function/arguments",
+          "operator": "equals",
+          "value": {
+            "sku": "M4-TEST"
+          },
+          "transform": "json"
+        },
+        {
+          "id": "tool_delta_observed",
+          "source": "requests",
+          "pointer": "/0/events",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "argument_delta",
+              "source": "item",
+              "pointer": "/choices/0/delta/tool_calls/0/function/arguments",
+              "operator": "non_empty"
+            }
+          ]
+        },
+        {
+          "id": "sse_complete",
+          "source": "stream.completed",
+          "pointer": "",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "stream_frames",
+          "source": "metrics",
+          "pointer": "/stream_frames",
+          "operator": "gte",
+          "value": 2
+        },
+        {
+          "id": "stream_finish_count",
+          "source": "metrics",
+          "pointer": "/stream_finish_count",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "stream_response_ids",
+          "source": "metrics",
+          "pointer": "/stream_response_ids",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "stream_model_ids",
+          "source": "metrics",
+          "pointer": "/stream_model_ids",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "stream_data_after_done",
+          "source": "metrics",
+          "pointer": "/stream_data_after_done",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "stream_content_after_finish",
+          "source": "metrics",
+          "pointer": "/stream_content_after_finish",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "stream_provider_error_count",
+          "source": "metrics",
+          "pointer": "/stream_provider_error_count",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "stream_invalid_delta_count",
+          "source": "metrics",
+          "pointer": "/stream_invalid_delta_count",
+          "operator": "equals",
+          "value": 0
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Use lookup_inventory exactly once with sku M4-TEST. After it returns, reply with exactly the code from the tool result.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "low"
+          },
+          "tools": [
+            {
+              "type": "function",
+              "name": "lookup_inventory",
+              "description": "Look up a synthetic inventory code by SKU.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "sku": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sku"
+                ]
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "stream": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/object",
+          "operator": "equals",
+          "value": "response"
+        },
+        {
+          "id": "call_termination",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "tool_call_count",
+          "source": "metrics",
+          "pointer": "/tool_call_count",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "function_call_item",
+          "source": "response",
+          "pointer": "/output",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "item_type",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "function_call"
+            },
+            {
+              "id": "call_id",
+              "source": "item",
+              "pointer": "/call_id",
+              "operator": "non_empty"
+            },
+            {
+              "id": "call_name",
+              "source": "item",
+              "pointer": "/name",
+              "operator": "equals",
+              "value": "lookup_inventory"
+            },
+            {
+              "id": "call_arguments",
+              "source": "item",
+              "pointer": "/arguments",
+              "operator": "equals",
+              "value": {
+                "sku": "M4-TEST"
+              },
+              "transform": "json"
+            }
+          ]
+        },
+        {
+          "id": "tool_delta_observed",
+          "source": "requests",
+          "pointer": "/0/events",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "argument_delta",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "response.function_call_arguments.delta"
+            }
+          ]
+        },
+        {
+          "id": "sse_complete",
+          "source": "stream.completed",
+          "pointer": "",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "sse_start",
+          "source": "requests",
+          "pointer": "/0/events/0/type",
+          "operator": "equals",
+          "value": "response.created"
+        },
+        {
+          "id": "sse_terminal",
+          "source": "requests",
+          "pointer": "/0/events",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "terminal_event",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "response.completed"
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Use lookup_inventory exactly once with sku M4-TEST. After it returns, reply with exactly the code from the tool result."
+            }
+          ],
+          "max_tokens": 1024,
+          "output_config": {
+            "effort": "low"
+          },
+          "tools": [
+            {
+              "name": "lookup_inventory",
+              "description": "Look up a synthetic inventory code by SKU.",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "sku": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sku"
+                ]
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "auto"
+          },
+          "stream": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "id",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "non_empty"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "pointer": "/model",
+          "operator": "equals",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "message"
+        },
+        {
+          "id": "role",
+          "source": "response",
+          "pointer": "/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "call_termination",
+          "source": "response",
+          "pointer": "/stop_reason",
+          "operator": "equals",
+          "value": "tool_use"
+        },
+        {
+          "id": "tool_call_count",
+          "source": "metrics",
+          "pointer": "/tool_call_count",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "tool_use_block",
+          "source": "response",
+          "pointer": "/content",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "block_type",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "tool_use"
+            },
+            {
+              "id": "call_id",
+              "source": "item",
+              "pointer": "/id",
+              "operator": "non_empty"
+            },
+            {
+              "id": "call_name",
+              "source": "item",
+              "pointer": "/name",
+              "operator": "equals",
+              "value": "lookup_inventory"
+            },
+            {
+              "id": "call_arguments",
+              "source": "item",
+              "pointer": "/input",
+              "operator": "equals",
+              "value": {
+                "sku": "M4-TEST"
+              }
+            }
+          ]
+        },
+        {
+          "id": "tool_delta_observed",
+          "source": "requests",
+          "pointer": "/0/events",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "argument_delta",
+              "source": "item",
+              "pointer": "/delta/type",
+              "operator": "equals",
+              "value": "input_json_delta"
+            }
+          ]
+        },
+        {
+          "id": "sse_complete",
+          "source": "stream.completed",
+          "pointer": "",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "sse_start",
+          "source": "requests",
+          "pointer": "/0/events",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "start_event",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "message_start"
+            }
+          ]
+        },
+        {
+          "id": "sse_terminal",
+          "source": "requests",
+          "pointer": "/0/events",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "terminal_event",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "message_stop"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

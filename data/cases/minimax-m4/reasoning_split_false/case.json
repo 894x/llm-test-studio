@@ -1,0 +1,31 @@
+{
+  "schema_version": 3,
+  "id": "e869c4a6-1cbf-5aaa-bde9-0916f3e29de8",
+  "key": "m4.reasoning_split_false",
+  "name": "MiniMax M4 · Chat reasoning_split=false 行为观测",
+  "description": "T2 · 运行时绑定 MiniMax-M4。文档标明 M4 不支持 false，记录实际 HTTP 与原生响应以确认是拒绝还是忽略。 来源（2026-12-04）https://platform.minimax.io/docs/api-reference/text-chat-openai、https://platform.minimax.io/docs/api-reference/text-openai-api",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "manual",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly M4_OK."
+            }
+          ],
+          "max_completion_tokens": 1024,
+          "reasoning_effort": "low",
+          "reasoning_split": false
+        }
+      },
+      "assertions": []
+    }
+  }
+}

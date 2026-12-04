@@ -1,0 +1,132 @@
+{
+  "schema_version": 3,
+  "id": "500b1fd7-46b0-5328-a90d-390d439b3fa7",
+  "key": "m4.top_p_zero",
+  "name": "MiniMax M4 · 拒绝 top_p=0",
+  "description": "T2 · 运行时绑定 MiniMax-M4。传入 top_p=0，覆盖文档区间 (0,1] 外的边界。 来源（2026-12-04）https://platform.minimax.io/docs/api-reference/text-chat-openai、https://platform.minimax.io/docs/api-reference/text-chat-anthropic",
+  "dimension": "boundary",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly M4_OK."
+            }
+          ],
+          "max_completion_tokens": 1024,
+          "reasoning_effort": "low",
+          "top_p": 0
+        }
+      },
+      "assertions": [
+        {
+          "id": "param_rejection",
+          "any": [
+            {
+              "id": "http_rejection",
+              "all": [
+                {
+                  "id": "invalid_http",
+                  "source": "http.status",
+                  "pointer": "",
+                  "operator": "equals",
+                  "value": 400
+                },
+                {
+                  "id": "error_diagnostic",
+                  "any": [
+                    {
+                      "id": "gateway_message",
+                      "source": "response",
+                      "pointer": "/error/message",
+                      "operator": "non_empty"
+                    },
+                    {
+                      "id": "minimax_param_code",
+                      "source": "response",
+                      "pointer": "/base_resp/status_code",
+                      "operator": "in",
+                      "value": [
+                        2013,
+                        2014
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "business_rejection",
+              "all": [
+                {
+                  "id": "envelope_http",
+                  "source": "http.status",
+                  "pointer": "",
+                  "operator": "equals",
+                  "value": 200
+                },
+                {
+                  "id": "envelope_param_code",
+                  "source": "response",
+                  "pointer": "/base_resp/status_code",
+                  "operator": "in",
+                  "value": [
+                    2013,
+                    2014
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly M4_OK."
+            }
+          ],
+          "max_tokens": 1024,
+          "output_config": {
+            "effort": "low"
+          },
+          "top_p": 0
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "error_type",
+          "source": "response",
+          "pointer": "/error/type",
+          "operator": "equals",
+          "value": "invalid_request_error"
+        },
+        {
+          "id": "error_message",
+          "source": "response",
+          "pointer": "/error/message",
+          "operator": "non_empty"
+        }
+      ]
+    }
+  }
+}

@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	builtinbundle "github.com/894x/llm-test-studio/data"
@@ -125,5 +126,97 @@ func TestBuiltinKimiSuitePlansScheduleEveryCaseOnce(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestBuiltinMiniMaxM4PlansResolveSuitesAndScheduleEveryCaseOnce(t *testing.T) {
+	repository, err := OpenCatalog(t.TempDir(), CatalogOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	models, err := repository.ListModels(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var model domain.Model
+	for _, candidate := range models {
+		if candidate.Name == "MiniMax-M4" {
+			model = candidate
+			break
+		}
+	}
+	if !model.Builtin || len(model.Protocols) != 3 {
+		t.Fatalf("unexpected MiniMax M4 model definition: %+v", model)
+	}
+
+	plans, err := repository.ListPlans(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	suites, err := repository.ListSuites(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	suitesByID := make(map[string]domain.Suite, len(suites))
+	for _, suite := range suites {
+		suitesByID[suite.ID] = suite
+	}
+	profiles := []string{"connectivity", "regression", "rejection", "multimodal"}
+	for _, protocol := range model.Protocols {
+		suiteUse := make(map[string]int, len(profiles))
+		var planCount int
+		for _, plan := range plans {
+			if plan.Protocol != protocol || !strings.HasPrefix(plan.Name, "MiniMax M4 · ") {
+				continue
+			}
+			if !plan.Builtin {
+				t.Fatalf("MiniMax M4 plan %q is not built in", plan.Name)
+			}
+			planCount++
+			verifyMiniMaxM4Plan(t, plan, suitesByID, suiteUse)
+		}
+		if planCount != 3 {
+			t.Fatalf("%s has %d MiniMax M4 plans, want 3", protocol, planCount)
+		}
+		for _, profile := range profiles {
+			if suiteUse[profile] != 1 {
+				t.Fatalf("%s profile %s is referenced %d times, want 1", protocol, profile, suiteUse[profile])
+			}
+		}
+	}
+}
+
+func verifyMiniMaxM4Plan(
+	t *testing.T,
+	plan domain.Plan,
+	suitesByID map[string]domain.Suite,
+	suiteUse map[string]int,
+) {
+	t.Helper()
+	seen := make(map[string]bool)
+	for _, entry := range plan.Entries {
+		suite, found := suitesByID[entry.TargetID]
+		prefix := string(plan.Protocol) + ".minimax-m4."
+		profile, matches := strings.CutPrefix(suite.Key, prefix)
+		validTarget := found && matches && suite.Protocol == plan.Protocol
+		if entry.TargetKind != domain.PlanTargetSuite || !validTarget {
+			t.Fatalf("plan %q targets an invalid MiniMax M4 suite: %s", plan.Name, entry.TargetID)
+		}
+		suiteUse[profile]++
+		for _, member := range suite.Cases {
+			if seen[member.CaseID] {
+				t.Fatalf("plan %q schedules Case %s twice", plan.Name, member.CaseID)
+			}
+			seen[member.CaseID] = true
+		}
+		execution := runs.ExecutionRequest{
+			Entry: domain.RunEntrySnapshot{Load: entry.Load},
+			Cases: make([]domain.TestCase, len(suite.Cases)),
+		}
+		singlePass := entry.Load.Mode == domain.LoadSingle && entry.Load.Concurrency == 1 && entry.WarmupCount == 0
+		if !singlePass || execution.LoadProfile().RequestCount != uint64(len(suite.Cases)) {
+			t.Fatalf("plan %q does not execute each member of %s once", plan.Name, suite.Key)
+		}
 	}
 }

@@ -2,5 +2,7 @@
 
 当前正式版本为 [v0.2.5](v0.2.5.md)。后续尚未发布的变更记录于此。
 
+- 新增 MiniMax M4 内置模型及 Chat Completions、Responses、Anthropic Messages 的连通性、契约回归和多模态计划。随应用分发的 64 个 Case、12 个 Suite 和 9 个 Plan 可直接从目录加载，安装升级无需数据迁移。离线渲染和本地 HTTP/SSE 模拟结果见 [MiniMax M4 契约矩阵](../../data/cases/minimax-m4/coverage-matrix.md)。
+
 - 测试报告中的「Case 矩阵」复用报告导出面板，可设置水印、导出 JSON、HTML、PNG 或 PDF，以及复制 PNG。跨渠道和渠道历史视图均包含符合当前筛选的所有 Case 与渠道或运行列，渠道历史保留当前基准。PNG 将分版结果排入一张长图，PDF 分页显示并重复表头。
 - 矩阵导出使用历史归档，可直接在现有工作区使用，无需迁移或额外升级步骤。回归覆盖分页、筛选、基准及已回收归档。 [兼容性说明](../compatibility-policy.md#待发布的-case-矩阵导出)
