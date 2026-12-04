@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "id": "doubao-seedance-2-5-flash-261115",
+  "display_name": "Seedance 2.5 Flash",
+  "model": "doubao-seedance-2-5-flash-261115",
+  "protocols": [
+    "seedance",
+    "openai-video",
+    "video-generations"
+  ],
+  "endpoint": "",
+  "suites": [
+    "seedance.connectivity",
+    "openai-video.connectivity",
+    "video-generations.connectivity"
+  ],
+  "capabilities": [],
+  "enabled": true
+}

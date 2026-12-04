@@ -76,11 +76,14 @@ function AutocompleteContent({
   side = "bottom",
   sideOffset = 4,
   align = "start",
+  expandToContent = false,
   container,
   ...props
 }: AutocompletePrimitive.Popup.Props &
   Pick<AutocompletePrimitive.Positioner.Props, "side" | "align" | "sideOffset"> &
-  Pick<AutocompletePrimitive.Portal.Props, "container">) {
+  Pick<AutocompletePrimitive.Portal.Props, "container"> & {
+    expandToContent?: boolean
+  }) {
   const portalContainer = useFloatingPortalContainer(container)
   const { dismissed } = useTransientOverlayVisibility()
   if (dismissed) return null
@@ -92,6 +95,7 @@ function AutocompleteContent({
         side={side}
         sideOffset={sideOffset}
         align={align}
+        collisionAvoidance={expandToContent ? { align: "none" } : undefined}
         className="isolate z-50"
       >
         <AutocompletePrimitive.Popup
@@ -99,6 +103,7 @@ function AutocompleteContent({
           data-slot="autocomplete-content"
           className={cn(
             "relative max-h-[calc(var(--available-height)/var(--interface-zoom,1))] w-[calc(var(--anchor-width)/var(--interface-zoom,1))] max-w-[calc(var(--available-width)/var(--interface-zoom,1))] origin-[var(--transform-origin)] overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            expandToContent && "w-max min-w-[calc(var(--anchor-width)/var(--interface-zoom,1))]",
             className,
           )}
           {...props}

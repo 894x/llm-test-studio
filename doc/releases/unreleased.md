@@ -11,9 +11,11 @@
   请求映射、断言和前置条件见[网关测试矩阵](../../data/cases/wan-video/wan3-gateway-matrix.md)。
 
 - 快速功能测试新增 `/v1/videos` 和 `/v1/video/generations` 两个协议选项。选择
-  对应的连通性套件并填写网关模型 ID，即可测试 Wan 3、MiniMax H3 和 Seedance 的
-  创建、轮询和结果解析。原生接口继续可用。远程执行和降级见
-  [兼容性政策](../compatibility-policy.md)。
+  对应的连通性套件，即可测试 Wan 3、MiniMax H3 和 Seedance 的创建、轮询和结果解析。
+  模型下拉内置 Wan 3.0 标准版和 Prime、Seedance 2.0 标准版、Fast 和 Mini、
+  Seedance 2.5 标准版和 Flash，以及 MiniMax H3。手动填写地址时可按所选网关或原生
+  协议选择模型，也可以直接填写渠道提供的模型 ID。模型下拉按内容向右展开，空间不足时
+  长 ID 自动换行。远程执行和降级见[兼容性政策](../compatibility-policy.md)。
 
 - 修复独立 HTML 报告中的详情入口。点击单份报告的用例名、结论色块或对比报告的结果格，会打开对应的归档请求。
   已有历史报告可直接重新导出。

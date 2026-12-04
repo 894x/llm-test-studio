@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "id": "doubao-seedance-2-0-mini-260615",
+  "display_name": "Seedance 2.0 Mini",
+  "model": "doubao-seedance-2-0-mini-260615",
+  "protocols": [
+    "seedance",
+    "openai-video",
+    "video-generations"
+  ],
+  "endpoint": "",
+  "suites": [
+    "seedance.connectivity",
+    "openai-video.connectivity",
+    "video-generations.connectivity"
+  ],
+  "capabilities": [],
+  "enabled": true
+}

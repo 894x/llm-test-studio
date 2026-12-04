@@ -247,6 +247,7 @@ function QuickTaskContent({
   historyChanges?: HistoryVisibilityChange[]
 }) {
   const { t } = useTranslation("quickTest")
+  const [showAllModelOptions, setShowAllModelOptions] = useState(false)
   const [localHistoryChanges, setLocalHistoryChanges] = useState<HistoryVisibilityChange[]>([])
   const hidden = historyVisibility([...localHistoryChanges, ...historyChanges])
   const { t: tj } = useTranslation("jobs")
@@ -953,8 +954,15 @@ function QuickTaskContent({
                         modal={false}
                         openOnInputClick
                         items={models}
+                        filter={showAllModelOptions ? null : undefined}
                         value={form.model}
-                        onValueChange={(value) => update({ ...form, model: value ?? "" })}
+                        onOpenChange={(open, { reason }) => {
+                          if (open) setShowAllModelOptions(reason === "trigger-press" || reason === "list-navigation")
+                        }}
+                        onValueChange={(value, { reason }) => {
+                          if (reason === "input-change") setShowAllModelOptions(false)
+                          update({ ...form, model: value ?? "" })
+                        }}
                       >
                         <AutocompleteInput
                           leading={<ModelIcon model={form.model} />}
@@ -967,7 +975,7 @@ function QuickTaskContent({
                           aria-describedby={errors.model ? "quick-task-model-error" : undefined}
                           placeholder={t("model.placeholder")}
                         />
-                        <AutocompleteContent>
+                        <AutocompleteContent expandToContent>
                           <AutocompleteEmpty>{t(connectionsReady ? "model.empty" : "catalog.connectionsLoading")}</AutocompleteEmpty>
                           <AutocompleteList>
                             {(value) => (
