@@ -23,11 +23,12 @@ it("makes room for channel columns until a result is selected and lets the user 
       total_rows: 1,
       rows: [{
         id: reportID(6), key: "matrix-case", name: "Example Case", dimension: "",
-        cells: columns.map(() => ({ status: "no_record", change: "" })),
+        cells: columns.map((_, index) => ({ status: index === 10 ? "passed" : "no_record", change: "" })),
       }],
     }
+    const read = vi.fn(async () => matrix)
     render(<I18nextProvider i18n={createAppI18n("zh-CN")}><CaseMatrixWorkspace
-      read={async () => matrix} getDetail={vi.fn()} archiveRevision={null}
+      read={read} getDetail={vi.fn()} archiveRevision={null}
       onBack={vi.fn()} renderReport={() => null}
     /></I18nextProvider>)
 
@@ -35,14 +36,20 @@ it("makes room for channel columns until a result is selected and lets the user 
     const filters = within(screen.getByRole("group", { name: "矩阵筛选" }))
     expect(filters.getByRole("searchbox", { name: "搜索 Case 名称或 ID" })).toBeVisible()
     expect(filters.getByRole("combobox", { name: "来源套件" })).toBeVisible()
-    const toggle = screen.getByRole("button", { name: "倾斜表头" })
+    const toggle = screen.getByRole("button", { name: "竖排表头" })
     expect(toggle).toHaveAttribute("aria-pressed", "true")
-    const tiltedWidth = parseFloat(table.style.minWidth)
+    const verticalWidth = 220 + columns.length * 56
+    expect(table).toHaveStyle({ width: `${verticalWidth}px` })
     expect(screen.queryByRole("complementary", { name: "结果详情" })).not.toBeInTheDocument()
 
     await user.click(toggle)
     expect(toggle).toHaveAttribute("aria-pressed", "false")
-    expect(parseFloat(table.style.minWidth)).toBeGreaterThan(tiltedWidth)
+    expect(table).toHaveStyle({ width: `${220 + 10 * 108}px` })
+    expect(screen.getByText("渠道 1–10 / 17")).toBeVisible()
+    expect(within(table).queryByRole("button", { name: "Channel 11 · 查看渠道历史" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "下一组渠道" }))
+    expect(screen.getByText("渠道 11–17 / 17")).toBeVisible()
+    expect(within(table).getByRole("button", { name: "Example Case · Channel 11 · 通过" })).toBeVisible()
     const result = within(table).getByRole("button", { name: /Example Case · Channel 11 ·/ })
     const resultColumn = within(table).getByRole("columnheader", { name: /Channel 11/ })
     const columnSurface = table.querySelectorAll("colgroup > col")[result.closest("td")?.cellIndex ?? -1]
@@ -52,8 +59,14 @@ it("makes room for channel columns until a result is selected and lets the user 
     await user.unhover(result)
     expect(resultColumn).not.toHaveAttribute("data-column-hovered")
     expect(columnSurface).not.toHaveClass("bg-surface-hover")
+    expect(read).toHaveBeenCalledOnce()
     await user.click(toggle)
-    expect(parseFloat(table.style.minWidth)).toBe(tiltedWidth)
+    expect(table).toHaveStyle({ width: `${verticalWidth}px` })
+
+    const caseLabel = within(table).getByRole("button", { name: "查看 Example Case 的历史" })
+    await user.hover(caseLabel)
+    expect(await screen.findByRole("tooltip", { name: /Example Case/ })).toHaveTextContent("matrix-case")
+    await user.unhover(caseLabel)
 
     const cell = within(table).getByRole("button", { name: "Example Case · Channel 1 · 缺测 · 所选时间范围内无记录" })
     await user.click(cell)

@@ -1,8 +1,8 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import ArrowLeftIcon from "lucide-react/dist/esm/icons/arrow-left.mjs"
+import Columns3Icon from "lucide-react/dist/esm/icons/columns-3.mjs"
 import HistoryIcon from "lucide-react/dist/esm/icons/history.mjs"
-import MoveDiagonalIcon from "lucide-react/dist/esm/icons/move-diagonal.mjs"
 import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw.mjs"
 import XIcon from "lucide-react/dist/esm/icons/x.mjs"
 
@@ -27,7 +27,7 @@ import "./case-matrix-workspace.css"
 
 const CASE_COLUMN_WIDTH = 220
 const STANDARD_CHANNEL_WIDTH = 108
-const TILTED_CHANNEL_WIDTH = 68
+const VERTICAL_CHANNEL_WIDTH = 56
 const TABLE_INSETS = 32
 const initialQuery: CaseMatrixRequest = {
   mode: "channels", model_id: "", protocol: "", channel_id: "", suite_id: "", period_days: 30,
@@ -108,9 +108,11 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
   const [selection, setSelection] = useState<Selection | null>(null)
   const [hoveredColumn, setHoveredColumn] = useState<string>()
   const [historyPage, setHistoryPage] = useState(0)
+  const [channelAnchor, setChannelAnchor] = useState("")
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null)
-  const [tiltPreference, setTiltPreference] = useState<boolean | null>(null)
+  const [verticalHeaderPreference, setVerticalHeaderPreference] = useState<boolean | null>(null)
   const [matrixWidth, setMatrixWidth] = useState(0)
+  const [headerMeasurement, setHeaderMeasurement] = useState<{ columns: MatrixColumn[]; widths: number[] } | null>(null)
   const [retry, setRetry] = useState(0)
   const [historyRetry, setHistoryRetry] = useState(0)
   const [reportResource, setReportResource] = useState<ReportResource | null>(null)
@@ -122,6 +124,7 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
   const searchInput = useRef<HTMLInputElement>(null)
   const matrixSection = useRef<HTMLElement>(null)
   const tableViewport = useRef<HTMLDivElement>(null)
+  const channelHeaderRow = useRef<HTMLTableRowElement>(null)
   const savedScroll = useRef<{ left: number; top: number } | null>(null)
   const formatters = useMemo(() => ({
     date: new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }),
@@ -148,8 +151,28 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
   const showTable = sameAxes && data.rows.length > 0
   const staleRows = matrix.lastRequest !== query
   const standardWidth = CASE_COLUMN_WIDTH + data.columns.length * STANDARD_CHANNEL_WIDTH
-  const tilted = !history && (tiltPreference ?? (data.columns.length > 1 && standardWidth + TABLE_INSETS > matrixWidth))
-  const tableWidth = tilted ? CASE_COLUMN_WIDTH + data.columns.length * TILTED_CHANNEL_WIDTH : standardWidth
+  const availableTableWidth = matrixWidth - TABLE_INSETS
+  const verticalHeaders = !history && (verticalHeaderPreference ??
+    (data.columns.length > 1 && standardWidth > availableTableWidth))
+  const horizontalHeaders = !history && !verticalHeaders
+  const channelWidth = verticalHeaders ? VERTICAL_CHANNEL_WIDTH : STANDARD_CHANNEL_WIDTH
+  const channelPageSize = Math.max(1, Math.floor((availableTableWidth - CASE_COLUMN_WIDTH) / channelWidth))
+  const channelPage = history ? 0 : Math.floor(
+    Math.max(0, data.columns.findIndex(column => column.id === channelAnchor)) / channelPageSize,
+  )
+  const columnStart = channelPage * channelPageSize
+  const visibleColumns = useMemo(() => {
+    if (history || (columnStart === 0 && channelPageSize >= data.columns.length)) return data.columns
+    return data.columns.slice(columnStart, columnStart + channelPageSize)
+  }, [history, data.columns, columnStart, channelPageSize])
+  const columnEnd = columnStart + visibleColumns.length
+  const baseTableWidth = CASE_COLUMN_WIDTH + visibleColumns.length * channelWidth
+  const headerWidths = horizontalHeaders && headerMeasurement?.columns === visibleColumns
+    ? fitHorizontalHeaderWidths(headerMeasurement.widths, Math.max(0, availableTableWidth - baseTableWidth))
+    : undefined
+  const tableWidth = headerWidths
+    ? CASE_COLUMN_WIDTH + headerWidths.reduce((sum, width) => sum + width, 0)
+    : baseTableWidth
   const model = query.model_id || data.model_id
   const protocol = query.protocol || (model === data.model_id ? data.protocol : "")
   const channel = history ? query.channel_id || data.channel_id : query.channel_id
@@ -188,6 +211,22 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
     return () => observer.disconnect()
   }, [showOriginal])
   useLayoutEffect(() => {
+    const header = channelHeaderRow.current
+    if (!horizontalHeaders || !header) return
+    let active = true
+    const measure = () => {
+      if (!active) return
+      const widths = Array.from(header.cells).slice(1).map(measureHorizontalHeader)
+      setHeaderMeasurement(previous => previous?.columns === visibleColumns &&
+        widths.every((width, index) => width === previous.widths[index])
+        ? previous
+        : { columns: visibleColumns, widths })
+    }
+    measure()
+    void document.fonts?.ready.then(measure)
+    return () => { active = false }
+  }, [horizontalHeaders, visibleColumns, locale, showTable, showOriginal])
+  useLayoutEffect(() => {
     if (tableViewport.current) tableViewport.current.scrollTop = 0
   }, [matrix.lastRequest])
   useLayoutEffect(() => {
@@ -206,7 +245,13 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
     setQuery(previous => ({ ...previous, search: composing ? previous.search : searchText, page: 0, ...patch }))
   }
   function changeScope(patch: Partial<CaseMatrixRequest>) {
+    setChannelAnchor("")
     filter({ run_page: 0, baseline_id: "", ...patch })
+  }
+  function changeChannelPage(page: number) {
+    setChannelAnchor(data.columns[page * channelPageSize]?.id ?? "")
+    setSelection(null)
+    setReportTarget(null)
   }
   function changeMode(mode: MatrixMode, channelID = "") {
     changeScope({ mode, channel_id: channelID, differences: false })
@@ -228,10 +273,11 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
   }
   const selectRow = useCallback((selection: Selection, trigger: HTMLElement) => {
     lastTrigger.current = trigger
+    if (!history && selection.column) setChannelAnchor(selection.column)
     setHistoryPage(0)
     setReportTarget(null)
     setSelection(selection)
-  }, [])
+  }, [history])
   function readReport(target: ReportTarget) {
     if (!sourceID || source.pending) return
     if (target === "executions" && reportTarget === target && source.data) {
@@ -276,9 +322,9 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
             {matrix.pending && showTable ? <><Spinner aria-hidden="true" className="size-3" />{t("matrix.updating")}</> :
               sameAxes && !matrix.error ? t("matrix.count", { count: data.total_rows }) : null}
           </span>
-          {!history ? <Button size="sm" variant={tilted ? "secondary" : "ghost"} aria-pressed={tilted}
-            disabled={!data.columns.length} onClick={() => setTiltPreference(!tilted)}>
-            <MoveDiagonalIcon aria-hidden="true" />{t("matrix.tiltHeaders")}
+          {!history ? <Button size="sm" variant={verticalHeaders ? "secondary" : "ghost"} aria-pressed={verticalHeaders}
+            disabled={!data.columns.length} onClick={() => setVerticalHeaderPreference(!verticalHeaders)}>
+            <Columns3Icon aria-hidden="true" />{t("matrix.verticalHeaders")}
           </Button> : null}
           <Button size="icon-sm" variant="ghost" aria-label={t("matrix.refresh")} title={t("matrix.refresh")} disabled={matrix.pending}
             onClick={() => setRetry(value => value + 1)}><RefreshCwIcon /></Button>
@@ -357,17 +403,17 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
                 if (column !== hoveredColumn) setHoveredColumn(column)
               }}
               onPointerLeave={() => setHoveredColumn(undefined)}
-              style={{ minWidth: tableWidth }}>
+              style={history ? { minWidth: tableWidth } : { width: tableWidth }}>
               <colgroup>
                 <col style={{ width: CASE_COLUMN_WIDTH }} />
-                {data.columns.map(column => <col key={column.id}
+                {visibleColumns.map((column, index) => <col key={column.id} style={{ width: headerWidths?.[index] }}
                   className={column.id === hoveredColumn ? "bg-surface-hover" : undefined} />)}
               </colgroup>
-              <TableHeader><TableRow>
+              <TableHeader><TableRow ref={channelHeaderRow}>
                 <TableHead scope="col" className="sticky left-0 z-10">{t("matrix.case")}</TableHead>
-                {data.columns.map(column => <TableHead scope="col" key={column.id}
+                {visibleColumns.map(column => <TableHead scope="col" key={column.id}
                   data-column-hovered={column.id === hoveredColumn || undefined} className={cn(
-                    "py-1 text-center", column.id === data.baseline_id && "bg-surface-active!",
+                    "py-1 text-center", verticalHeaders && "px-0.5 align-top", column.id === data.baseline_id && "bg-surface-active!",
                   )}>
                   {history ? <>
                     <Button size="xs" variant="ghost" className="h-auto min-h-6 w-full whitespace-normal" aria-pressed={column.id === data.baseline_id}
@@ -375,7 +421,7 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
                       {column.at && formatters.run.format(new Date(column.at))}
                     </Button>
                     <div className="text-[11px] text-muted-foreground">{column.name}{column.id === data.baseline_id ? ` · ${t("compare.baseline")}` : ""}</div>
-                  </> : <MatrixChannelHeader column={column} tilted={tilted}
+                  </> : <MatrixChannelHeader column={column} vertical={verticalHeaders}
                     disabled={staleRows} onOpenHistory={() => changeMode("history", column.channel_id)} />}
                 </TableHead>)}
               </TableRow></TableHeader>
@@ -385,9 +431,10 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
                     <th scope="rowgroup" className="sticky left-0 bg-background px-2 pt-2 pb-1 text-left text-[11px] font-medium text-muted-foreground">
                       {Object.hasOwn(dimensionNames, row.dimension) ? dimensionNames[row.dimension] : row.dimension}
                     </th>
-                    <td colSpan={data.columns.length} />
+                    <td colSpan={visibleColumns.length} />
                   </TableRow> : null}
-                  <MatrixDataRow row={row} columns={data.columns} history={history} dateFormatter={formatters.date}
+                  <MatrixDataRow row={row} columns={data.columns} columnStart={columnStart} columnEnd={columnEnd}
+                    history={history} dateFormatter={formatters.date}
                     selectedColumn={selection?.row.id === row.id ? selection.column : undefined}
                     channel={channel} firstChannel={firstChannel} disabled={staleRows} onSelect={selectRow} />
                 </Fragment>)}
@@ -403,7 +450,12 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
         <div className="flex flex-wrap items-center gap-2">
           <span>{t(history ? "matrix.historyHint" : "matrix.latestHint")}</span>
           {history ? <Pager value={query.run_page} more={data.more_runs} pending={matrix.pending}
-            onChange={run_page => changeScope({ run_page })} previous={t("matrix.newer")} next={t("matrix.older")} /> : null}
+            onChange={run_page => changeScope({ run_page })} previous={t("matrix.newer")} next={t("matrix.older")} />
+            : showTable && visibleColumns.length > 0 ? <>
+              <span className="tabular-nums">{t("matrix.channelRange", { first: columnStart + 1, last: columnEnd, total: data.columns.length })}</span>
+              <Pager value={channelPage} more={columnEnd < data.columns.length} pending={matrix.pending}
+                onChange={changeChannelPage} previous={t("matrix.previousChannels")} next={t("matrix.nextChannels")} />
+            </> : null}
         </div>
         <Pager value={query.page} more={data.more_rows} pending={matrix.pending}
           onChange={page => filter({ page })}
@@ -425,10 +477,12 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
 }
 
 const MatrixDataRow = memo(function MatrixDataRow({
-  row, columns, history, dateFormatter, selectedColumn, channel, firstChannel, disabled, onSelect,
+  row, columns, columnStart, columnEnd, history, dateFormatter, selectedColumn, channel, firstChannel, disabled, onSelect,
 }: {
   row: MatrixRow
   columns: MatrixColumn[]
+  columnStart: number
+  columnEnd: number
   history: boolean
   dateFormatter: Intl.DateTimeFormat
   selectedColumn?: string
@@ -440,23 +494,31 @@ const MatrixDataRow = memo(function MatrixDataRow({
   const { t } = useTranslation("reports")
   return <TableRow>
     <th scope="row" className="table-sticky-cell sticky left-0 z-10 bg-background px-2 py-1 text-left align-middle font-normal">
-      <button className="block w-full rounded-md text-left [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-ring"
-        disabled={disabled} aria-label={t("matrix.viewCaseHistory", { name: row.name })}
-        onClick={event => {
-          const recorded = columns.find((_, index) => row.cells[index].report_id)
-          onSelect({ row, column: "", channel: channel || recorded?.channel_id || firstChannel }, event.currentTarget)
-        }}>
-        <span className="block font-medium">{row.name}</span>
-        <span className="block font-mono text-[11px] text-muted-foreground">{row.key}</span>
-      </button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button type="button" className="block w-full rounded-md text-left focus-visible:outline-2 focus-visible:outline-ring"
+            disabled={disabled} aria-label={t("matrix.viewCaseHistory", { name: row.name })}
+            onClick={event => {
+              const recorded = columns.find((_, index) => row.cells[index].report_id)
+              onSelect({ row, column: "", channel: channel || recorded?.channel_id || firstChannel }, event.currentTarget)
+            }}>
+            <span className="block truncate font-medium">{row.name}</span>
+            <span className="block truncate font-mono text-[11px] text-muted-foreground">{row.key}</span>
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="right" align="start" sideOffset={6} className="flex-col items-start gap-0.5 whitespace-normal [overflow-wrap:anywhere]">
+          <span>{row.name}</span>
+          <span className="font-mono">{row.key}</span>
+        </TooltipContent>
+      </Tooltip>
     </th>
-    {row.cells.map((cell, position) => {
-      const column = columns[position]
+    {row.cells.slice(columnStart, columnEnd).map((cell, position) => {
+      const column = columns[columnStart + position]
       const selected = selectedColumn === column.id
       const status = t(`matrix.status.${cell.status}`)
       const meaning = t(`matrix.full.${cell.status}`)
       const accessibleStatus = status === meaning ? status : `${status} · ${meaning}`
-      const button = <button className={cn("flex min-h-10 w-full flex-col items-center justify-center gap-0.5 rounded-md px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-ring", selected && "bg-surface-active ring-1 ring-inset ring-ring")}
+      const button = <button className={cn("flex min-h-10 w-full flex-col items-center justify-center gap-0.5 rounded-md py-0.5 focus-visible:outline-2 focus-visible:outline-ring", selected && "bg-surface-active ring-1 ring-inset ring-ring")}
         disabled={disabled} aria-label={`${row.name} · ${column.name} · ${accessibleStatus}`} aria-pressed={selected}
         onClick={event => onSelect({ row, cell, column: column.id, channel: column.channel_id }, event.currentTarget)}>
         <StatusLabel status={cell.status} label={status} />
@@ -470,32 +532,55 @@ const MatrixDataRow = memo(function MatrixDataRow({
   </TableRow>
 })
 
-function MatrixChannelHeader({ column, tilted, disabled, onOpenHistory }: {
-  column: MatrixColumn; tilted: boolean; disabled: boolean; onOpenHistory: () => void
+function measureHorizontalHeader(cell: HTMLTableCellElement) {
+  const name = cell.querySelector<HTMLElement>("[data-matrix-channel-name]")
+  const coverage = cell.querySelector<HTMLElement>("[data-matrix-channel-coverage]")
+  const button = name?.closest("button")
+  const content = coverage?.parentElement
+  if (!name || !button || !coverage || !content) return STANDARD_CHANNEL_WIDTH
+
+  const nameAndButtonWidth = button.offsetWidth - name.offsetWidth + name.scrollWidth
+  const cellInsets = cell.offsetWidth - content.offsetWidth
+  return Math.max(STANDARD_CHANNEL_WIDTH, cellInsets + Math.max(nameAndButtonWidth, coverage.scrollWidth) + 1)
+}
+
+function fitHorizontalHeaderWidths(widths: number[], spareWidth: number) {
+  const extraWidth = widths.reduce((sum, width) => sum + width - STANDARD_CHANNEL_WIDTH, 0)
+  if (extraWidth <= spareWidth) return widths
+  return widths.map(width =>
+    STANDARD_CHANNEL_WIDTH + Math.floor((width - STANDARD_CHANNEL_WIDTH) * spareWidth / extraWidth),
+  )
+}
+
+function MatrixChannelHeader({ column, vertical, disabled, onOpenHistory }: {
+  column: MatrixColumn; vertical: boolean; disabled: boolean; onOpenHistory: () => void
 }) {
   const { t } = useTranslation("reports")
-  return <>
+  return <div className={vertical ? undefined : "flex min-w-0 flex-col items-center"}>
     <Tooltip>
       <TooltipTrigger asChild>
         <Button type="button" size="xs" variant="ghost"
-          className={tilted ? "relative h-28 w-full px-0" : "h-auto min-h-6 max-w-full whitespace-normal [overflow-wrap:anywhere]"}
+          className={vertical ? "relative h-28 w-full px-0" : "h-6 max-w-full"}
           disabled={disabled} aria-label={`${column.name} · ${t("matrix.viewChannelHistory")}`}
           onClick={onOpenHistory}>
-          {tilted ? <span className="case-matrix-tilted-label">{column.name}</span> :
-            <><span className="min-w-0">{column.name}</span><HistoryIcon aria-hidden="true" /></>}
+          {vertical ? <span className="case-matrix-vertical-label">{column.name}</span> :
+            <><span data-matrix-channel-name className="min-w-0 truncate">{column.name}</span><HistoryIcon aria-hidden="true" /></>}
         </Button>
       </TooltipTrigger>
-      <TooltipContent className="max-w-72 whitespace-normal [overflow-wrap:anywhere]">
-        {column.name} · {t("matrix.viewChannelHistory")}
+      <TooltipContent className="max-w-72 flex-col items-start whitespace-normal [overflow-wrap:anywhere]">
+        <span>{column.name} · {t("matrix.viewChannelHistory")}</span>
+        {!vertical ? <span>{t("matrix.coverage", column)}</span> : null}
       </TooltipContent>
     </Tooltip>
-    <div className="text-[11px] tabular-nums text-muted-foreground">
-      {tilted ? <>
-        <span className="block whitespace-nowrap">{t("matrix.coverageTested", column)}</span>
-        <span className="block whitespace-nowrap">{t("matrix.coverageTotal", column)}</span>
+    <div data-matrix-channel-coverage={vertical ? undefined : ""} className={cn(
+      "text-[11px] tabular-nums text-muted-foreground", !vertical && "max-w-full truncate",
+    )}>
+      {vertical ? <>
+        <span className="block">{t("matrix.coverageTested", column)}</span>
+        <span className="block">{t("matrix.coverageTotal", column)}</span>
       </> : t("matrix.coverage", column)}
     </div>
-  </>
+  </div>
 }
 
 function Pager({ value, more, pending, onChange, previous, next }: {
