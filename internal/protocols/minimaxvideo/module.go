@@ -12,8 +12,11 @@ func New() runtime.Module {
 	return runtime.TaskProtocol{
 		ID: "minimax-video", Label: "MiniMax Video",
 		SubmitPath: protocol.MiniMaxVideoPath, PollPath: "/v2/query/video_generation/",
-		IDPointer: "/task_id", StatusPointer: "/task/status", UsagePointer: "/task/usage",
-		ArtifactPointers: map[string]string{"video": "/task/content/url"},
+		IDPointers: []string{"/task_id"},
+		Responses: []runtime.TaskResponse{{
+			StatusPointer: "/task/status", UsagePointers: []string{"/task/usage"},
+			ArtifactPointers: map[string][]string{"video": {"/task/content/url"}},
+		}},
 		TerminalStatuses: []string{"succeeded", "failed", "cancelled"},
 		DefaultBody:      json.RawMessage(`{"content":[{"type":"text","text":"A quiet landscape"}]}`),
 	}

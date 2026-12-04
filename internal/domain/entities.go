@@ -28,6 +28,8 @@ const (
 	ProtocolSeedance          Protocol = protocol.Seedance
 	ProtocolWanVideo          Protocol = protocol.WanVideo
 	ProtocolMiniMaxVideo      Protocol = protocol.MiniMaxVideo
+	ProtocolOpenAIVideo       Protocol = protocol.OpenAIVideo
+	ProtocolVideoGenerations  Protocol = protocol.VideoGenerations
 )
 
 func (value Protocol) Validate() error {

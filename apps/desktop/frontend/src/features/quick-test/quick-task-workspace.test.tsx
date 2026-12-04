@@ -519,6 +519,34 @@ describe("Suite quick task workspace", () => {
     await user.click(screen.getByRole("option", { name: "Seedance" }))
     expect(screen.getByRole("combobox", { name: "测试任务" })).toHaveValue(`${task.name} · ${task.case_count} 个用例`)
   })
+
+  it.each([
+    ["openai-video", "/v1/videos", "wan3.0-video"],
+    ["video-generations", "/v1/video/generations", "minimax-h3"],
+  ] as const)("starts a functional test using %s", async (protocol, path, model) => {
+    const user = userEvent.setup()
+    const catalog = structuredClone(FIXTURE_CATALOG)
+    const suite = { ...catalog.suites[1], protocol, name: `${path} 连通性测试` }
+    catalog.suites[1] = suite
+    const base_url = "https://gateway.example.test"
+    const actions = setup(
+      { ...createTaskDraft(task), base_url, model, api_key: "fixture-key" },
+      undefined, undefined, catalog,
+    )
+
+    await user.click(screen.getByRole("combobox", { name: "协议" }))
+    for (const name of ["/v1/videos", "/v1/video/generations", "Wan Video", "MiniMax Video", "Seedance"]) {
+      expect(screen.getByRole("option", { name })).toBeInTheDocument()
+    }
+    await user.click(screen.getByRole("option", { name: path }))
+    expect(screen.getByRole("combobox", { name: "测试任务" })).toHaveValue(`${suite.name} · ${suite.case_count} 个用例`)
+    expect(document.querySelector('[data-slot="connection-url-suffix"]')).toHaveTextContent(path)
+    await user.click(screen.getByRole("button", { name: "开启功能测试" }))
+    expect(actions.launchJob).toHaveBeenCalledWith(quickTaskLaunch(expect.objectContaining({
+      suite_id: suite.id, base_url, model,
+    })))
+  })
+
   it("keeps the gray completion outside the editable value and submits a full endpoint intact", async () => {
     const user = userEvent.setup()
     const actions = setup()

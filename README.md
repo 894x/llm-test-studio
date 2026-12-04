@@ -102,11 +102,11 @@ On Windows PowerShell, run the binary as `.\llm-test-studio.exe`.
 
 ### Current protocol runtime
 
-Desktop and CLI audit execution share the protocol runtime for `openai-chat`, `openai-responses`, `anthropic-messages`, `seedance`, `wan-video`, and `minimax-video`. Case files use schema 2 with an explicit stable ID and protocol-keyed `definitions`; each definition owns its native inputs, body, workflow and assertions. A Suite selects one protocol and uses schema 1 with ordered Case references and input bindings. Plans retain per-entry load, warmup, settings and seed. The Run binds one model, channel and credential.
+Desktop and CLI audit execution share the protocol runtime for `openai-chat`, `openai-responses`, `anthropic-messages`, `seedance`, `wan-video`, `minimax-video`, `openai-video`, and `video-generations`. The two gateway video protocols use `/v1/videos` and `/v1/video/generations`, respectively. Case files use schema 2 or 3 with an explicit stable ID and protocol-keyed `definitions`; each definition owns its native inputs, body, workflow and assertions. A Suite selects one protocol and uses schema 1 with ordered Case references and input bindings. Plans retain per-entry load, warmup, settings and seed. The Run binds one model, channel and credential.
 
 CLI `audit run --seed 42 --inputs '{"prompt":"Hello"}'` accepts only inputs declared by selected Cases. Omit `--inputs` to use their declared defaults. `--all-cases` selects enabled automatic Cases; manual/disabled selections fail explicitly. `--dry-run` prepares requests without network calls or verification claims. Waiting is authored as `workflow.mode`, replacing `--no-wait`.
 
-The built-in catalog contains 1,122 Cases, 92 Suites and 34 Plans. The K3 Responses foundation Suite contains 230 enabled automatic Cases; see the [Kimi catalog](data/cases/kimi-k3/README.md) for applicability and coverage gaps. Models and credentials belong to Run binding. Empty assertions produce observation-only results and do not inflate verification pass rates. See [multi-protocol Cases and native text APIs](doc/design/multi-protocol-cases.md) for format changes and historical-data impact.
+The built-in catalog contains 1,123 Cases, 94 Suites and 34 Plans. The K3 Responses foundation Suite contains 230 enabled automatic Cases; see the [Kimi catalog](data/cases/kimi-k3/README.md) for applicability and coverage gaps. Models and credentials belong to Run binding. Empty assertions produce observation-only results and do not inflate verification pass rates. See [multi-protocol Cases and native text APIs](doc/design/multi-protocol-cases.md) for format changes and historical-data impact.
 
 <details>
 <summary><strong>CLI examples</strong></summary>
@@ -169,7 +169,7 @@ Avoid passing credentials directly as command arguments because shells may retai
 
 ## Built-in case library
 
-The repository currently includes 1,122 portable Cases, counted by authoring directory and unique Case ID:
+The repository currently includes 1,123 portable Cases, counted by authoring directory and unique Case ID:
 
 | Case directory | Cases | Focus |
 | --- | ---: | --- |
@@ -181,9 +181,10 @@ The repository currently includes 1,122 portable Cases, counted by authoring dir
 | `seedance` | 6 | Text, image, video, and mixed-reference video requests |
 | `wan-video` | 216 | Wan video creation, task polling, model-specific boundaries, and media fixture templates |
 | `minimax-video` | 149 | MiniMax H3 creation, polling, parameter rejection, and media-dependent scenarios |
-| **Total** | **1,122** | **807 enabled automatic Cases, 107 enabled manual Cases, and 208 disabled Cases** |
+| `gateway-video` | 1 | Gateway video connectivity for Wan 3, MiniMax H3, and Seedance |
+| **Total** | **1,123** | **808 enabled automatic Cases, 107 enabled manual Cases, and 208 disabled Cases** |
 
-Kimi Chat Cases are included in `openai-chat`. Some Cases in that directory also define native `openai-responses` or `anthropic-messages` behavior under the same ID; these definitions are not counted again. The 92 Suites cover all six runtime protocols. The 34 built-in Plans include 18 performance presets (six per text protocol: quick check, baseline, sustained load, capacity steps, uncached input, and cached suffix), three input-token staircase Plans, and 13 functional or mixed Plans.
+Kimi Chat Cases are included in `openai-chat`. Some Cases in that directory also define native `openai-responses` or `anthropic-messages` behavior under the same ID; these definitions are not counted again. The 94 Suites cover all eight runtime protocols. The 34 built-in Plans include 18 performance presets (six per text protocol: quick check, baseline, sustained load, capacity steps, uncached input, and cached suffix), three input-token staircase Plans, and 13 functional or mixed Plans.
 
 Built-in Cases are starting points, not a claim that every Case applies to every model. Counts include manual scenarios and disabled templates; only enabled automatic Cases can be selected for automated execution. Protocol compatibility is validated before a Plan can run.
 

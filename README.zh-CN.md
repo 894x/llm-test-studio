@@ -102,11 +102,11 @@ go build -o llm-test-studio ./cmd/llm-test-studio
 
 ### 当前协议运行时
 
-桌面端与 CLI 审计执行共用 `openai-chat`、`openai-responses`、`anthropic-messages`、`seedance`、`wan-video`、`minimax-video` 协议运行时。Case 文件使用 schema 2，包含显式稳定 ID 和以协议为 key 的 `definitions`；每份定义独立保存原生输入、请求体、工作流和断言。Suite 选择一个协议，使用 schema 1，保存有序 Case 引用和输入绑定。Plan 保留各条目的负载、预热、协议设置与随机种子。Run 统一绑定一个模型、渠道和凭据。
+桌面端与 CLI 审计执行共用 `openai-chat`、`openai-responses`、`anthropic-messages`、`seedance`、`wan-video`、`minimax-video`、`openai-video` 和 `video-generations` 协议运行时。两个网关视频协议分别使用 `/v1/videos` 和 `/v1/video/generations`。Case 文件使用 schema 2 或 3，包含显式稳定 ID 和以协议为 key 的 `definitions`；每份定义独立保存原生输入、请求体、工作流和断言。Suite 选择一个协议，使用 schema 1，保存有序 Case 引用和输入绑定。Plan 保留各条目的负载、预热、协议设置与随机种子。Run 统一绑定一个模型、渠道和凭据。
 
 CLI `audit run --seed 42 --inputs '{"prompt":"Hello"}'` 只接受所选 Case 声明的输入；省略 `--inputs` 时使用已声明默认值。`--all-cases` 选择已启用的自动 Case，手动或停用项会明确报错。`--dry-run` 仅准备请求，不联网，也不声称断言已通过。等待行为由 `workflow.mode` 定义，替代 `--no-wait`。
 
-内置目录包含 1,122 个 Case、92 个 Suite 和 34 个 Plan。K3 Responses 基础套件包含 230 个已启用自动 Case；适用范围和覆盖缺口见 [Kimi 目录](data/cases/kimi-k3/README.zh-CN.md)。模型和凭据属于 Run 绑定。空断言仅产生观察结果，不计入断言通过率。格式变化和历史数据影响见[多协议 Case 与原生文本接口](doc/design/multi-protocol-cases.md)。
+内置目录包含 1,123 个 Case、94 个 Suite 和 34 个 Plan。K3 Responses 基础套件包含 230 个已启用自动 Case；适用范围和覆盖缺口见 [Kimi 目录](data/cases/kimi-k3/README.zh-CN.md)。模型和凭据属于 Run 绑定。空断言仅产生观察结果，不计入断言通过率。格式变化和历史数据影响见[多协议 Case 与原生文本接口](doc/design/multi-protocol-cases.md)。
 
 <details>
 <summary><strong>CLI 示例</strong></summary>
@@ -169,7 +169,7 @@ go run ./cmd/llm-test-studio load run \
 
 ## 内置 Case 库
 
-仓库目前包含 1,122 个可移植 Case，按编写目录和唯一 Case ID 统计：
+仓库目前包含 1,123 个可移植 Case，按编写目录和唯一 Case ID 统计：
 
 | Case 目录 | 数量 | 重点 |
 | --- | ---: | --- |
@@ -181,9 +181,10 @@ go run ./cmd/llm-test-studio load run \
 | `seedance` | 6 | 文本、图片、视频和混合参考视频请求 |
 | `wan-video` | 216 | Wan 视频创建、任务轮询、各模型参数边界和媒体素材模板 |
 | `minimax-video` | 149 | MiniMax H3 创建、轮询、参数拒绝和依赖媒体的场景 |
-| **合计** | **1,122** | **807 个已启用自动 Case、107 个已启用手动 Case、208 个已停用 Case** |
+| `gateway-video` | 1 | Wan 3、MiniMax H3 和 Seedance 的网关视频连通性 |
+| **合计** | **1,123** | **808 个已启用自动 Case、107 个已启用手动 Case、208 个已停用 Case** |
 
-Kimi Chat Case 已计入 `openai-chat`。该目录中的部分 Case 还在相同 ID 下定义了原生 `openai-responses` 或 `anthropic-messages` 行为，这些协议定义不重复计数。92 个 Suite 覆盖全部六种运行时协议。34 个内置 Plan 包括 18 个性能预设（三种文本协议各六种：快速检查、基准测试、持续负载、容量阶梯、无缓存输入和缓存后缀）、3 个输入 Token 阶梯计划，以及 13 个功能或混合计划。
+Kimi Chat Case 已计入 `openai-chat`。该目录中的部分 Case 还在相同 ID 下定义了原生 `openai-responses` 或 `anthropic-messages` 行为，这些协议定义不重复计数。94 个 Suite 覆盖全部八种运行时协议。34 个内置 Plan 包括 18 个性能预设（三种文本协议各六种：快速检查、基准测试、持续负载、容量阶梯、无缓存输入和缓存后缀）、3 个输入 Token 阶梯计划，以及 13 个功能或混合计划。
 
 内置 Case 是测试起点，不代表每个 Case 都适用于每个模型。统计包含手动场景和停用模板；自动执行仅允许选择已启用的自动 Case。Plan 执行前会验证协议兼容性。
 

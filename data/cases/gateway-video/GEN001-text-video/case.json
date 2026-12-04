@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "id": "cfd02efb-62e3-4f20-936a-ea8c0aa976fb",
+  "key": "GEN001",
+  "name": "文生视频连通性",
+  "description": "通过网关提交一次 5 秒文生视频任务，轮询至成功并验证视频地址。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": true,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-video": {
+      "inputs": {
+        "prompt": {
+          "type": "string",
+          "default": "A small cat walks across a sunny garden path"
+        }
+      },
+      "request": {
+        "body": {
+          "prompt": { "$input": "prompt" },
+          "duration": 5
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "requests",
+          "each": [
+            { "id": "http_lower", "source": "item", "pointer": "/http_status", "operator": "gte", "value": 200 },
+            { "id": "http_upper", "source": "item", "pointer": "/http_status", "operator": "lt", "value": 300 }
+          ]
+        },
+        { "id": "completed", "source": "task", "pointer": "/status", "operator": "equals", "value": "completed" },
+        {
+          "id": "video",
+          "any": [
+            { "id": "video_url", "source": "response", "pointer": "/video_url", "operator": "http_url" },
+            { "id": "metadata_url", "source": "response", "pointer": "/metadata/url", "operator": "http_url" }
+          ]
+        }
+      ],
+      "workflow": { "mode": "wait" }
+    },
+    "video-generations": {
+      "inputs": {
+        "prompt": {
+          "type": "string",
+          "default": "A small cat walks across a sunny garden path"
+        }
+      },
+      "request": {
+        "body": {
+          "prompt": { "$input": "prompt" },
+          "duration": 5
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "requests",
+          "each": [
+            { "id": "http_lower", "source": "item", "pointer": "/http_status", "operator": "gte", "value": 200 },
+            { "id": "http_upper", "source": "item", "pointer": "/http_status", "operator": "lt", "value": 300 }
+          ]
+        },
+        {
+          "id": "result",
+          "any": [
+            {
+              "id": "task_record",
+              "all": [
+                { "id": "success", "source": "task", "pointer": "/status", "operator": "equals", "value": "SUCCESS" },
+                { "id": "result_url", "source": "response", "pointer": "/data/result_url", "operator": "http_url" }
+              ]
+            },
+            {
+              "id": "video_object",
+              "all": [
+                { "id": "completed", "source": "task", "pointer": "/status", "operator": "equals", "value": "completed" },
+                {
+                  "id": "video",
+                  "any": [
+                    { "id": "video_url", "source": "response", "pointer": "/video_url", "operator": "http_url" },
+                    { "id": "metadata_url", "source": "response", "pointer": "/metadata/url", "operator": "http_url" }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "workflow": { "mode": "wait" }
+    }
+  }
+}

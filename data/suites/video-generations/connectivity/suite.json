@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "key": "video-generations.connectivity",
+  "name": "/v1/video/generations 连通性测试",
+  "protocol": "video-generations",
+  "description": "提交一次文生视频任务并验证成功结果。",
+  "cases": [
+    {
+      "case_id": "cfd02efb-62e3-4f20-936a-ea8c0aa976fb"
+    }
+  ],
+  "inputs": [
+    {
+      "key": "prompt",
+      "label": "提示词",
+      "type": "string",
+      "default": "A small cat walks across a sunny garden path",
+      "bindings": [
+        {
+          "case_id": "cfd02efb-62e3-4f20-936a-ea8c0aa976fb",
+          "input": "prompt"
+        }
+      ]
+    }
+  ]
+}

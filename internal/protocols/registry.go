@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	"github.com/894x/llm-test-studio/internal/protocols/anthropicmessages"
+	"github.com/894x/llm-test-studio/internal/protocols/gatewayvideo"
 	"github.com/894x/llm-test-studio/internal/protocols/minimaxvideo"
 	"github.com/894x/llm-test-studio/internal/protocols/openaichat"
 	"github.com/894x/llm-test-studio/internal/protocols/openairesponses"
@@ -24,6 +25,7 @@ func NewRegistry() *Registry {
 	for _, module := range []runtime.Module{
 		openaichat.New(), openairesponses.New(), anthropicmessages.New(),
 		seedance.New(), wanvideo.New(), minimaxvideo.New(),
+		gatewayvideo.NewOpenAIVideo(), gatewayvideo.NewVideoGenerations(),
 	} {
 		registry.modules[module.Descriptor().ID] = module
 	}
