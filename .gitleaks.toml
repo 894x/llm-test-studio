@@ -40,3 +40,13 @@ paths = [
 ]
 regexTarget = "match"
 regexes = ['''^(?:credential_run_id =|CredentialRunID:) "123e4567-e89b-42d3-a456-4266141740(?:02|99)"$''']
+
+[[allowlists]]
+description = "Archived Wan 2.2 Case key used in CLI and workspace compatibility tests"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''^internal/application/compatibility/service_test\.go$''',
+  '''^internal/persistence/workspace/retired_wan_catalog_test\.go$''',
+]
+regexes = ['''^wan22\.t2v\.size_invalid$''']
