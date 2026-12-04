@@ -60,6 +60,30 @@ func (query serializedReportingQuery) CaseMatrix(
 	return matrix.CaseMatrix(ctx, request)
 }
 
+func (query serializedReportingQuery) ExportCaseMatrixJSON(
+	ctx context.Context,
+	request reporting.CaseMatrixRequest,
+	watermark string,
+) (reporting.CaseMatrixDocument, error) {
+	exporter, ok := query.query.(bridge.CaseMatrixExporter)
+	if !ok || isNilInterface(exporter) {
+		return reporting.CaseMatrixDocument{}, bridge.ErrReportingUnavailable
+	}
+	return exporter.ExportCaseMatrixJSON(ctx, request, watermark)
+}
+
+func (query serializedReportingQuery) CaseMatrixForExport(
+	ctx context.Context,
+	request reporting.CaseMatrixRequest,
+	watermark string,
+) (reporting.CaseMatrixExportSnapshot, error) {
+	exporter, ok := query.query.(bridge.CaseMatrixExporter)
+	if !ok || isNilInterface(exporter) {
+		return reporting.CaseMatrixExportSnapshot{}, bridge.ErrReportingUnavailable
+	}
+	return exporter.CaseMatrixForExport(ctx, request, watermark)
+}
+
 func (query serializedReportingQuery) Detail(ctx context.Context, reportID string) (reporting.Detail, error) {
 	// Sealed report documents and their frozen definitions are read from one
 	// SQLite snapshot; they do not participate in authored catalog workflows.

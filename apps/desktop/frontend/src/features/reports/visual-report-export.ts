@@ -20,33 +20,49 @@ export async function exportVisualReport(
     }
   }
 
+  const canvas = await captureReportCanvas(element)
+  if (format === "png") {
+    return { filename, mediaType: "image/png", blob: await canvasBlob(canvas) }
+  }
+  return { filename, mediaType: "application/pdf", blob: await reportCanvasesToPDF([canvas]) }
+}
+
+export async function captureReportCanvas(
+  element: HTMLElement,
+  options?: { fontEmbedCSS?: string; skipAutoScale?: boolean },
+): Promise<HTMLCanvasElement> {
   const { toCanvas } = await import("html-to-image")
-  const canvas = await toCanvas(element, {
+  return toCanvas(element, {
     backgroundColor: getComputedStyle(element).backgroundColor,
     cacheBust: true,
     pixelRatio: 2,
     width: element.scrollWidth,
     height: element.scrollHeight,
+    ...options,
   })
-  if (format === "png") {
-    return { filename, mediaType: "image/png", blob: await canvasBlob(canvas) }
-  }
-
-  const width = canvas.width / 2
-  const height = canvas.height / 2
-  const { jsPDF } = await import("jspdf")
-  const pdf = new jsPDF({
-    orientation: width >= height ? "landscape" : "portrait",
-    unit: "px",
-    format: [width, height],
-    compress: true,
-    hotfixes: ["px_scaling"],
-  })
-  pdf.addImage(canvas, "PNG", 0, 0, width, height)
-  return { filename, mediaType: "application/pdf", blob: pdf.output("blob") }
 }
 
-export function standaloneReportHTML(element: HTMLElement, reportID: string): string {
+export async function reportCanvasesToPDF(
+  pages: Iterable<HTMLCanvasElement> | AsyncIterable<HTMLCanvasElement>,
+): Promise<Blob> {
+  const { jsPDF } = await import("jspdf")
+  let pdf: InstanceType<typeof jsPDF> | undefined
+  for await (const canvas of pages) {
+    const width = canvas.width / 2
+    const height = canvas.height / 2
+    const orientation = width >= height ? "landscape" : "portrait"
+    if (!pdf) {
+      pdf = new jsPDF({ orientation, unit: "px", format: [width, height], compress: true, hotfixes: ["px_scaling"] })
+    } else {
+      pdf.addPage([width, height], orientation)
+    }
+    pdf.addImage(canvas, "PNG", 0, 0, width, height)
+  }
+  if (!pdf) throw new Error("A PDF report needs at least one page")
+  return pdf.output("blob")
+}
+
+export function standaloneReportHTML(element: HTMLElement, reportID: string, title = `LLM Test Studio Report ${reportID}`): string {
   const root = document.documentElement
   const language = root.lang || "zh-CN"
   const direction = root.dir || "ltr"
@@ -58,7 +74,7 @@ export function standaloneReportHTML(element: HTMLElement, reportID: string): st
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LLM Test Studio Report ${escapeHTML(reportID)}</title>
+<title>${escapeHTML(title)}</title>
 <style>${styles}
 /* Standalone reports scroll in the browser viewport instead of the app panels. */
 body { overflow: auto; }

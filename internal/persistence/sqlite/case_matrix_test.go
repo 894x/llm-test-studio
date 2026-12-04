@@ -1,6 +1,7 @@
 package sqlite_test
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -55,6 +56,29 @@ func TestCaseMatrixReadsSealedArchivesBeyondReportCatalog(t *testing.T) {
 	}
 	if len(after.Rows) != 1 || after.Rows[0].Cells[0].ReportID == cell.ReportID {
 		t.Fatalf("recycled report is still shown: %+v", after)
+	}
+	exported, err := service.ExportCaseMatrixJSON(
+		t.Context(),
+		reporting.CaseMatrixRequest{Mode: "history", ChannelID: fixture.channel.ID, RunPage: 4},
+		"",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var report struct {
+		Columns []reporting.CaseMatrixColumn `json:"columns"`
+		Rows    []reporting.CaseMatrixRow    `json:"rows"`
+	}
+	if err := json.Unmarshal(exported.Data, &report); err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Columns) != count-1 || len(report.Rows) != 1 || len(report.Rows[0].Cells) != count-1 {
+		t.Fatalf("export included %d history columns, want %d", len(report.Columns), count-1)
+	}
+	for _, result := range report.Rows[0].Cells {
+		if result.ReportID == cell.ReportID {
+			t.Fatal("export included the recycled report")
+		}
 	}
 	if _, err := repository.RestoreHistory(t.Context(), target); err != nil {
 		t.Fatal(err)

@@ -40,9 +40,10 @@ import { EMPTY_COMPARISONS, type ComparisonSnapshot } from "@/features/compariso
 import { useComparisonReport } from "./use-comparison-report"
 import { MAX_COMPARISON_REPORTS, type CompareReports } from "./report-comparison-data"
 import { ReportComparisonView } from "./report-comparison-view"
-import type { ReadCaseMatrix } from "./case-matrix-data"
+import type { ReadCaseMatrix, ReadCaseMatrixExport, SaveCaseMatrixJSON } from "./case-matrix-data"
 import { ComparisonReportInspector } from "./comparison-report-inspector"
 import { ReportExportControls } from "./report-export-controls"
+import { ReportExportHeader, ReportExportWatermark } from "./report-export-decoration"
 import { HTMLRequestEvidence } from "./html-request-evidence"
 import { channelVerdict, comparisonTargetLabel, reportFilterValues, reportListItems } from "./report-list-items"
 import { blobToBase64 } from "./report-export-encoding"
@@ -72,11 +73,13 @@ const EMPTY_FILTERS = { kind: "all", status: "all", model: "all", channel: "all"
 
 export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPTY_COMPARISONS, comparisonControl, preferredReportID, reportOpenSequence = 0, getDetail, exportReport, saveReportExport, copyReportPNG, renderRunShortcuts, exportVisualReport = createVisualReportExport,
   recycleClient, onHistoryChanged, historyChanges = [], benchmarkClient = EMPTY_BENCHMARK_CLIENT, compareReports,
-  getCaseMatrix, archiveRevision, onRerunComparison, commandPending = false }: {
+  getCaseMatrix, getCaseMatrixExport, saveCaseMatrixJSON, archiveRevision, onRerunComparison, commandPending = false }: {
   onRerunComparison?: (command: import("@/features/comparisons/data").StartComparisonCommand) => Promise<void>
   commandPending?: boolean
   compareReports?: CompareReports
   getCaseMatrix?: ReadCaseMatrix
+  getCaseMatrixExport?: ReadCaseMatrixExport
+  saveCaseMatrixJSON?: SaveCaseMatrixJSON
   archiveRevision?: unknown
   benchmarkClient?: Partial<BenchmarkClient>
   comparisonControl?: ReactNode
@@ -315,7 +318,8 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
   }
 
   if (matrixOpen && getCaseMatrix) return <ReportSectionVisibility value={sectionVisibility}>
-    <CaseMatrixWorkspace read={getCaseMatrix} getDetail={getDetail} archiveRevision={archiveRevision}
+    <CaseMatrixWorkspace read={getCaseMatrix} readExport={getCaseMatrixExport} saveJSON={saveCaseMatrixJSON}
+      saveReportExport={saveReportExport} copyReportPNG={copyReportPNG} getDetail={getDetail} archiveRevision={archiveRevision}
       onBack={() => { setMatrixOpen(false); requestAnimationFrame(() => matrixTrigger.current?.focus()) }}
       renderReport={detail => <ReportContent detail={detail} error="" />} />
   </ReportSectionVisibility>
@@ -821,24 +825,20 @@ function ReportExportSurface({ ref, report, detail, watermark, includeRequestEvi
   includeRequestEvidence: boolean
 }) {
   const { t, i18n } = useTranslation("reports")
-  const label = watermark.trim() || "rhzs"
   const hasCaseTables = detail.source === "run" && detail.entries.some(entry => !entry.performance)
   return <div aria-hidden="true" className="pointer-events-none fixed top-0 right-full z-[-1] w-max">
     <article ref={ref} data-report-export-document className={`relative overflow-hidden bg-background text-foreground ${hasCaseTables ? "w-[960px]" : "w-[1200px]"}`}>
-      <header className="px-4 py-3">
-        <h1 className="text-lg font-semibold tracking-tight">{t("detailTitle")}</h1>
+      <ReportExportHeader title={t("detailTitle")}>
         <p className="mt-1 text-[11px] text-muted-foreground">{t("detailDescription", { name: displayReportVerdict(report, t) })}</p>
         <p className="mt-1 text-[11px] text-muted-foreground">{t("inspector.generated")}: <time className="tabular-nums" dateTime={report.generated_at}>{formatReportTimestamp(report.generated_at, i18n.resolvedLanguage ?? i18n.language)}</time></p>
-      </header>
+      </ReportExportHeader>
       <ReportExportMode value={includeRequestEvidence ? "html" : "image"}>
         <div className="border-t">
           {detail.source === "quick_performance" ? <QuickPerformanceBody detail={detail} showExecutionOrigin /> : <RunReportBody detail={detail} summary={report} paginate={false} />}
         </div>
       </ReportExportMode>
       {includeRequestEvidence ? <HTMLRequestEvidence reports={[detail]} /> : null}
-      <div className="pointer-events-none absolute inset-0 z-10 grid grid-cols-2 content-around overflow-hidden" data-report-watermark>
-        {Array.from({ length: 8 }, (_, index) => <span key={index} className="-rotate-12 text-center text-4xl font-semibold text-muted-foreground/15">{label}</span>)}
-      </div>
+      <ReportExportWatermark watermark={watermark} className="z-10" />
     </article>
   </div>
 }

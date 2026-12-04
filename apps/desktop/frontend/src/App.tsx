@@ -750,6 +750,8 @@ function AppWorkspace({
           getDetail={client.getReportDetail}
           compareReports={client.compareReports}
           getCaseMatrix={client.getCaseMatrix}
+          getCaseMatrixExport={client.getCaseMatrixExport}
+          saveCaseMatrixJSON={client.saveCaseMatrixJSON}
           archiveRevision={matrixArchiveRevision}
           exportReport={client.exportReport}
           saveReportExport={client.saveReportExport}

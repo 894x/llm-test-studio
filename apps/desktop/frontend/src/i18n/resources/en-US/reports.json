@@ -6,6 +6,17 @@
     "channels": "Across channels",
     "history": "Channel history",
     "refresh": "Refresh Case matrix",
+    "export": {
+      "title": "Case matrix report",
+      "page": "Page {{index}} of {{total}}",
+      "caseRange": "Cases {{first}}–{{last}} of {{total}}",
+      "runRange": "Runs {{first}}–{{last}} of {{total}}",
+      "search": "Search",
+      "saving": "Exporting the Case matrix",
+      "saved": "Case matrix report saved",
+      "copied": "Case matrix copied to the clipboard",
+      "error": "Could not save the Case matrix report. Refresh the matrix and try again."
+    },
     "filters": "Case matrix filters",
     "mode": "Matrix view",
     "protocol": "Protocol",

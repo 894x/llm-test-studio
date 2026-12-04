@@ -6,6 +6,7 @@ import HistoryIcon from "lucide-react/dist/esm/icons/history.mjs"
 import RefreshCwIcon from "lucide-react/dist/esm/icons/refresh-cw.mjs"
 import XIcon from "lucide-react/dist/esm/icons/x.mjs"
 
+import { publicDesktopOperationErrorMessage } from "@/app/desktop-client"
 import { createLazyResource, useResource, type LazyResource, type ResourceState } from "@/app/lazy-resource"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -19,9 +20,16 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { PROTOCOL_LABELS, type ProtocolID } from "@/features/catalog/protocols"
 import { InspectorHeader, InspectorRow, PageFrame } from "@/features/shell/page-frame"
 import { cn } from "@/lib/utils"
-import { emptyCaseMatrix, type CaseMatrix, type CaseMatrixRequest, type MatrixCell, type MatrixColumn, type MatrixMode, type MatrixRow, type MatrixStatus, type ReadCaseMatrix } from "./case-matrix-data"
-import type { ReportDetail } from "./data"
+import {
+  emptyCaseMatrix, type CaseMatrix, type CaseMatrixRequest, type MatrixCell, type MatrixColumn, type MatrixMode,
+  type MatrixRow, type ReadCaseMatrix, type ReadCaseMatrixExport, type SaveCaseMatrixJSON,
+} from "./case-matrix-data"
+import { CaseMatrixStatusLabel } from "./case-matrix-status-label"
+import type { ReportDetail, ReportExportFormat } from "./data"
 import { ExecutionDetails } from "./entry-case-table"
+import { copyReportPNGToClipboard } from "./report-clipboard"
+import { ReportExportPopover } from "./report-export-controls"
+import { blobToBase64 } from "./report-export-encoding"
 import { formatReportTimestamp } from "./report-timestamp"
 import "./case-matrix-workspace.css"
 
@@ -29,6 +37,7 @@ const CASE_COLUMN_WIDTH = 220
 const STANDARD_CHANNEL_WIDTH = 108
 const VERTICAL_CHANNEL_WIDTH = 56
 const TABLE_INSETS = 32
+const jsonExportFormat = ["json"] as const
 const initialQuery: CaseMatrixRequest = {
   mode: "channels", model_id: "", protocol: "", channel_id: "", suite_id: "", period_days: 30,
   search: "", differences: false, page: 0, run_page: 0, baseline_id: "", case_id: "",
@@ -43,6 +52,10 @@ const subscribeCompact = (listener: () => void) => {
 
 type Selection = { row: MatrixRow; cell?: MatrixCell; column: string; channel: string }
 type MatrixReadTarget = { request: CaseMatrixRequest; read: ReadCaseMatrix; revision: unknown }
+type MatrixExportState =
+  | { status: "idle" | "saved" | "copied" }
+  | { status: "saving"; operation: ReportExportFormat | "copy" }
+  | { status: "error"; message: string }
 type ReportReader = (id: string) => Promise<ReportDetail>
 type ReportTarget = "executions" | "original"
 type ReportResource = { id: string; reader: ReportReader; resource: LazyResource<ReportDetail> }
@@ -93,8 +106,14 @@ function useMatrix(read: ReadCaseMatrix, request: CaseMatrixRequest | null, revi
   }
 }
 
-export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, archiveRevision }: {
+export function CaseMatrixWorkspace({
+  read, readExport, saveJSON, saveReportExport, copyReportPNG, getDetail, onBack, renderReport, archiveRevision,
+}: {
   read: ReadCaseMatrix
+  readExport?: ReadCaseMatrixExport
+  saveJSON?: SaveCaseMatrixJSON
+  saveReportExport?: (filename: string, mediaType: string, data: string, locale: string) => Promise<boolean>
+  copyReportPNG?: (dataBase64: string) => Promise<void>
   getDetail: ReportReader
   onBack: () => void
   renderReport: (detail: ReportDetail) => ReactNode
@@ -105,6 +124,8 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
   const [query, setQuery] = useState(initialQuery)
   const [search, setSearch] = useState("")
   const [composing, setComposing] = useState(false)
+  const [exportState, setExportState] = useState<MatrixExportState>({ status: "idle" })
+  const [watermark, setWatermark] = useState("rhzs")
   const [selection, setSelection] = useState<Selection | null>(null)
   const [hoveredColumn, setHoveredColumn] = useState<string>()
   const [historyPage, setHistoryPage] = useState(0)
@@ -150,6 +171,9 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
     ((history && !query.channel_id) || query.channel_id === data.channel_id)
   const showTable = sameAxes && data.rows.length > 0
   const staleRows = matrix.lastRequest !== query
+  const exportReady = Boolean(data.model_id) && sameAxes && !staleRows &&
+    !matrix.pending && !matrix.error && !composing && searchText === query.search
+  const exporting = exportState.status === "saving" ? exportState.operation : ""
   const standardWidth = CASE_COLUMN_WIDTH + data.columns.length * STANDARD_CHANNEL_WIDTH
   const availableTableWidth = matrixWidth - TABLE_INSETS
   const verticalHeaders = !history && (verticalHeaderPreference ??
@@ -244,6 +268,50 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
     setReportTarget(null)
     setQuery(previous => ({ ...previous, search: composing ? previous.search : searchText, page: 0, ...patch }))
   }
+
+  async function exportMatrix(operation: ReportExportFormat | "copy") {
+    if (!saveJSON || !exportReady || exporting) return
+    const copying = operation === "copy"
+    const request = {
+      ...query,
+      model_id: data.model_id,
+      protocol: data.protocol,
+      channel_id: data.channel_id,
+      baseline_id: data.baseline_id,
+      page: 0,
+      run_page: 0,
+    }
+    setExportState({ status: "saving", operation })
+    try {
+      let saved: boolean
+      if (operation === "json") {
+        saved = await saveJSON(request, watermark, locale)
+      } else {
+        if (!readExport) throw new Error("The Case matrix export snapshot is unavailable")
+        const [{ exportCaseMatrixVisual }, report] = await Promise.all([
+          import("./case-matrix-visual-export"),
+          readExport(request, watermark),
+        ])
+        const document = await exportCaseMatrixVisual(report, copying ? "png" : operation, t, locale)
+        if (copying) {
+          if (!copyReportPNG) throw new Error("The report clipboard is unavailable")
+          await copyReportPNGToClipboard(document.blob, copyReportPNG)
+          setExportState({ status: "copied" })
+          return
+        }
+        if (!saveReportExport) throw new Error("Saving visual reports is unavailable")
+        saved = await saveReportExport(document.filename, document.mediaType, await blobToBase64(document.blob), locale)
+      }
+      setExportState({ status: saved ? "saved" : "idle" })
+    } catch (error) {
+      setExportState({ status: "error", message: publicDesktopOperationErrorMessage(
+        error,
+        copying ? t("export.copyOperation", { name: t("matrix.title") }) : t("inspector.exportAria"),
+        copying ? t("export.copyError") : t("matrix.export.error"),
+      ) })
+    }
+  }
+
   function changeScope(patch: Partial<CaseMatrixRequest>) {
     setChannelAnchor("")
     filter({ run_page: 0, baseline_id: "", ...patch })
@@ -328,9 +396,18 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
           </Button> : null}
           <Button size="icon-sm" variant="ghost" aria-label={t("matrix.refresh")} title={t("matrix.refresh")} disabled={matrix.pending}
             onClick={() => setRetry(value => value + 1)}><RefreshCwIcon /></Button>
+          {saveJSON ? <ReportExportPopover watermark={watermark} onWatermarkChange={setWatermark} exporting={exporting}
+            error={exportState.status === "error" ? exportState.message : ""} disabled={!exportReady}
+            formats={readExport && saveReportExport ? undefined : jsonExportFormat} onExport={exportMatrix}
+            onCopyPNG={readExport && copyReportPNG ? () => exportMatrix("copy") : undefined} /> : null}
           <Button size="sm" variant="ghost" onClick={onBack}><ArrowLeftIcon />{t("title")}</Button>
         </div>
       </div>
+      <span className="sr-only" role="status">
+        {exporting && t(exporting === "copy" ? "inspector.copying" : "matrix.export.saving")}
+        {exportState.status === "saved" && t("matrix.export.saved")}
+        {exportState.status === "copied" && t("matrix.export.copied")}
+      </span>
       <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pb-2 @min-[900px]:flex-nowrap" aria-label={t("matrix.filters")} role="group">
         <div className="flex shrink-0 rounded-md bg-surface-control p-0.5" role="group" aria-label={t("matrix.mode")}>
           {(["channels", "history"] as const).map(option => <Button key={option} size="sm"
@@ -521,7 +598,7 @@ const MatrixDataRow = memo(function MatrixDataRow({
       const button = <button className={cn("flex min-h-10 w-full flex-col items-center justify-center gap-0.5 rounded-md py-0.5 focus-visible:outline-2 focus-visible:outline-ring", selected && "bg-surface-active ring-1 ring-inset ring-ring")}
         disabled={disabled} aria-label={`${row.name} · ${column.name} · ${accessibleStatus}`} aria-pressed={selected}
         onClick={event => onSelect({ row, cell, column: column.id, channel: column.channel_id }, event.currentTarget)}>
-        <StatusLabel status={cell.status} label={status} />
+        <CaseMatrixStatusLabel status={cell.status} label={status} />
         {history && cell.change ? <span className="text-[11px] text-muted-foreground">{t(`matrix.change.${cell.change}`)}</span> :
           !history && cell.at ? <span className="text-[11px] tabular-nums text-muted-foreground">{dateFormatter.format(new Date(cell.at))}</span> : null}
       </button>
@@ -593,15 +670,6 @@ function Pager({ value, more, pending, onChange, previous, next }: {
   </div>
 }
 
-function StatusLabel({ status, label }: { status: MatrixStatus; label: string }) {
-  return <span data-case-matrix-status={status} className={cn(
-    "inline-grid min-h-[22px] min-w-[2.5rem] place-items-center rounded-md px-1.5 py-0.5 text-center text-[11px] font-medium leading-none",
-    status === "passed" ? "bg-outcome-pass/15 text-outcome-pass" :
-      status === "failed" ? "bg-outcome-fail/15 text-outcome-fail" :
-      status === "indeterminate" ? "bg-outcome-review/15 text-outcome-review" : "bg-surface-control text-muted-foreground",
-  )}>{label}</span>
-}
-
 function MatrixInspector({
   selection, locale, runFormatter, source, reportTarget, channelName, channelOptions, history, historyPage, onHistoryPage,
   onHistory, onHistoryChannel, onSelectHistory, onReadReport, onHistoryRetry, originalTrigger, onClose,
@@ -632,7 +700,7 @@ function MatrixInspector({
     <div className="px-4 pb-4 text-xs">
       {cell ? <>
         <div className="flex flex-wrap items-center gap-2">
-          <StatusLabel status={cell.status} label={label} />{fullStatus !== label ? fullStatus : null}
+          <CaseMatrixStatusLabel status={cell.status} label={label} />{fullStatus !== label ? fullStatus : null}
         </div>
         <dl className="mt-2">
           <InspectorRow label={t("filters.channel")} value={channelName} />
@@ -668,7 +736,7 @@ function MatrixInspector({
               <button className="flex w-full items-center justify-between gap-2 rounded-md px-1 py-1.5 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring"
                 onClick={() => onSelectHistory(item)}>
                 <span>{item.at && runFormatter.format(new Date(item.at))}<span className="block text-muted-foreground">{item.entry_name}</span></span>
-                <StatusLabel status={item.status} label={t(`matrix.status.${item.status}`)} />
+                <CaseMatrixStatusLabel status={item.status} label={t(`matrix.status.${item.status}`)} />
               </button>
             </li>)}
           </ul> : <p className="text-muted-foreground">{t("matrix.noMatches")}</p>}

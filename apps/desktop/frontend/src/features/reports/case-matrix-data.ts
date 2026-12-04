@@ -46,6 +46,26 @@ export type CaseMatrixRequest = {
   case_id: string
 }
 export type ReadCaseMatrix = (request: CaseMatrixRequest) => Promise<CaseMatrix>
+export type CaseMatrixExportSnapshot = {
+  schema_version: 1
+  exported_at: string
+  watermark: string
+  filters: {
+    mode: MatrixMode
+    model?: MatrixSubject
+    protocol: ProtocolID | ""
+    channel?: MatrixSubject
+    suite?: MatrixSubject
+    period_days: number
+    search: string
+    differences: boolean
+    baseline_id?: string
+  }
+  columns: MatrixColumn[]
+  rows: MatrixRow[]
+}
+export type ReadCaseMatrixExport = (request: CaseMatrixRequest, watermark: string) => Promise<CaseMatrixExportSnapshot>
+export type SaveCaseMatrixJSON = (request: CaseMatrixRequest, watermark: string, locale: string) => Promise<boolean>
 export const emptyCaseMatrix: CaseMatrix = {
   schema_version: 1, scopes: [], channels: [], suites: [], columns: [], rows: [], history: [],
   model_id: "", protocol: "", channel_id: "", baseline_id: "", total_rows: 0, more_rows: false, more_runs: false,
@@ -62,25 +82,60 @@ export function parseCaseMatrix(value: unknown): CaseMatrix {
     if (!isProtocol(scope.protocol)) throw invalid()
     return { model: subject(scope.model), protocol: scope.protocol }
   })
-  const columns = list(data.columns).map((value): MatrixColumn => {
+  const columns = matrixColumns(data.columns)
+  return {
+    schema_version: 1, scopes, columns, rows: matrixRows(data.rows, columns.length),
+    channels: list(data.channels).map(subject),
+    suites: list(data.suites).map(subject), history: list(data.history).map(cell),
+    model_id: data.model_id, protocol: data.protocol, channel_id: data.channel_id, baseline_id: data.baseline_id,
+    total_rows: data.total_rows, more_rows: data.more_rows, more_runs: data.more_runs,
+  }
+}
+
+export function parseCaseMatrixExport(value: unknown): CaseMatrixExportSnapshot {
+  const data = record(value)
+  const filters = record(data.filters)
+  if (data.schema_version !== 1 || !timestamp(data.exported_at) || typeof data.watermark !== "string" ||
+      (filters.mode !== "channels" && filters.mode !== "history") ||
+      (filters.protocol !== "" && !isProtocol(filters.protocol)) ||
+      !count(filters.period_days) || typeof filters.search !== "string" || typeof filters.differences !== "boolean" ||
+      (filters.baseline_id !== undefined && !isUUID(filters.baseline_id))) throw invalid()
+  const columns = matrixColumns(data.columns)
+  return {
+    schema_version: 1, exported_at: data.exported_at, watermark: data.watermark,
+    filters: {
+      mode: filters.mode, protocol: filters.protocol, period_days: filters.period_days,
+      model: exportSubject(filters.model), channel: exportSubject(filters.channel), suite: exportSubject(filters.suite),
+      search: filters.search, differences: filters.differences, baseline_id: filters.baseline_id,
+    },
+    columns, rows: matrixRows(data.rows, columns.length),
+  }
+}
+
+function matrixColumns(value: unknown): MatrixColumn[] {
+  return list(value).map((value): MatrixColumn => {
     const item = record(value)
     if (!isUUID(item.channel_id) || !count(item.tested) || !count(item.total) || item.tested > item.total ||
         (item.at !== undefined && !timestamp(item.at))) throw invalid()
     return { ...subject(item), channel_id: item.channel_id, at: item.at, tested: item.tested, total: item.total }
   })
-  const rows = list(data.rows).map((value): MatrixRow => {
+}
+
+function matrixRows(value: unknown, columnCount: number): MatrixRow[] {
+  return list(value).map((value): MatrixRow => {
     const row = record(value)
     const cells = list(row.cells).map(cell)
     if (!isUUID(row.id) || typeof row.key !== "string" || typeof row.name !== "string" ||
-        typeof row.dimension !== "string" || cells.length !== columns.length) throw invalid()
+        typeof row.dimension !== "string" || cells.length !== columnCount) throw invalid()
     return { id: row.id, key: row.key, name: row.name, dimension: row.dimension, cells }
   })
-  return {
-    schema_version: 1, scopes, columns, rows, channels: list(data.channels).map(subject),
-    suites: list(data.suites).map(subject), history: list(data.history).map(cell),
-    model_id: data.model_id, protocol: data.protocol, channel_id: data.channel_id, baseline_id: data.baseline_id,
-    total_rows: data.total_rows, more_rows: data.more_rows, more_runs: data.more_runs,
-  }
+}
+
+function exportSubject(value: unknown): MatrixSubject | undefined {
+  if (value === undefined) return undefined
+  const item = record(value)
+  if (!isUUID(item.id) || typeof item.name !== "string") throw invalid()
+  return { id: item.id, name: item.name || item.id }
 }
 
 function cell(value: unknown): MatrixCell {

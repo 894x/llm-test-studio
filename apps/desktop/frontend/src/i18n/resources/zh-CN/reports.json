@@ -6,6 +6,17 @@
     "channels": "跨渠道",
     "history": "渠道历史",
     "refresh": "刷新 Case 矩阵",
+    "export": {
+      "title": "Case 矩阵报告",
+      "page": "第 {{index}} / {{total}} 页",
+      "caseRange": "Case {{first}}–{{last}} / {{total}}",
+      "runRange": "运行 {{first}}–{{last}} / {{total}}",
+      "search": "搜索",
+      "saving": "正在导出 Case 矩阵",
+      "saved": "Case 矩阵报告已保存",
+      "copied": "Case 矩阵已复制到剪贴板",
+      "error": "无法保存 Case 矩阵报告。请刷新矩阵后重试。"
+    },
     "filters": "矩阵筛选",
     "mode": "矩阵视图",
     "protocol": "协议",

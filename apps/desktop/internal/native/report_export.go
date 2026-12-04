@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
-	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/894x/llm-test-studio/internal/fileconfig"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -37,6 +37,29 @@ var reportExportSpecs = map[string]reportExportSpec{
 }
 
 func ParseReportExport(filename, mediaType, dataBase64, locale string) (ExportFile, error) {
+	exported, err := prepareReportExport(filename, mediaType, locale)
+	if err != nil {
+		return ExportFile{}, err
+	}
+	if dataBase64 == "" || base64.StdEncoding.DecodedLen(len(dataBase64)) > MaxReportExportBytes {
+		return ExportFile{}, errors.New("invalid report export payload size")
+	}
+	data, err := base64.StdEncoding.DecodeString(dataBase64)
+	if err != nil {
+		return ExportFile{}, errors.New("invalid report export payload")
+	}
+	return exported.withData(data)
+}
+
+func NewReportExport(filename, mediaType string, data []byte, locale string) (ExportFile, error) {
+	exported, err := prepareReportExport(filename, mediaType, locale)
+	if err != nil {
+		return ExportFile{}, err
+	}
+	return exported.withData(data)
+}
+
+func prepareReportExport(filename, mediaType, locale string) (ExportFile, error) {
 	if locale != "zh-CN" && locale != "en-US" {
 		return ExportFile{}, errors.New("unsupported report export locale")
 	}
@@ -48,17 +71,18 @@ func ParseReportExport(filename, mediaType, dataBase64, locale string) (ExportFi
 		!strings.EqualFold(filepath.Ext(filename), spec.extension) {
 		return ExportFile{}, errors.New("invalid report export filename")
 	}
-	if dataBase64 == "" || base64.StdEncoding.DecodedLen(len(dataBase64)) > MaxReportExportBytes {
-		return ExportFile{}, errors.New("invalid report export payload size")
-	}
-	data, err := base64.StdEncoding.DecodeString(dataBase64)
-	if err != nil || len(data) == 0 || len(data) > MaxReportExportBytes {
+	return ExportFile{Filename: filename, MediaType: mediaType, Locale: locale, spec: spec}, nil
+}
+
+func (exported ExportFile) withData(data []byte) (ExportFile, error) {
+	if len(data) == 0 {
 		return ExportFile{}, errors.New("invalid report export payload")
 	}
-	if mediaType == "image/png" && !HasPNGSignature(data) {
+	if exported.MediaType == "image/png" && !HasPNGSignature(data) {
 		return ExportFile{}, errors.New("invalid PNG report export payload")
 	}
-	return ExportFile{Filename: filename, MediaType: mediaType, Data: data, Locale: locale, spec: spec}, nil
+	exported.Data = data
+	return exported, nil
 }
 
 func SaveReportExport(ctx context.Context, exported ExportFile) (bool, error) {
@@ -72,7 +96,7 @@ func SaveReportExport(ctx context.Context, exported ExportFile) (bool, error) {
 	if filepath.Ext(path) == "" {
 		path += exported.spec.extension
 	}
-	if err := os.WriteFile(path, exported.Data, 0o600); err != nil {
+	if err := fileconfig.WriteAtomically(ctx, path, exported.Data); err != nil {
 		return false, err
 	}
 	return true, nil

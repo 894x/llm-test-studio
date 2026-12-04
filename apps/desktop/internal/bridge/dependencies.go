@@ -73,6 +73,11 @@ type LocalizedReportExporter interface {
 	ExportLocalized(context.Context, string, reporting.ExportFormat, string, string) (reporting.ExportedDocument, error)
 }
 
+type CaseMatrixExporter interface {
+	CaseMatrixForExport(context.Context, reporting.CaseMatrixRequest, string) (reporting.CaseMatrixExportSnapshot, error)
+	ExportCaseMatrixJSON(context.Context, reporting.CaseMatrixRequest, string) (reporting.CaseMatrixDocument, error)
+}
+
 // QuickTaskService retains saved-task queries and credential management.
 type QuickTaskService interface {
 	QuickTaskHistoryQuery

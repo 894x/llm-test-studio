@@ -194,6 +194,10 @@ type caseMatrixCatalog interface {
 }
 
 func (service Service) CaseMatrix(ctx context.Context, request CaseMatrixRequest) (CaseMatrix, error) {
+	return service.readCaseMatrix(ctx, request, false)
+}
+
+func (service Service) readCaseMatrix(ctx context.Context, request CaseMatrixRequest, full bool) (CaseMatrix, error) {
 	if err := request.validate(); err != nil {
 		return CaseMatrix{}, err
 	}
@@ -207,7 +211,7 @@ func (service Service) CaseMatrix(ctx context.Context, request CaseMatrixRequest
 		History: []CaseMatrixCell{}, ChannelID: request.ChannelID,
 	}
 	state := matrixRead{
-		request: request, data: &result, rows: map[string]*matrixRow{},
+		request: request, data: &result, full: full, rows: map[string]*matrixRow{},
 		runs: []CaseMatrixColumn{}, suites: map[string]domain.ReportSubject{}, history: []CaseMatrixCell{},
 	}
 	var since time.Time
@@ -300,6 +304,7 @@ type matrixRow struct {
 type matrixRead struct {
 	request  CaseMatrixRequest
 	data     *CaseMatrix
+	full     bool
 	rows     map[string]*matrixRow
 	suites   map[string]domain.ReportSubject
 	runs     []CaseMatrixColumn
@@ -458,7 +463,7 @@ func (state *matrixRead) readHistoryRun(archive CaseMatrixArchive, observations 
 	index := state.runCount
 	state.runCount++
 	start := state.request.RunPage * caseMatrixRunPageSize
-	if index < start || index >= start+caseMatrixRunPageSize {
+	if !state.full && (index < start || index >= start+caseMatrixRunPageSize) {
 		return
 	}
 	at := archive.At
@@ -483,7 +488,7 @@ func (state *matrixRead) project() {
 	}
 	history := state.request.Mode == matrixTimeline
 	if history {
-		data.MoreRuns = state.runCount > (state.request.RunPage+1)*caseMatrixRunPageSize
+		data.MoreRuns = !state.full && state.runCount > (state.request.RunPage+1)*caseMatrixRunPageSize
 		slices.Reverse(state.runs)
 		data.Columns = state.runs
 		if len(data.Columns) > 0 {
@@ -525,6 +530,10 @@ func (state *matrixRead) project() {
 		)
 	})
 	data.TotalRows = len(rows)
+	if state.full {
+		data.Rows = rows
+		return
+	}
 	data.Rows, data.MoreRows = matrixPage(rows, state.request.Page, caseMatrixPageSize)
 }
 

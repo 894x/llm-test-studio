@@ -12,6 +12,7 @@ import { exportVisualReport as defaultVisualExport, type VisualReportFormat } fr
 import { blobToBase64 } from "./report-export-encoding"
 import { copyReportPNGToClipboard } from "./report-clipboard"
 import { ReportExportControls } from "./report-export-controls"
+import { ReportExportWatermark } from "./report-export-decoration"
 import { HTMLRequestEvidence } from "./html-request-evidence"
 import { publicDesktopOperationErrorMessage } from "@/app/desktop-client"
 
@@ -190,9 +191,7 @@ export function useComparisonReport({ comparison, snapshot, getDetail, saveRepor
           const detail = exportDocument.loaded[comparisonTargetKey(channel)]?.detail
           return detail ? [detail] : []
         })} /> : null}
-        <div className="pointer-events-none absolute inset-0 grid grid-cols-2 content-around overflow-hidden" data-report-watermark>
-          {Array.from({ length: 8 }, (_, index) => <span key={index} className="-rotate-12 text-center text-4xl font-semibold text-muted-foreground/15">{exportDocument.watermark.trim() || "rhzs"}</span>)}
-        </div>
+        <ReportExportWatermark watermark={exportDocument.watermark} />
       </article>
     </div> : null
   return { content, exportSurface, controls: <ReportExportControls watermark={watermark} onWatermarkChange={setWatermark}

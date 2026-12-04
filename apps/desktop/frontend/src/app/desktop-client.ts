@@ -8,7 +8,10 @@ import { parseDatabaseRecoveryResult, type DatabaseRecoveryResult } from "./data
 import { DesktopDataError } from "@/app/data-error"
 import { parseDesktopUpdate, UNAVAILABLE_UPDATE, type DesktopUpdateClient } from "@/features/updates/data"
 import { parseReportComparison, type ReportComparison } from "@/features/reports/report-comparison-data"
-import { emptyCaseMatrix, parseCaseMatrix, type CaseMatrixRequest, type ReadCaseMatrix } from "@/features/reports/case-matrix-data"
+import {
+  emptyCaseMatrix, parseCaseMatrix, parseCaseMatrixExport, type CaseMatrixRequest,
+  type ReadCaseMatrix, type ReadCaseMatrixExport, type SaveCaseMatrixJSON,
+} from "@/features/reports/case-matrix-data"
 import { EMPTY_REMOTE_NODES, parseRemoteNodes, parseRemoteNodeUpgrade, parseNullableRemoteNodeUpgrade,
   type StartRemoteNodeUpgradeCommand, type RemoteNodeUpgradeAction, type RemoteNodeUpgradeView, type RemoteNodesSnapshot, type RemoteNodeDraft,
   type RemoteNodeAction, type RemoteNodeTaskConcurrencyCommand, type HostKeyConfirmation, type DefaultExecutionCommand } from "@/features/remote-nodes/data"
@@ -215,6 +218,8 @@ export interface DesktopClient extends CatalogActions, BenchmarkClient, DesktopU
   getReportDetail(reportId: string): Promise<ReportDetail>
   compareReports(reportIDs: string[], baselineID: string): Promise<ReportComparison>
   getCaseMatrix?: ReadCaseMatrix
+  getCaseMatrixExport?: ReadCaseMatrixExport
+  saveCaseMatrixJSON?: SaveCaseMatrixJSON
   exportReport(reportId: string, format: ReportExportFormat, watermark: string, locale: string): Promise<ExportedReport>
   saveReportExport(filename: string, mediaType: string, dataBase64: string, locale: string): Promise<boolean>
   copyReportPNG(dataBase64: string): Promise<void>
@@ -325,6 +330,8 @@ type WailsDesktopBinding = {
   GetReportDetail(reportId: string): Promise<unknown>
   CompareReports(reportIDs: string[], baselineID: string): Promise<unknown>
   GetCaseMatrix(request: CaseMatrixRequest): Promise<unknown>
+  GetCaseMatrixExport(request: CaseMatrixRequest, watermark: string): Promise<unknown>
+  SaveCaseMatrixJSON(request: CaseMatrixRequest, watermark: string, locale: string): Promise<unknown>
   ExportReport(reportId: string, format: ReportExportFormat, watermark: string, locale: string): Promise<unknown>
   SaveReportExport(filename: string, mediaType: string, dataBase64: string, locale: string): Promise<unknown>
   CopyReportPNG(dataBase64: string): Promise<unknown>
@@ -381,7 +388,7 @@ const REQUIRED_WAILS_BINDING_METHODS = [
   "StartRemoteNodeUpgrade", "GetRemoteNodeUpgrade", "RetryRemoteNodeUpgrade", "RecoverRemoteNodeUpgrade",
   "GetDiagnostics", "OpenDiagnosticsDirectory", "ReportFrontendDiagnostic",
   "GetStartupProgress", "BackupAndCreateDatabase", "OpenDatabaseRecoveryDirectory", "GetOverview", "GetAvailableReports", "GetRunHistory", "GetRunSummaries", "GetQuickTestHistory", "GetWorkspace", "GetCatalog", "GetReports", "GetCaseMatrix", "GetReportGeneration", "GetReportDetail", "ExportReport",
-  "CompareReports", "SaveReportExport", "CopyReportPNG", "GetComparisons", "GetComparisonHistory", "LaunchJob", "GetJobs", "GetJob", "GetJobPerformanceResult", "ControlJob", "GetJobControls", "RetryJobControl", "GetQuickTask", "RememberQuickTaskCredential", "ForgetQuickTaskCredential",
+  "CompareReports", "GetCaseMatrixExport", "SaveCaseMatrixJSON", "SaveReportExport", "CopyReportPNG", "GetComparisons", "GetComparisonHistory", "LaunchJob", "GetJobs", "GetJob", "GetJobPerformanceResult", "ControlJob", "GetJobControls", "RetryJobControl", "GetQuickTask", "RememberQuickTaskCredential", "ForgetQuickTaskCredential",
   "CreateModel", "UpdateModel", "DeleteModel", "CreateChannel", "SaveQuickTestTarget",
   "UpdateChannel", "DeleteChannel", "CreateChannelModel", "UpdateChannelModel",
   "DeleteChannelModel", "CreateTestCase", "UpdateTestCase", "DeleteTestCase", "CreateSuite",
@@ -962,6 +969,10 @@ function wailsClient(binding: WailsDesktopBinding): DesktopClient {
 			callBinding(() => binding.GetReportDetail(reportId), parseReportDetail),
     compareReports: async (reportIDs, baselineID) => callBinding(() => binding.CompareReports(reportIDs, baselineID), parseReportComparison),
     getCaseMatrix: async request => callBinding(() => binding.GetCaseMatrix(request), parseCaseMatrix),
+    getCaseMatrixExport: async (request, watermark) =>
+      callBinding(() => binding.GetCaseMatrixExport(request, watermark), parseCaseMatrixExport),
+    saveCaseMatrixJSON: async (request, watermark, locale) =>
+      callBinding(() => binding.SaveCaseMatrixJSON(request, watermark, locale), parseBoolean),
 		exportReport: async (reportId, format, watermark, locale) =>
 			callBinding(() => binding.ExportReport(reportId, format, watermark, locale), parseExportedReport),
 		saveReportExport: async (filename, mediaType, dataBase64, locale) =>

@@ -3,11 +3,9 @@ import { useTranslation } from "react-i18next"
 import ChevronLeftIcon from "lucide-react/dist/esm/icons/chevron-left.mjs"
 import ChevronDownIcon from "lucide-react/dist/esm/icons/chevron-down.mjs"
 import ChevronRightIcon from "lucide-react/dist/esm/icons/chevron-right.mjs"
-import DownloadIcon from "lucide-react/dist/esm/icons/download.mjs"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Spinner } from "@/components/ui/spinner"
@@ -18,7 +16,8 @@ import { ExecutionDetails, VerificationBadges } from "./entry-case-table"
 import { QuickPerformanceRequestAnalysis } from "@/features/quick-test/quick-performance-request-analysis"
 import { blobToBase64 } from "./report-export-encoding"
 import { copyReportPNGToClipboard } from "./report-clipboard"
-import { ReportExportControls } from "./report-export-controls"
+import { ReportExportPopover } from "./report-export-controls"
+import { ReportExportWatermark } from "./report-export-decoration"
 import { htmlCaseEvidenceID } from "./html-case-evidence-id"
 import { CaseEvidenceLink, HTMLRequestEvidence } from "./html-request-evidence"
 import { CaseSeverityBadge } from "./case-severity-badge"
@@ -105,14 +104,8 @@ export function ReportComparisonView({ reportIDs, compareReports, saveReportExpo
       </div>
       <label className="flex items-center gap-2 text-xs"><Checkbox checked={onlyDifferences} disabled={Boolean(exporting)} onCheckedChange={checked => setOnlyDifferences(checked === true)} />{t("compare.onlyDifferences")}</label>
       <div className="ml-auto">
-        <Popover>
-          <TooltipProvider><Tooltip><TooltipTrigger asChild><PopoverTrigger asChild><Button variant="secondary" size="icon-sm" aria-label={t("inspector.exportAria")} disabled={!data}><DownloadIcon aria-hidden="true" /></Button></PopoverTrigger></TooltipTrigger><TooltipContent>{t("inspector.exportAria")}</TooltipContent></Tooltip></TooltipProvider>
-          <PopoverContent align="end" aria-label={t("inspector.exportAria")} className="w-80 max-w-[calc(100vw/var(--interface-zoom,1)-32px)]">
-            <h2 className="px-4 pt-3 text-sm font-semibold">{t("inspector.exportAria")}</h2>
-            <ReportExportControls watermark={watermark} onWatermarkChange={setWatermark} exporting={exporting} error={exportError}
-              onExport={handleExport} onCopyPNG={() => handleExport("copy")} />
-          </PopoverContent>
-        </Popover>
+        <ReportExportPopover watermark={watermark} onWatermarkChange={setWatermark} exporting={exporting}
+          error={exportError} disabled={!data} onExport={handleExport} onCopyPNG={() => handleExport("copy")} />
       </div>
     </div>
     <ScrollArea className="min-h-0 flex-1" contentWidth="viewport">
@@ -131,9 +124,7 @@ export function ReportComparisonView({ reportIDs, compareReports, saveReportExpo
         {exporting === "html" ? <HTMLRequestEvidence reports={exportData.comparison.reports.filter(detail =>
           !hiddenReports.includes(comparisonReportID(detail))
         )} /> : null}
-        <div data-report-watermark className="pointer-events-none absolute inset-0 grid grid-cols-2 content-around overflow-hidden">
-          {Array.from({ length: 8 }, (_, index) => <span key={index} className="-rotate-12 text-center text-4xl font-semibold text-muted-foreground/15">{watermark.trim() || "rhzs"}</span>)}
-        </div>
+        <ReportExportWatermark watermark={watermark} />
       </article>
     </div> : null}
   </div>

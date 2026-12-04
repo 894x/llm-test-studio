@@ -1,0 +1,36 @@
+.case-matrix-export-host {
+  position: fixed;
+  top: 0;
+  left: -20000px;
+  pointer-events: none;
+}
+
+.case-matrix-export-page {
+  width: 1120px;
+}
+
+[data-case-matrix-export] th[data-baseline="true"] {
+  background: var(--surface-active);
+}
+
+.case-matrix-export-scroll {
+  max-height: 75vh;
+  overflow: auto;
+}
+
+.case-matrix-export-scroll th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+.case-matrix-export-scroll tbody th:first-child {
+  background: var(--background);
+}
+
+@media print {
+  .case-matrix-export-scroll { max-height: none; overflow: visible; }
+  .case-matrix-export-scroll th:first-child,
+  .case-matrix-export-scroll thead { position: static; }
+  .case-matrix-export-scroll tr { break-inside: avoid; }
+}

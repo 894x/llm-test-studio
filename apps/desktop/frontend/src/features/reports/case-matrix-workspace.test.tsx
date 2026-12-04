@@ -5,8 +5,17 @@ import { expect, it, vi } from "vitest"
 
 import { createAppI18n } from "@/i18n/i18n"
 import { protocolReportFixture, reportID } from "@/test/protocol-report-fixture"
-import { emptyCaseMatrix, type CaseMatrix, type MatrixColumn, type ReadCaseMatrix } from "./case-matrix-data"
+import {
+  emptyCaseMatrix, type CaseMatrix, type CaseMatrixExportSnapshot, type MatrixColumn,
+  type ReadCaseMatrix, type ReadCaseMatrixExport, type SaveCaseMatrixJSON,
+} from "./case-matrix-data"
 import { CaseMatrixWorkspace } from "./case-matrix-workspace"
+
+const visualExport = vi.hoisted(() => vi.fn(async (_report: CaseMatrixExportSnapshot, format: "html" | "png" | "pdf") => {
+  const mediaType = { html: "text/html; charset=utf-8", png: "image/png", pdf: "application/pdf" }[format]
+  return { filename: `matrix.${format}`, mediaType, blob: new Blob(["visual"], { type: mediaType }) }
+}))
+vi.mock("./case-matrix-visual-export", () => ({ exportCaseMatrixVisual: visualExport }))
 
 it("makes room for channel columns until a result is selected and lets the user switch header orientation", async () => {
   const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1360)
@@ -98,6 +107,104 @@ function exhibit() {
   }
   return { data, detail }
 }
+
+it("exports and copies the current filters and resolved history baseline without either page offset", async () => {
+  const { data } = exhibit()
+  const user = userEvent.setup()
+  const earlier = reportID(135)
+  const runColumns = [earlier, reportID(136)].map(id => ({
+    ...data.columns[0], id, at: "2026-11-26T03:00:00Z",
+  }))
+  const read = vi.fn<ReadCaseMatrix>(async request => {
+    if (request.mode === "channels") return { ...data, more_rows: request.page === 0 }
+    return {
+      ...data, channel_id: data.channels[0].id, baseline_id: runColumns[0].id, columns: runColumns,
+      more_runs: request.run_page === 0, rows: request.run_page > 0 ? [] : [
+        { ...data.rows[0], cells: [...data.rows[0].cells, ...data.rows[0].cells] },
+      ],
+    }
+  })
+  const saveJSON = vi.fn<SaveCaseMatrixJSON>().mockResolvedValue(true)
+  const readExport = vi.fn<ReadCaseMatrixExport>(async (request, watermark) => ({
+    schema_version: 1, exported_at: "2026-11-26T03:00:00Z", watermark,
+    filters: {
+      mode: request.mode, protocol: request.protocol, period_days: request.period_days,
+      search: request.search, differences: request.differences, baseline_id: request.baseline_id || undefined,
+    },
+    columns: data.columns, rows: data.rows,
+  }))
+  const saveReportExport = vi.fn(async () => true)
+  const copyReportPNG = vi.fn(async () => undefined)
+  render(<I18nextProvider i18n={createAppI18n("en-US")}><CaseMatrixWorkspace
+    read={read} readExport={readExport} saveJSON={saveJSON} saveReportExport={saveReportExport} copyReportPNG={copyReportPNG}
+    getDetail={vi.fn()} archiveRevision={0}
+    onBack={vi.fn()} renderReport={() => null}
+  /></I18nextProvider>)
+
+  const trigger = screen.getByRole("button", { name: "Report export" })
+  expect(trigger).toBeDisabled()
+  await user.type(screen.getByRole("searchbox"), "Searchable")
+  await waitFor(() => expect(trigger).toBeEnabled())
+  await user.click(screen.getByRole("button", { name: "Next page" }))
+  await waitFor(() => expect(read).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 })))
+  await waitFor(() => expect(trigger).toBeEnabled())
+  await user.click(trigger)
+  const exportPanel = within(await screen.findByRole("dialog", { name: "Report export" }))
+  const watermark = exportPanel.getByPlaceholderText("rhzs")
+  expect(watermark).toHaveValue("rhzs")
+  await user.clear(watermark)
+  await user.type(watermark, "Matrix QA")
+  await user.click(exportPanel.getByRole("button", { name: "HTML" }))
+  await waitFor(() => expect(saveReportExport).toHaveBeenCalledWith("matrix.html", "text/html; charset=utf-8", "dmlzdWFs", "en-US"))
+  expect(readExport).toHaveBeenLastCalledWith(expect.objectContaining({
+    mode: "channels", model_id: data.model_id, protocol: data.protocol, period_days: 30,
+    page: 0, run_page: 0, search: "Searchable", case_id: "",
+  }), "Matrix QA")
+  await user.click(exportPanel.getByRole("button", { name: "PNG" }))
+  await waitFor(() => expect(saveReportExport).toHaveBeenCalledWith("matrix.png", "image/png", "dmlzdWFs", "en-US"))
+  expect(readExport).toHaveBeenLastCalledWith(expect.objectContaining({
+    mode: "channels", page: 0, run_page: 0, search: "Searchable",
+  }), "Matrix QA")
+  await user.click(exportPanel.getByRole("button", { name: "Copy PNG" }))
+  expect(await screen.findByText("Case matrix copied to the clipboard")).toBeInTheDocument()
+  expect(copyReportPNG).toHaveBeenCalledExactlyOnceWith("dmlzdWFs")
+  expect(saveReportExport).toHaveBeenCalledTimes(2)
+  expect(readExport).toHaveBeenLastCalledWith(expect.objectContaining({
+    mode: "channels", model_id: data.model_id, protocol: data.protocol, page: 0, run_page: 0, search: "Searchable",
+  }), "Matrix QA")
+  await user.keyboard("{Escape}")
+  expect(trigger).toHaveFocus()
+
+  await user.click(screen.getByRole("button", { name: "Channel history" }))
+  await waitFor(() => expect(trigger).toBeEnabled())
+  await user.click(screen.getByRole("checkbox", { name: "Changes only" }))
+  await waitFor(() => expect(trigger).toBeEnabled())
+  await user.click(screen.getByRole("button", { name: "Older runs" }))
+  await waitFor(() => expect(read).toHaveBeenLastCalledWith(expect.objectContaining({ run_page: 1 })))
+  await waitFor(() => expect(trigger).toBeEnabled())
+  await user.click(trigger)
+  const historyExport = within(await screen.findByRole("dialog", { name: "Report export" }))
+  await user.click(historyExport.getByRole("button", { name: "JSON" }))
+  await waitFor(() => expect(saveJSON).toHaveBeenLastCalledWith(expect.objectContaining({
+    mode: "history", channel_id: data.channels[0].id, baseline_id: earlier, differences: true,
+    page: 0, run_page: 0, search: "Searchable", case_id: "",
+  }), "Matrix QA", "en-US"))
+  await user.click(historyExport.getByRole("button", { name: "PDF" }))
+  await waitFor(() => expect(saveReportExport).toHaveBeenLastCalledWith("matrix.pdf", "application/pdf", "dmlzdWFs", "en-US"))
+  expect(readExport).toHaveBeenLastCalledWith(expect.objectContaining({
+    mode: "history", channel_id: data.channels[0].id, baseline_id: earlier, differences: true,
+    page: 0, run_page: 0, search: "Searchable",
+  }), "Matrix QA")
+  await user.click(historyExport.getByRole("button", { name: "Copy PNG" }))
+  expect(await screen.findByText("Case matrix copied to the clipboard")).toBeInTheDocument()
+  expect(copyReportPNG).toHaveBeenCalledTimes(2)
+  expect(copyReportPNG).toHaveBeenLastCalledWith("dmlzdWFs")
+  expect(saveReportExport).toHaveBeenCalledTimes(3)
+  expect(readExport).toHaveBeenLastCalledWith(expect.objectContaining({
+    mode: "history", channel_id: data.channels[0].id, baseline_id: earlier, differences: true,
+    page: 0, run_page: 0, search: "Searchable",
+  }), "Matrix QA")
+})
 
 it("retains the table and marks it busy while replacing a search result", async () => {
   const { data } = exhibit()
