@@ -1,3 +1,11 @@
+.case-matrix-table th[data-column-hovered] {
+  background-color: color-mix(in srgb, var(--foreground) 8%, var(--table-header));
+}
+
+.case-matrix-table td[data-matrix-column]:hover > button[aria-pressed="false"] {
+  background-color: color-mix(in srgb, var(--primary) 24%, var(--background));
+}
+
 .case-matrix-tilted-label {
   position: absolute;
   bottom: 4px;

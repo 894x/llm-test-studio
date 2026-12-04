@@ -43,6 +43,15 @@ it("makes room for channel columns until a result is selected and lets the user 
     await user.click(toggle)
     expect(toggle).toHaveAttribute("aria-pressed", "false")
     expect(parseFloat(table.style.minWidth)).toBeGreaterThan(tiltedWidth)
+    const result = within(table).getByRole("button", { name: /Example Case · Channel 11 ·/ })
+    const resultColumn = within(table).getByRole("columnheader", { name: /Channel 11/ })
+    const columnSurface = table.querySelectorAll("colgroup > col")[result.closest("td")?.cellIndex ?? -1]
+    await user.hover(result)
+    expect(resultColumn).toHaveAttribute("data-column-hovered", "true")
+    expect(columnSurface).toHaveClass("bg-surface-hover")
+    await user.unhover(result)
+    expect(resultColumn).not.toHaveAttribute("data-column-hovered")
+    expect(columnSurface).not.toHaveClass("bg-surface-hover")
     await user.click(toggle)
     expect(parseFloat(table.style.minWidth)).toBe(tiltedWidth)
 

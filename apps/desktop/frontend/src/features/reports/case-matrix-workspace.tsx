@@ -106,6 +106,7 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
   const [search, setSearch] = useState("")
   const [composing, setComposing] = useState(false)
   const [selection, setSelection] = useState<Selection | null>(null)
+  const [hoveredColumn, setHoveredColumn] = useState<string>()
   const [historyPage, setHistoryPage] = useState(0)
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null)
   const [tiltPreference, setTiltPreference] = useState<boolean | null>(null)
@@ -349,12 +350,25 @@ export function CaseMatrixWorkspace({ read, getDetail, onBack, renderReport, arc
         <ScrollAreaRoot className="flex-1 px-4">
           <ScrollAreaViewport ref={tableViewport} contentWidth="viewport">
           <TooltipProvider>
-            <Table aria-label={t(history ? "matrix.history" : "matrix.channels")} aria-busy={matrix.pending} className="table-fixed text-xs"
+            <Table aria-label={t(history ? "matrix.history" : "matrix.channels")} aria-busy={matrix.pending} className="case-matrix-table table-fixed text-xs"
+              onPointerOver={event => {
+                if (event.pointerType === "touch" || !(event.target instanceof Element)) return
+                const column = event.target.closest<HTMLTableCellElement>("td[data-matrix-column]")?.dataset.matrixColumn
+                if (column !== hoveredColumn) setHoveredColumn(column)
+              }}
+              onPointerLeave={() => setHoveredColumn(undefined)}
               style={{ minWidth: tableWidth }}>
-              <colgroup><col style={{ width: CASE_COLUMN_WIDTH }} />{data.columns.map(column => <col key={column.id} />)}</colgroup>
+              <colgroup>
+                <col style={{ width: CASE_COLUMN_WIDTH }} />
+                {data.columns.map(column => <col key={column.id}
+                  className={column.id === hoveredColumn ? "bg-surface-hover" : undefined} />)}
+              </colgroup>
               <TableHeader><TableRow>
                 <TableHead scope="col" className="sticky left-0 z-10">{t("matrix.case")}</TableHead>
-                {data.columns.map(column => <TableHead scope="col" key={column.id} className={cn("py-1 text-center", column.id === data.baseline_id && "bg-surface-active!")}>
+                {data.columns.map(column => <TableHead scope="col" key={column.id}
+                  data-column-hovered={column.id === hoveredColumn || undefined} className={cn(
+                    "py-1 text-center", column.id === data.baseline_id && "bg-surface-active!",
+                  )}>
                   {history ? <>
                     <Button size="xs" variant="ghost" className="h-auto min-h-6 w-full whitespace-normal" aria-pressed={column.id === data.baseline_id}
                       disabled={staleRows} onClick={() => { if (column.id !== data.baseline_id) filter({ baseline_id: column.id }) }}>
@@ -425,7 +439,7 @@ const MatrixDataRow = memo(function MatrixDataRow({
 }) {
   const { t } = useTranslation("reports")
   return <TableRow>
-    <th scope="row" className="sticky left-0 z-10 bg-background px-2 py-1 text-left align-middle font-normal">
+    <th scope="row" className="table-sticky-cell sticky left-0 z-10 bg-background px-2 py-1 text-left align-middle font-normal">
       <button className="block w-full rounded-md text-left [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-ring"
         disabled={disabled} aria-label={t("matrix.viewCaseHistory", { name: row.name })}
         onClick={event => {
@@ -449,7 +463,7 @@ const MatrixDataRow = memo(function MatrixDataRow({
         {history && cell.change ? <span className="text-[11px] text-muted-foreground">{t(`matrix.change.${cell.change}`)}</span> :
           !history && cell.at ? <span className="text-[11px] tabular-nums text-muted-foreground">{dateFormatter.format(new Date(cell.at))}</span> : null}
       </button>
-      return <TableCell key={column.id} className="p-0.5 text-center">
+      return <TableCell key={column.id} data-matrix-column={column.id} className="p-0.5 text-center">
         {status === meaning ? button : <Tooltip><TooltipTrigger asChild>{button}</TooltipTrigger><TooltipContent>{meaning}</TooltipContent></Tooltip>}
       </TableCell>
     })}
