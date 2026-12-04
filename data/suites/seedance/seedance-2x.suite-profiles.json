@@ -1,0 +1,896 @@
+{
+  "schema_version": 1,
+  "protocol": "seedance",
+  "profiles": [
+    {
+      "directory": "connectivity",
+      "schema_version": 1,
+      "key": "seedance.connectivity",
+      "name": "Seedance · 连通性测试",
+      "protocol": "seedance",
+      "description": "提交一次文生视频任务，等待终态并检查视频输出。",
+      "cases": [
+        {
+          "case_id": "b8884c60-a426-5ee0-81b0-d0631aa0adf9"
+        }
+      ],
+      "inputs": [
+        {
+          "key": "prompt",
+          "label": "提示词",
+          "type": "string",
+          "default": "A cute cat running through a sunny meadow, cinematic shot",
+          "bindings": [
+            {
+              "case_id": "b8884c60-a426-5ee0-81b0-d0631aa0adf9",
+              "input": "prompt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "directory": "output-parameters",
+      "schema_version": 1,
+      "key": "seedance.output-parameters",
+      "name": "Seedance · 公共输出参数",
+      "protocol": "seedance",
+      "description": "检查短视频时长、宽高比、分辨率、音频、水印、尾帧和任务查询字段。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "14614cc0-e4d3-55fe-869b-600ba1cd7d5c"
+        },
+        {
+          "case_id": "3bb61d64-5c2d-53f7-bf46-61523ecb353f"
+        },
+        {
+          "case_id": "9a9d9ae0-f11b-5af0-ac2b-6cd29f4791ca"
+        },
+        {
+          "case_id": "4f091f0c-ea51-5ffa-88f2-cc86984c2b98"
+        },
+        {
+          "case_id": "3d0e6818-34d5-529e-b99f-0066678c0925"
+        },
+        {
+          "case_id": "1e8be9fc-61ec-5e42-8856-94f258551323"
+        },
+        {
+          "case_id": "ec75ce48-5004-5ea3-aabd-f060523f8f3d"
+        },
+        {
+          "case_id": "f8aecdc6-a1bb-5862-8447-d8c104b8e5c7"
+        },
+        {
+          "case_id": "95941bb9-0550-5d4e-aa2c-e09bfc18be97"
+        },
+        {
+          "case_id": "b124bf66-130d-58ae-bb5b-e7095c30c735"
+        },
+        {
+          "case_id": "e75a7e18-f793-55a9-9520-b0dccc7fa140"
+        },
+        {
+          "case_id": "be1cd7fa-472f-57c9-9edf-57ac471113e4"
+        },
+        {
+          "case_id": "4562f104-b18c-5d13-b067-78dfebaf85a0"
+        },
+        {
+          "case_id": "a3583157-240a-5eab-b16b-1925605c1cb9"
+        },
+        {
+          "case_id": "2d2b1f06-a155-5ec3-9c3f-17be2789c39d"
+        },
+        {
+          "case_id": "56d09b41-a34b-5881-978e-04f80ee22b8b"
+        },
+        {
+          "case_id": "affb7e5c-8afc-5d36-8cc6-cefff01945d2"
+        },
+        {
+          "case_id": "2ddc88fe-dad8-5f39-844f-39ed2b719c1f"
+        },
+        {
+          "case_id": "0fa531d9-a03e-5bcb-9273-f12cddbe2eaa"
+        },
+        {
+          "case_id": "286d5bd2-644b-527f-9b34-4c61b1fe94cc"
+        },
+        {
+          "case_id": "48001674-6be9-5dbd-bee5-0f6a4b682a25"
+        },
+        {
+          "case_id": "9a547bd9-0393-5616-b109-1164119331d1"
+        },
+        {
+          "case_id": "0a2ad7f4-20bf-53d0-bcae-2e60b1445cc0"
+        },
+        {
+          "case_id": "869e3662-c316-5e82-a16a-779f92db7be3"
+        },
+        {
+          "case_id": "a23801d4-3e50-5582-a5e4-cd69dfe2eb0b"
+        },
+        {
+          "case_id": "b3962eb2-d9a9-5f57-9811-8a4d6b4bfb05"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "duration-2-0",
+      "schema_version": 1,
+      "key": "seedance.duration-2-0",
+      "name": "Seedance · 2.0 时长与自动时长",
+      "protocol": "seedance",
+      "description": "包含自动时长、缺省和 15 秒上界，生成成本随视频时长变化。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini。",
+      "cases": [
+        {
+          "case_id": "fd5bd090-5420-510f-a209-bb434e920154"
+        },
+        {
+          "case_id": "20cabe30-fb27-5aea-a077-70fa47bf78f4"
+        },
+        {
+          "case_id": "dba54909-497f-55bc-ab9d-7a247c26fcdb"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "parameters-2-5",
+      "schema_version": 1,
+      "key": "seedance.parameters-2-5",
+      "name": "Seedance · 2.5 时长与输出格式",
+      "protocol": "seedance",
+      "description": "包含自动时长、缺省、30 秒上界以及 MP4/MOV 格式。 适用模型为 Seedance 2.5、2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "95409093-25d2-5ac9-9dd9-af700cb5332d"
+        },
+        {
+          "case_id": "6ac70fa1-8b17-504c-b0ba-8392638a9ff2"
+        },
+        {
+          "case_id": "c9fa5043-6974-5aac-bd6c-99f3b1e08fd0"
+        },
+        {
+          "case_id": "a676a815-0d0e-5f19-bd33-e31bc39864d5"
+        },
+        {
+          "case_id": "f1bcc05b-5f0a-5604-a0e4-2e27c38edda3"
+        },
+        {
+          "case_id": "463c35c6-8963-5da5-b1f2-7925a4fa8150"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "high-resolution",
+      "schema_version": 1,
+      "key": "seedance.high-resolution",
+      "name": "Seedance · 标准版高分辨率",
+      "protocol": "seedance",
+      "description": "分别检查 1080p 和 4K，适用于支持高分辨率的标准版。 适用模型为 Seedance 2.0、2.5 标准版。",
+      "cases": [
+        {
+          "case_id": "d8aa7385-8ecc-5d33-8812-3f7774cc75e1"
+        },
+        {
+          "case_id": "4f1d5025-fc41-5052-b191-d48e626d15dd"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "scheduling",
+      "schema_version": 1,
+      "key": "seedance.scheduling",
+      "name": "Seedance · 任务过期阈值",
+      "protocol": "seedance",
+      "description": "检查过期设置的两个端点、区间内和缺省回显。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "af21a9e5-1c40-53e6-bd7d-1cf4b52cda37"
+        },
+        {
+          "case_id": "f20adedf-c80d-562f-ba9d-315609a27c6a"
+        },
+        {
+          "case_id": "dba26f4d-5e80-5048-bfd5-bb03ec350399"
+        },
+        {
+          "case_id": "61b83c84-6321-5c4b-bfe7-ec07a874b4e6"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "priority",
+      "schema_version": 1,
+      "key": "seedance.priority",
+      "name": "Seedance · 任务优先级",
+      "protocol": "seedance",
+      "description": "检查优先级的端点、缺省回显及越界或类型错误。 适用模型为 Seedance 2.0 系列和 Seedance 2.5 标准版。",
+      "cases": [
+        {
+          "case_id": "fe82f1c6-9267-5eae-a735-fd6b757b2a20"
+        },
+        {
+          "case_id": "298cf230-8fc4-5cfb-bd5b-813967b74dee"
+        },
+        {
+          "case_id": "c2cadb98-4e65-5318-821c-682a87cc3469"
+        },
+        {
+          "case_id": "a3eb94aa-9eba-5b85-8fa8-56bec023e54f"
+        },
+        {
+          "case_id": "2436999a-9d7d-5122-b591-9100ac1a8127"
+        },
+        {
+          "case_id": "f3d74b3d-c524-5090-93ae-104fde64285e"
+        },
+        {
+          "case_id": "947fa5af-a0ed-5114-8e4a-d5a14f80aedc"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "invalid-input",
+      "schema_version": 1,
+      "key": "seedance.invalid-input",
+      "name": "Seedance · 通用非法输入",
+      "protocol": "seedance",
+      "description": "覆盖字段形状、非法类型、枚举、下界、媒体角色与互斥约束。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "c50792db-a656-5d4d-9889-83b87274a1b8"
+        },
+        {
+          "case_id": "9256814e-5437-586e-bf75-3505e55492de"
+        },
+        {
+          "case_id": "9753eb4e-a0e1-55dc-839e-d6176e21d887"
+        },
+        {
+          "case_id": "d1b367d2-c9f7-55e7-a7a5-299dbc47bc7f"
+        },
+        {
+          "case_id": "ef4ed4a3-74f8-5027-8fee-b213966d7b3f"
+        },
+        {
+          "case_id": "7e0daebd-ad41-5192-8349-39249460a3ad"
+        },
+        {
+          "case_id": "f0061d8e-d0b5-5949-a6ad-f4e382dccbd4"
+        },
+        {
+          "case_id": "cdf2e392-ca82-54c1-8c47-494d5dfa3a9f"
+        },
+        {
+          "case_id": "2549f1af-5919-5abb-bde3-b7b4a5b24cb9"
+        },
+        {
+          "case_id": "f1cc9344-feed-5921-ac7e-47579bba377e"
+        },
+        {
+          "case_id": "8b382885-3857-5150-ba36-c041be340841"
+        },
+        {
+          "case_id": "47267f56-024d-57aa-83d5-8075125c5bc3"
+        },
+        {
+          "case_id": "67493a93-916d-511b-9cb8-300780ffaaa5"
+        },
+        {
+          "case_id": "ffe3567d-a1c1-5b26-9a32-0aaa0b1fee44"
+        },
+        {
+          "case_id": "2f29718d-1327-55c8-af27-09d349b0a0c7"
+        },
+        {
+          "case_id": "9ea474cb-701e-52a7-be6c-1fd361c19ab6"
+        },
+        {
+          "case_id": "3d34b9cc-100b-5279-82e6-fd717ad3bccf"
+        },
+        {
+          "case_id": "f9f0b3cf-ecb4-5fb6-8d9a-53e81d7a2708"
+        },
+        {
+          "case_id": "4045f2cc-72cc-5e67-b131-154a492c263f"
+        },
+        {
+          "case_id": "08e19ece-48ac-56da-a36d-414be848daee"
+        },
+        {
+          "case_id": "16fd0d6e-0908-53d8-8fbe-1419706dbb7b"
+        },
+        {
+          "case_id": "2468acba-e6af-5605-b632-90ba1f19b7a8"
+        },
+        {
+          "case_id": "d94f74d8-fdcc-51c8-927a-e8bae6c232c3"
+        },
+        {
+          "case_id": "b6e95707-c92b-5442-9f50-c720230fc995"
+        },
+        {
+          "case_id": "dae876f1-4fb1-5f75-a4f2-5aa9afb9e5dd"
+        },
+        {
+          "case_id": "f3f8b51d-6e10-5a06-87bc-683c9e2a4140"
+        },
+        {
+          "case_id": "f6e4a62f-71a8-592d-8cb7-537f56d21458"
+        },
+        {
+          "case_id": "88001347-e1d9-54e4-8ca7-bffce201a78e"
+        },
+        {
+          "case_id": "e9431551-e321-584f-9018-fec14b8c64ed"
+        },
+        {
+          "case_id": "84c9cf3e-fa4c-5b7e-819e-068c1e9245b4"
+        },
+        {
+          "case_id": "dafc7a6e-c140-5ab8-8fd7-5137b8ff1f49"
+        },
+        {
+          "case_id": "b77755ef-0e6c-5bc1-9a8c-0a8783d16dcd"
+        },
+        {
+          "case_id": "82a4f60b-2d30-5444-a233-a2cfee46fd24"
+        },
+        {
+          "case_id": "faad77f6-14c3-588d-a9cb-975f1bb972bb"
+        },
+        {
+          "case_id": "ae487e19-d63e-5456-bdc7-f7109c2979cd"
+        },
+        {
+          "case_id": "c5beced2-1497-5740-98d9-eb93d9ec75ee"
+        },
+        {
+          "case_id": "bda43193-b033-551c-9480-09d0c5ccf414"
+        },
+        {
+          "case_id": "5008ecb5-17e3-5f82-a884-ea3f74dc6f35"
+        },
+        {
+          "case_id": "a9a35568-146e-5d7c-b299-e1cd6bb37fcb"
+        },
+        {
+          "case_id": "e80a88cc-6d53-5fab-8858-0e4e751029ad"
+        },
+        {
+          "case_id": "bd54e0ee-4107-5ed8-b79b-c4ecc7cfc23e"
+        },
+        {
+          "case_id": "a2378067-747b-57fb-8353-3fa6fff4c41e"
+        },
+        {
+          "case_id": "4b06d777-d115-5cd9-82b1-9530ea51783d"
+        },
+        {
+          "case_id": "b6f89f4c-fa04-5449-816a-4f718fb2d97a"
+        },
+        {
+          "case_id": "4a86ba98-e180-5688-b9ec-48cd52d2963c"
+        },
+        {
+          "case_id": "959a68a9-3b88-5499-974d-c22bc631fdd2"
+        },
+        {
+          "case_id": "6ae1d145-d047-501f-9196-aac9e4d7000e"
+        },
+        {
+          "case_id": "87f1b7ee-30d4-5e3a-b3f9-467dcb6efe77"
+        },
+        {
+          "case_id": "97ed98aa-2cee-559c-aa2a-a5f1caa90fc2"
+        },
+        {
+          "case_id": "2fa1f697-fc69-5acc-ae33-9f862f8f73f3"
+        },
+        {
+          "case_id": "c49de006-77cc-56c8-beec-6434c6791d97"
+        },
+        {
+          "case_id": "2527c541-cc3d-5d31-a4a9-886f5386adc4"
+        },
+        {
+          "case_id": "bb184d95-1cfa-584c-86a0-c473fcc94b81"
+        },
+        {
+          "case_id": "5ca6733f-7f20-5135-b2a4-69af7a321030"
+        },
+        {
+          "case_id": "c46c43fd-0ae7-5bdf-958c-ff965fc12b62"
+        },
+        {
+          "case_id": "e464e9f2-3c07-59c7-980d-af665ab4edbf"
+        },
+        {
+          "case_id": "d1fb3783-7ac4-509b-99f2-a6212db99c97"
+        },
+        {
+          "case_id": "68e137f6-f66b-5066-952d-7ef9f4e6cad9"
+        },
+        {
+          "case_id": "3e51f5da-6e5b-505e-b109-6fbb568e542d"
+        },
+        {
+          "case_id": "6a9f25bf-8b69-5f62-9480-e2014a8b27c9"
+        },
+        {
+          "case_id": "48bfc60a-65ee-5851-81e9-96a7fc82863f"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "invalid-input-2-0",
+      "schema_version": 1,
+      "key": "seedance.invalid-input-2-0",
+      "name": "Seedance · 2.0 非法输入",
+      "protocol": "seedance",
+      "description": "覆盖 16 秒输出、仅音频参考和参考视频总时长超限。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini。",
+      "cases": [
+        {
+          "case_id": "6ebd19c3-e5dc-5337-84aa-08f602f1e14d"
+        },
+        {
+          "case_id": "d5542cb8-b5b5-5930-bde7-983e4f4f4268"
+        },
+        {
+          "case_id": "ea82b50b-59c1-5b61-82e4-112cbc3c77ac"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "invalid-input-2-5",
+      "schema_version": 1,
+      "key": "seedance.invalid-input-2-5",
+      "name": "Seedance · 2.5 非法输入",
+      "protocol": "seedance",
+      "description": "覆盖 31 秒输出、输出格式、任务类型及显式编辑或延长的前置拒绝。 适用模型为 Seedance 2.5、2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "519312be-d684-53e3-9e19-f2e25b06c08a"
+        },
+        {
+          "case_id": "7f1fab77-0f4e-52eb-b5e5-e6751704331f"
+        },
+        {
+          "case_id": "f5b83730-8122-55e8-b1da-77a4276c8a35"
+        },
+        {
+          "case_id": "3c002094-c9a7-5078-bba8-c5f6994adbdc"
+        },
+        {
+          "case_id": "8fe1a5db-698d-5777-bb01-0e752d338654"
+        },
+        {
+          "case_id": "59751663-4caf-55d4-95fd-2d587c10d4b9"
+        },
+        {
+          "case_id": "5a9805c1-c0c4-5b07-9bc8-d30751395f07"
+        },
+        {
+          "case_id": "f2443444-1399-5c1f-8599-37ab43f2cd5f"
+        },
+        {
+          "case_id": "52d2a125-ad0a-5619-9035-ef14fbafd5ad"
+        },
+        {
+          "case_id": "f2e09d46-63bb-5a8f-bf27-db43298c7fbc"
+        },
+        {
+          "case_id": "21c40d52-e522-5975-a86d-52cfcda393a9"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "invalid-resolution-light",
+      "schema_version": 1,
+      "key": "seedance.invalid-resolution-light",
+      "name": "Seedance · 轻量版分辨率限制",
+      "protocol": "seedance",
+      "description": "提交 1080p 和 4K，检查创建阶段拒绝。 适用模型为 Seedance 2.0 Fast、2.0 Mini、2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "43915495-0a9f-5f1c-9be7-da168f5464db"
+        },
+        {
+          "case_id": "e3596e14-1b92-5e0e-85a6-e9299bb0ff42"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "frames",
+      "schema_version": 1,
+      "key": "seedance.frames",
+      "name": "Seedance · 首帧与首尾帧",
+      "protocol": "seedance",
+      "description": "使用自包含图片覆盖默认角色、显式首帧、首尾帧及相同首尾图。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "46d2a681-2a81-57b3-aaab-72730b09a9c7"
+        },
+        {
+          "case_id": "d1a585ff-f146-56d0-9b9b-c5ea2df19cd3"
+        },
+        {
+          "case_id": "8d3f43b4-25c5-58eb-8f88-4f95a9b9faec"
+        },
+        {
+          "case_id": "d5d2084d-ff65-53b4-aeee-52e946b10373"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "image-boundaries",
+      "schema_version": 1,
+      "key": "seedance.image-boundaries",
+      "name": "Seedance · 参考图尺寸与宽高比",
+      "protocol": "seedance",
+      "description": "使用内联 PNG 验证图片边长 300–6000 px 及宽高比 0.4–2.5 的边界。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "46bca05a-1dd6-5754-809f-95ac23d035a4"
+        },
+        {
+          "case_id": "10a527ea-8dae-5721-ad3b-502cc4f2f25b"
+        },
+        {
+          "case_id": "8ca5c491-ecb4-55ff-8fdf-56d9c1c4ee36"
+        },
+        {
+          "case_id": "59043736-4c91-50b9-9ebc-71d69febcfa8"
+        },
+        {
+          "case_id": "b52b29b6-27a9-5f0f-9b6d-54fc700e9f7f"
+        },
+        {
+          "case_id": "15a3bb3d-605a-5bb0-bcfc-2e6adc4298f0"
+        },
+        {
+          "case_id": "afddd457-0be6-5ec1-9385-6a347bd1aa9d"
+        },
+        {
+          "case_id": "d60aba6f-b738-503f-984f-89afe444e349"
+        },
+        {
+          "case_id": "3a14124f-b366-5531-aea0-d08d39bc1f91"
+        },
+        {
+          "case_id": "a12259f7-d814-5a5d-b01d-5d81e2786564"
+        },
+        {
+          "case_id": "c88b01e3-9216-55e8-b9da-f4bce5960b9e"
+        },
+        {
+          "case_id": "2b2c7241-bc90-5f59-bf67-d5dd8b7567bf"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "reference-2-0",
+      "schema_version": 1,
+      "key": "seedance.reference-2-0",
+      "name": "Seedance · 2.0 帧与媒体输入",
+      "protocol": "seedance",
+      "description": "包含首帧、首尾帧、参考图、参考视频和图视频混合参考。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini。",
+      "cases": [
+        {
+          "case_id": "b9f56616-de88-59cf-b2a2-ed2c6f625f6a"
+        },
+        {
+          "case_id": "b36d8540-62f0-5555-a119-448fa3b6f53e"
+        },
+        {
+          "case_id": "e3c3f8ea-7dd5-50ec-ae09-fcd405aa1b3c"
+        },
+        {
+          "case_id": "29627c55-33b7-5c96-93ef-c1d09bf710e1"
+        },
+        {
+          "case_id": "5b91c8b4-9b68-52fa-a94d-f0bfd953aa77"
+        },
+        {
+          "case_id": "78b19c07-8dec-51b9-b182-236dce97c1ef"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "multimodal-reference",
+      "schema_version": 1,
+      "key": "seedance.multimodal-reference",
+      "name": "Seedance · 全模态参考组合",
+      "protocol": "seedance",
+      "description": "覆盖图片、视频、音频的文档组合，素材为内联样本和火山方舟公开示例。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "dc7a66a7-bdd0-586d-8338-a587f070e315"
+        },
+        {
+          "case_id": "bb069963-54fb-5f3c-8e5c-7878daf4df01"
+        },
+        {
+          "case_id": "17c9c4c5-68ad-530f-9119-064b2fbc3cd9"
+        },
+        {
+          "case_id": "902d1c5b-7f20-5341-8f2c-770062bef274"
+        },
+        {
+          "case_id": "043a0f62-9c08-513b-a3ad-b1afb888245e"
+        },
+        {
+          "case_id": "3694f7e6-c298-529a-903b-0ce627ccef32"
+        },
+        {
+          "case_id": "b175fbae-aae0-5f67-8a22-3e3da51738c1"
+        },
+        {
+          "case_id": "7740fdd5-76be-5b5f-8d93-5172a36e9d8c"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "reference-2-5",
+      "schema_version": 1,
+      "key": "seedance.reference-2-5",
+      "name": "Seedance · 2.5 全模态参考模式",
+      "protocol": "seedance",
+      "description": "覆盖仅音频、默认和显式参考类型以及首帧比例适配。 适用模型为 Seedance 2.5、2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "5089d6e9-6f27-59d3-8702-b29f1226148d"
+        },
+        {
+          "case_id": "2c1ec285-4643-5b2c-8271-260a66c96fa5"
+        },
+        {
+          "case_id": "d14e7c20-cbf5-5d67-95d4-81dc284458c3"
+        },
+        {
+          "case_id": "66865448-b224-53a9-9d2a-b3dc25f2ab96"
+        },
+        {
+          "case_id": "d802b943-ea06-5418-86fc-2ec83633bcb3"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "reference-count-2-0",
+      "schema_version": 1,
+      "key": "seedance.reference-count-2-0",
+      "name": "Seedance · 2.0 参考素材数量",
+      "protocol": "seedance",
+      "description": "覆盖参考图 9 张、音频 3 段的界内和界外请求，以及 3 段合法参考视频。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini。",
+      "cases": [
+        {
+          "case_id": "c495bbe4-0bdf-53ff-9b01-eb2f7f3995a2"
+        },
+        {
+          "case_id": "7b8d9ab2-cb7a-54ea-83e3-015a6d690216"
+        },
+        {
+          "case_id": "5ad27995-3766-5327-a5ad-082f464ba44e"
+        },
+        {
+          "case_id": "c74f0105-df6b-5dc6-95a0-6c2db4a9358e"
+        },
+        {
+          "case_id": "b014da0c-36c8-5fc6-b785-b0fc0ab2d078"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "reference-count-2-5-flash",
+      "schema_version": 1,
+      "key": "seedance.reference-count-2-5-flash",
+      "name": "Seedance · 2.5 Flash 参考素材数量",
+      "protocol": "seedance",
+      "description": "覆盖参考图 10 张、音频 5 段的界内和界外请求。 适用模型为 Seedance 2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "1b15f2ff-fb6b-59e7-88dd-41ca1be3f6d5"
+        },
+        {
+          "case_id": "e851982d-c940-59ff-9d1b-7d5227bee528"
+        },
+        {
+          "case_id": "2286cbab-6ecc-51fa-bca1-b768c49b2138"
+        },
+        {
+          "case_id": "b71e21a4-312f-5b4d-9b59-a132691c3098"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "reference-count-2-5",
+      "schema_version": 1,
+      "key": "seedance.reference-count-2-5",
+      "name": "Seedance · 2.5 标准版参考素材数量",
+      "protocol": "seedance",
+      "description": "覆盖参考图 30 张、音频 10 段的界内和界外请求。 适用模型为 Seedance 2.5 标准版。",
+      "cases": [
+        {
+          "case_id": "ce0ff649-ff21-5554-81a1-43f37b391d14"
+        },
+        {
+          "case_id": "d8434c50-0ead-57ac-bb76-93528a378c72"
+        },
+        {
+          "case_id": "e8c699e0-9766-57bc-a863-476aa4b51d91"
+        },
+        {
+          "case_id": "4aa72a95-2f4e-5c0e-864b-a8080bb070c5"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "audio-duration-2-0",
+      "schema_version": 1,
+      "key": "seedance.audio-duration-2-0",
+      "name": "Seedance · 2.0 参考音频时长",
+      "protocol": "seedance",
+      "description": "覆盖单段 15 秒及总计 15 秒的界内和界外请求。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini。",
+      "cases": [
+        {
+          "case_id": "f0c2de16-a1b4-59a3-8b86-9060a0c3c1fa"
+        },
+        {
+          "case_id": "19e26fd1-5205-5b0f-869c-03d4033b366e"
+        },
+        {
+          "case_id": "e2d13315-8b90-5dd5-bbcb-3c42c5eec60b"
+        },
+        {
+          "case_id": "20ab2d07-e51b-5ae9-b3c7-a9998c7488db"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "audio-duration-2-5",
+      "schema_version": 1,
+      "key": "seedance.audio-duration-2-5",
+      "name": "Seedance · 2.5 参考音频时长",
+      "protocol": "seedance",
+      "description": "覆盖单段 30 秒及总计 30 秒的界内和界外请求。 适用模型为 Seedance 2.5、2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "886e618f-763b-584e-880a-9842f1c97b28"
+        },
+        {
+          "case_id": "1affcbf0-9397-5bff-b22e-7d44738a2b12"
+        },
+        {
+          "case_id": "d6e9cdd7-89b9-567c-8ab9-87e42758385c"
+        },
+        {
+          "case_id": "178366e8-4c45-54e0-9608-553f3991e863"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "editing-2-5",
+      "schema_version": 1,
+      "key": "seedance.editing-2-5",
+      "name": "Seedance · 2.5 视频编辑与延长",
+      "protocol": "seedance",
+      "description": "使用方舟公开样例测试显式 edit 和 extend 的成功任务。 适用模型为 Seedance 2.5、2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "02126c66-1d0e-5997-98b2-dfe293c11eda"
+        },
+        {
+          "case_id": "5d459086-d2d7-587d-bcd1-b51f711ff979"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "task-failure-2-5",
+      "schema_version": 1,
+      "key": "seedance.task-failure-2-5",
+      "name": "Seedance · 2.5 任务失败终态",
+      "protocol": "seedance",
+      "description": "先拿到任务 ID，再轮询确认首帧和首尾帧比例冲突的 failed 终态及错误码。 适用模型为 Seedance 2.5、2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "d0de1d31-146c-58ac-831f-5dde629f799a"
+        },
+        {
+          "case_id": "5002b686-6474-54ab-a05f-06efb15a2906"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "task-classification-2-5",
+      "schema_version": 1,
+      "key": "seedance.task-classification-2-5",
+      "name": "Seedance · 2.5 任务类型异步报错",
+      "protocol": "seedance",
+      "description": "依赖模型对编辑提示词的判定，覆盖 auto 或缺省模式的约束错误和显式类型不匹配。 适用模型为 Seedance 2.5、2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "25a225a3-048d-5ba3-8071-73212e305417"
+        },
+        {
+          "case_id": "5c68b6af-c0af-5e51-b85f-1500dad49a9b"
+        },
+        {
+          "case_id": "9876ff42-85ea-57fd-ab44-5afc45b98ff9"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "draft-2-5",
+      "schema_version": 1,
+      "key": "seedance.draft-2-5",
+      "name": "Seedance · 2.5 标准版样片",
+      "protocol": "seedance",
+      "description": "覆盖样片开关、480p 限制、样片任务对象和 ID 形状。 适用模型为 Seedance 2.5 标准版。",
+      "cases": [
+        {
+          "case_id": "62040a79-3699-554e-bad9-e6d62c33105b"
+        },
+        {
+          "case_id": "54c601fd-9777-5525-bd2f-4e624ec8b7e6"
+        },
+        {
+          "case_id": "209506ac-9ee7-59a7-8d0e-e53740e26afd"
+        },
+        {
+          "case_id": "13cff34c-f7d6-55a9-80f2-295e4204c074"
+        },
+        {
+          "case_id": "950c2019-9c6a-5e68-9d73-bc9da6032582"
+        },
+        {
+          "case_id": "a8dff90b-15ce-5598-8ba0-8fd9f0518d26"
+        },
+        {
+          "case_id": "8a994644-be3e-531e-b579-b6b771942ec3"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "web-search",
+      "schema_version": 1,
+      "key": "seedance.web-search",
+      "name": "Seedance · 联网搜索参数",
+      "protocol": "seedance",
+      "description": "需已开通方舟联网搜索，校验工具启用后成功生成及查询中的可选用量。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。",
+      "cases": [
+        {
+          "case_id": "2ea78312-d700-5ad8-a996-ddd5840bd82b"
+        }
+      ],
+      "inputs": []
+    }
+  ]
+}

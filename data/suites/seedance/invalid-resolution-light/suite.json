@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "key": "seedance.invalid-resolution-light",
+  "name": "Seedance · 轻量版分辨率限制",
+  "protocol": "seedance",
+  "description": "提交 1080p 和 4K，检查创建阶段拒绝。 适用模型为 Seedance 2.0 Fast、2.0 Mini、2.5 Flash。",
+  "cases": [
+    {
+      "case_id": "43915495-0a9f-5f1c-9be7-da168f5464db"
+    },
+    {
+      "case_id": "e3596e14-1b92-5e0e-85a6-e9299bb0ff42"
+    }
+  ],
+  "inputs": []
+}

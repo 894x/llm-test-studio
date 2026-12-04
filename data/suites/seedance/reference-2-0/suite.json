@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "key": "seedance.reference-2-0",
+  "name": "Seedance · 2.0 帧与媒体输入",
+  "protocol": "seedance",
+  "description": "包含首帧、首尾帧、参考图、参考视频和图视频混合参考。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini。",
+  "cases": [
+    {
+      "case_id": "b9f56616-de88-59cf-b2a2-ed2c6f625f6a"
+    },
+    {
+      "case_id": "b36d8540-62f0-5555-a119-448fa3b6f53e"
+    },
+    {
+      "case_id": "e3c3f8ea-7dd5-50ec-ae09-fcd405aa1b3c"
+    },
+    {
+      "case_id": "29627c55-33b7-5c96-93ef-c1d09bf710e1"
+    },
+    {
+      "case_id": "5b91c8b4-9b68-52fa-a94d-f0bfd953aa77"
+    },
+    {
+      "case_id": "78b19c07-8dec-51b9-b182-236dce97c1ef"
+    }
+  ],
+  "inputs": []
+}

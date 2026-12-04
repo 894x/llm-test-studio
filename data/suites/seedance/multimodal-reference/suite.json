@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "key": "seedance.multimodal-reference",
+  "name": "Seedance · 全模态参考组合",
+  "protocol": "seedance",
+  "description": "覆盖图片、视频、音频的文档组合，素材为内联样本和火山方舟公开示例。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。",
+  "cases": [
+    {
+      "case_id": "dc7a66a7-bdd0-586d-8338-a587f070e315"
+    },
+    {
+      "case_id": "bb069963-54fb-5f3c-8e5c-7878daf4df01"
+    },
+    {
+      "case_id": "17c9c4c5-68ad-530f-9119-064b2fbc3cd9"
+    },
+    {
+      "case_id": "902d1c5b-7f20-5341-8f2c-770062bef274"
+    },
+    {
+      "case_id": "043a0f62-9c08-513b-a3ad-b1afb888245e"
+    },
+    {
+      "case_id": "3694f7e6-c298-529a-903b-0ce627ccef32"
+    },
+    {
+      "case_id": "b175fbae-aae0-5f67-8a22-3e3da51738c1"
+    },
+    {
+      "case_id": "7740fdd5-76be-5b5f-8d93-5172a36e9d8c"
+    }
+  ],
+  "inputs": []
+}

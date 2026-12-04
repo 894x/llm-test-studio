@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "key": "seedance.high-resolution",
+  "name": "Seedance · 标准版高分辨率",
+  "protocol": "seedance",
+  "description": "分别检查 1080p 和 4K，适用于支持高分辨率的标准版。 适用模型为 Seedance 2.0、2.5 标准版。",
+  "cases": [
+    {
+      "case_id": "d8aa7385-8ecc-5d33-8812-3f7774cc75e1"
+    },
+    {
+      "case_id": "4f1d5025-fc41-5052-b191-d48e626d15dd"
+    }
+  ],
+  "inputs": []
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "key": "seedance.invalid-input-2-0",
+  "name": "Seedance · 2.0 非法输入",
+  "protocol": "seedance",
+  "description": "覆盖 16 秒输出、仅音频参考和参考视频总时长超限。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini。",
+  "cases": [
+    {
+      "case_id": "6ebd19c3-e5dc-5337-84aa-08f602f1e14d"
+    },
+    {
+      "case_id": "d5542cb8-b5b5-5930-bde7-983e4f4f4268"
+    },
+    {
+      "case_id": "ea82b50b-59c1-5b61-82e4-112cbc3c77ac"
+    }
+  ],
+  "inputs": []
+}

@@ -1,0 +1,140 @@
+{
+  "schema_version": 3,
+  "id": "2ea78312-d700-5ad8-a996-ddd5840bd82b",
+  "key": "s2.tools.web-search",
+  "name": "Seedance · 启用联网搜索",
+  "description": "开启 web_search 后生成任务可完成。若响应记录搜索用量，次数应为非负整数。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。执行档位 T3。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "一只蓝色纸船顺着水流在浅水渠里向前漂，固定机位，柔和的自然光。"
+            }
+          ],
+          "duration": 4,
+          "resolution": "480p",
+          "ratio": "16:9",
+          "tools": [
+            {
+              "type": "web_search"
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-gte-200",
+          "source": "requests",
+          "operator": "gte",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "submit-http-lt-300",
+          "source": "requests",
+          "operator": "lt",
+          "pointer": "/0/http_status",
+          "value": 300
+        },
+        {
+          "id": "submit-id",
+          "source": "requests",
+          "operator": "regex",
+          "pointer": "/0/response/id",
+          "value": "\\S"
+        },
+        {
+          "id": "polled",
+          "source": "metrics",
+          "operator": "gt",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "query-http-gte-200",
+          "source": "http.status",
+          "operator": "gte",
+          "value": 200
+        },
+        {
+          "id": "query-http-lt-300",
+          "source": "http.status",
+          "operator": "lt",
+          "value": 300
+        },
+        {
+          "id": "same-task-id",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/id",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/id"
+          }
+        },
+        {
+          "id": "terminal",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/terminal",
+          "value": true
+        },
+        {
+          "id": "task-status",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "succeeded"
+        },
+        {
+          "id": "video-url",
+          "source": "response",
+          "operator": "http_url",
+          "pointer": "/content/video_url"
+        },
+        {
+          "id": "search-usage-if-present",
+          "any": [
+            {
+              "id": "no-search-usage",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/usage/tool_usage/web_search"
+            },
+            {
+              "id": "valid-search-count",
+              "all": [
+                {
+                  "id": "integer-search-count",
+                  "source": "response",
+                  "operator": "type",
+                  "pointer": "/usage/tool_usage/web_search",
+                  "value": "integer"
+                },
+                {
+                  "id": "nonnegative-search-count",
+                  "source": "response",
+                  "operator": "gte",
+                  "pointer": "/usage/tool_usage/web_search",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    }
+  }
+}

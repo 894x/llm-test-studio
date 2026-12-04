@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "key": "seedance.output-parameters",
+  "name": "Seedance · 公共输出参数",
+  "protocol": "seedance",
+  "description": "检查短视频时长、宽高比、分辨率、音频、水印、尾帧和任务查询字段。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。",
+  "cases": [
+    {
+      "case_id": "14614cc0-e4d3-55fe-869b-600ba1cd7d5c"
+    },
+    {
+      "case_id": "3bb61d64-5c2d-53f7-bf46-61523ecb353f"
+    },
+    {
+      "case_id": "9a9d9ae0-f11b-5af0-ac2b-6cd29f4791ca"
+    },
+    {
+      "case_id": "4f091f0c-ea51-5ffa-88f2-cc86984c2b98"
+    },
+    {
+      "case_id": "3d0e6818-34d5-529e-b99f-0066678c0925"
+    },
+    {
+      "case_id": "1e8be9fc-61ec-5e42-8856-94f258551323"
+    },
+    {
+      "case_id": "ec75ce48-5004-5ea3-aabd-f060523f8f3d"
+    },
+    {
+      "case_id": "f8aecdc6-a1bb-5862-8447-d8c104b8e5c7"
+    },
+    {
+      "case_id": "95941bb9-0550-5d4e-aa2c-e09bfc18be97"
+    },
+    {
+      "case_id": "b124bf66-130d-58ae-bb5b-e7095c30c735"
+    },
+    {
+      "case_id": "e75a7e18-f793-55a9-9520-b0dccc7fa140"
+    },
+    {
+      "case_id": "be1cd7fa-472f-57c9-9edf-57ac471113e4"
+    },
+    {
+      "case_id": "4562f104-b18c-5d13-b067-78dfebaf85a0"
+    },
+    {
+      "case_id": "a3583157-240a-5eab-b16b-1925605c1cb9"
+    },
+    {
+      "case_id": "2d2b1f06-a155-5ec3-9c3f-17be2789c39d"
+    },
+    {
+      "case_id": "56d09b41-a34b-5881-978e-04f80ee22b8b"
+    },
+    {
+      "case_id": "affb7e5c-8afc-5d36-8cc6-cefff01945d2"
+    },
+    {
+      "case_id": "2ddc88fe-dad8-5f39-844f-39ed2b719c1f"
+    },
+    {
+      "case_id": "0fa531d9-a03e-5bcb-9273-f12cddbe2eaa"
+    },
+    {
+      "case_id": "286d5bd2-644b-527f-9b34-4c61b1fe94cc"
+    },
+    {
+      "case_id": "48001674-6be9-5dbd-bee5-0f6a4b682a25"
+    },
+    {
+      "case_id": "9a547bd9-0393-5616-b109-1164119331d1"
+    },
+    {
+      "case_id": "0a2ad7f4-20bf-53d0-bcae-2e60b1445cc0"
+    },
+    {
+      "case_id": "869e3662-c316-5e82-a16a-779f92db7be3"
+    },
+    {
+      "case_id": "a23801d4-3e50-5582-a5e4-cd69dfe2eb0b"
+    },
+    {
+      "case_id": "b3962eb2-d9a9-5f57-9811-8a4d6b4bfb05"
+    }
+  ],
+  "inputs": []
+}

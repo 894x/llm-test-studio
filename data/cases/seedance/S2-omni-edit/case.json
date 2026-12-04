@@ -1,0 +1,120 @@
+{
+  "schema_version": 3,
+  "id": "02126c66-1d0e-5997-98b2-dfe293c11eda",
+  "key": "s2.omni.edit",
+  "name": "Seedance · 2.5 显式视频编辑",
+  "description": "官方样例约 4.27 秒，编辑使用 adaptive 和自动时长。 适用模型为 Seedance 2.5、2.5 Flash。执行档位 T3。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "把 @video1 的背景颜色替换成浅蓝色，保留原视频的主体、构图和动作。"
+            },
+            {
+              "type": "video_url",
+              "video_url": {
+                "url": "https://arkdocs.tos-cn-beijing.volces.com/videos/video-generation/seedance2.5_reference6.mp4"
+              },
+              "role": "reference_video"
+            }
+          ],
+          "duration": -1,
+          "resolution": "480p",
+          "ratio": "adaptive",
+          "omni_reference_task_type": "edit"
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-gte-200",
+          "source": "requests",
+          "operator": "gte",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "submit-http-lt-300",
+          "source": "requests",
+          "operator": "lt",
+          "pointer": "/0/http_status",
+          "value": 300
+        },
+        {
+          "id": "submit-id",
+          "source": "requests",
+          "operator": "regex",
+          "pointer": "/0/response/id",
+          "value": "\\S"
+        },
+        {
+          "id": "polled",
+          "source": "metrics",
+          "operator": "gt",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "query-http-gte-200",
+          "source": "http.status",
+          "operator": "gte",
+          "value": 200
+        },
+        {
+          "id": "query-http-lt-300",
+          "source": "http.status",
+          "operator": "lt",
+          "value": 300
+        },
+        {
+          "id": "same-task-id",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/id",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/id"
+          }
+        },
+        {
+          "id": "terminal",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/terminal",
+          "value": true
+        },
+        {
+          "id": "task-status",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "succeeded"
+        },
+        {
+          "id": "video-url",
+          "source": "response",
+          "operator": "http_url",
+          "pointer": "/content/video_url"
+        },
+        {
+          "id": "ratio",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/ratio",
+          "value": "16:9"
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    }
+  }
+}

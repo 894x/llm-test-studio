@@ -1,0 +1,85 @@
+{
+  "schema_version": 3,
+  "id": "ae487e19-d63e-5456-bdc7-f7109c2979cd",
+  "key": "s2.content.image.missing-object",
+  "name": "Seedance · image_url missing-object",
+  "description": "该媒体对象及嵌套 URL 必须符合所声明的类型。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。执行档位 T2。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "创作一段新的独立短片，蓝色纸船在明亮的桌面上缓慢移动，参考输入的配色与构图。"
+            },
+            {
+              "type": "image_url",
+              "role": "first_frame"
+            }
+          ],
+          "duration": 4,
+          "resolution": "480p",
+          "ratio": "adaptive"
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-400",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/http_status",
+          "value": 400
+        },
+        {
+          "id": "no-poll",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "no-task-id",
+          "any": [
+            {
+              "id": "no-task-id-absent",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/id"
+            },
+            {
+              "id": "no-task-id-null",
+              "source": "response",
+              "operator": "equals",
+              "pointer": "/id",
+              "value": null
+            }
+          ]
+        },
+        {
+          "id": "error-code",
+          "source": "response",
+          "operator": "regex",
+          "pointer": "/error/code",
+          "value": "^(InvalidParameter|MissingParameter)([.][A-Za-z0-9_.-]+)?$"
+        },
+        {
+          "id": "error-message",
+          "source": "response",
+          "operator": "regex",
+          "pointer": "/error/message",
+          "value": "\\S"
+        }
+      ],
+      "workflow": {
+        "mode": "submit"
+      }
+    }
+  }
+}

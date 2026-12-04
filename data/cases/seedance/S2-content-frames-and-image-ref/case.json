@@ -1,0 +1,206 @@
+{
+  "schema_version": 3,
+  "id": "c46c43fd-0ae7-5bdf-958c-ff965fc12b62",
+  "key": "s2.content.frames-and-image-ref",
+  "name": "Seedance · 首帧和参考图片混用",
+  "description": "检查图片生成模式互斥或媒体角色的必填和取值规则。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。执行档位 T2。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "创作一段新的独立短片，蓝色纸船在明亮的桌面上缓慢移动，参考输入的配色与构图。"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5swZPKp9/WjhAAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "first_frame"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5swdP6cvaO9DAAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "reference_image"
+            }
+          ],
+          "duration": 4,
+          "resolution": "480p",
+          "ratio": "adaptive"
+        }
+      },
+      "assertions": [
+        {
+          "id": "reject-or-fail",
+          "any": [
+            {
+              "id": "rejected-before-task",
+              "all": [
+                {
+                  "id": "submit-http-400",
+                  "source": "requests",
+                  "operator": "equals",
+                  "pointer": "/0/http_status",
+                  "value": 400
+                },
+                {
+                  "id": "no-poll",
+                  "source": "metrics",
+                  "operator": "equals",
+                  "pointer": "/poll_count",
+                  "value": 0
+                },
+                {
+                  "id": "no-task-id",
+                  "any": [
+                    {
+                      "id": "no-task-id-absent",
+                      "source": "response",
+                      "operator": "not_exists",
+                      "pointer": "/id"
+                    },
+                    {
+                      "id": "no-task-id-null",
+                      "source": "response",
+                      "operator": "equals",
+                      "pointer": "/id",
+                      "value": null
+                    }
+                  ]
+                },
+                {
+                  "id": "error-code",
+                  "source": "response",
+                  "operator": "regex",
+                  "pointer": "/error/code",
+                  "value": "^(InvalidParameter|MissingParameter|InvalidImageURL)([.][A-Za-z0-9_.-]+)?$"
+                },
+                {
+                  "id": "error-message",
+                  "source": "response",
+                  "operator": "regex",
+                  "pointer": "/error/message",
+                  "value": "\\S"
+                }
+              ]
+            },
+            {
+              "id": "failed-after-task",
+              "all": [
+                {
+                  "id": "submit-http-gte-200",
+                  "source": "requests",
+                  "operator": "gte",
+                  "pointer": "/0/http_status",
+                  "value": 200
+                },
+                {
+                  "id": "submit-http-lt-300",
+                  "source": "requests",
+                  "operator": "lt",
+                  "pointer": "/0/http_status",
+                  "value": 300
+                },
+                {
+                  "id": "submit-id",
+                  "source": "requests",
+                  "operator": "regex",
+                  "pointer": "/0/response/id",
+                  "value": "\\S"
+                },
+                {
+                  "id": "polled",
+                  "source": "metrics",
+                  "operator": "gt",
+                  "pointer": "/poll_count",
+                  "value": 0
+                },
+                {
+                  "id": "query-http-gte-200",
+                  "source": "http.status",
+                  "operator": "gte",
+                  "value": 200
+                },
+                {
+                  "id": "query-http-lt-300",
+                  "source": "http.status",
+                  "operator": "lt",
+                  "value": 300
+                },
+                {
+                  "id": "same-task-id",
+                  "source": "response",
+                  "operator": "equals",
+                  "pointer": "/id",
+                  "expected_from": {
+                    "source": "requests",
+                    "pointer": "/0/response/id"
+                  }
+                },
+                {
+                  "id": "terminal",
+                  "source": "task",
+                  "operator": "equals",
+                  "pointer": "/terminal",
+                  "value": true
+                },
+                {
+                  "id": "task-status",
+                  "source": "task",
+                  "operator": "equals",
+                  "pointer": "/status",
+                  "value": "failed"
+                },
+                {
+                  "id": "task-error-code",
+                  "source": "response",
+                  "operator": "regex",
+                  "pointer": "/error/code",
+                  "value": "^(InvalidParameter|MissingParameter|InvalidImageURL)([.][A-Za-z0-9_.-]+)?$"
+                },
+                {
+                  "id": "task-error-message",
+                  "source": "response",
+                  "operator": "regex",
+                  "pointer": "/error/message",
+                  "value": "\\S"
+                },
+                {
+                  "id": "no-video",
+                  "any": [
+                    {
+                      "id": "no-video-absent",
+                      "source": "response",
+                      "operator": "not_exists",
+                      "pointer": "/content/video_url"
+                    },
+                    {
+                      "id": "no-video-null",
+                      "source": "response",
+                      "operator": "equals",
+                      "pointer": "/content/video_url",
+                      "value": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "key": "seedance.scheduling",
+  "name": "Seedance · 任务过期阈值",
+  "protocol": "seedance",
+  "description": "检查过期设置的两个端点、区间内和缺省回显。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。",
+  "cases": [
+    {
+      "case_id": "af21a9e5-1c40-53e6-bd7d-1cf4b52cda37"
+    },
+    {
+      "case_id": "f20adedf-c80d-562f-ba9d-315609a27c6a"
+    },
+    {
+      "case_id": "dba26f4d-5e80-5048-bfd5-bb03ec350399"
+    },
+    {
+      "case_id": "61b83c84-6321-5c4b-bfe7-ec07a874b4e6"
+    }
+  ],
+  "inputs": []
+}

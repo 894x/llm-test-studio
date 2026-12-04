@@ -1,0 +1,292 @@
+{
+  "schema_version": 3,
+  "id": "e8c699e0-9766-57bc-a863-476aa4b51d91",
+  "key": "s2.audio.2-5.count-10",
+  "name": "Seedance · Seedance 2.5 标准版 参考音频 10 段",
+  "description": "每段音频 2 秒且分别生成，验证音频数量上限 10，总时长仍合规。 适用模型为 Seedance 2.5 标准版。执行档位 T3。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "创作一段新的独立短片，蓝色纸船在明亮的桌面上缓慢移动，参考输入的配色与构图。"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5swZPKp9/WjhAAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "reference_image"
+            },
+            {
+              "type": "audio_url",
+              "audio_url": {
+                "url": {
+                  "$generate": "concat",
+                  "parts": [
+                    "data:audio/wav;base64,UklGRiT6AABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQD6AAAAAMQA",
+                    {
+                      "$generate": "repeat",
+                      "text": "iAFJAggDxAN8BC8F3AWDBiIHugdJCNAITAm+CSYKgwrUChkLUgt+C54Lsgu4C7ILngt+C1ILGQvUCoMKJgq+CUwJ0AhJCLoHIgeDBtwFLwV8BMQDCANJAogBxAAAADz/eP63/fj8PPyE+9H6JPp9+d74Rvi39zD3tPZC9tr1ffUs9ef0rvSC9GL0TvRI9E70YvSC9K705/Qs9X312vVC9rT2MPe390b43vh9+ST60fqE+zz8+Py3/Xj+PP8AAMQA",
+                      "count": 333
+                    },
+                    "iAFJAggDxAN8BC8F3AWDBiIHugdJCNAITAm+CSYKgwrUChkLUgt+C54Lsgu4C7ILngt+C1ILGQvUCoMK"
+                  ]
+                }
+              },
+              "role": "reference_audio"
+            },
+            {
+              "type": "audio_url",
+              "audio_url": {
+                "url": {
+                  "$generate": "concat",
+                  "parts": [
+                    "data:audio/wav;base64,UklGRiT6AABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQD6AAAAAIgB",
+                    {
+                      "$generate": "repeat",
+                      "text": "CAN8BNwFIgdJCEwJJgrUClILngu4C54LUgvUCiYKTAlJCCIH3AV8BAgDiAEAAHj++PyE+yT63vi397T22vUs9a70YvRI9GL0rvQs9dr1tPa39974JPqE+/j8eP4AAIgBCAN8BNwFIgdJCEwJJgrUClILngu4C54LUgvUCiYKTAlJCCIH3AV8BAgDiAEAAHj++PyE+yT63vi397T22vUs9a70YvRI9GL0rvQs9dr1tPa39974JPqE+/j8eP4AAIgB",
+                      "count": 333
+                    },
+                    "CAN8BNwFIgdJCEwJJgrUClILngu4C54LUgvUCiYKTAlJCCIH3AV8BAgDiAEAAHj++PyE+yT63vi397T2"
+                  ]
+                }
+              },
+              "role": "reference_audio"
+            },
+            {
+              "type": "audio_url",
+              "audio_url": {
+                "url": {
+                  "$generate": "concat",
+                  "parts": [
+                    "data:audio/wav;base64,UklGRiT6AABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQD6AAAAAEkC",
+                    {
+                      "$generate": "repeat",
+                      "text": "fASDBkkIvgnUCn4LuAt+C9QKvglJCIMGfARJAgAAt/2E+335t/dC9iz1gvRI9IL0LPVC9rf3ffmE+7f9AABJAnwEgwZJCL4J1Ap+C7gLfgvUCr4JSQiDBnwESQIAALf9hPt9+bf3QvYs9YL0SPSC9Cz1Qva39335hPu3/QAASQJ8BIMGSQi+CdQKfgu4C34L1Aq+CUkIgwZ8BEkCAAC3/YT7ffm390L2LPWC9Ej0gvQs9UL2t/d9+YT7t/0AAEkC",
+                      "count": 333
+                    },
+                    "fASDBkkIvgnUCn4LuAt+C9QKvglJCIMGfARJAgAAt/2E+335t/dC9iz1gvRI9IL0LPVC9rf3ffmE+7f9"
+                  ]
+                }
+              },
+              "role": "reference_audio"
+            },
+            {
+              "type": "audio_url",
+              "audio_url": {
+                "url": {
+                  "$generate": "concat",
+                  "parts": [
+                    "data:audio/wav;base64,UklGRiT6AABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQD6AAAAAAgD",
+                    {
+                      "$generate": "repeat",
+                      "text": "3AVJCCYKUgu4C1ILJgpJCNwFCAMAAPj8JPq399r1rvRI9K702vW39yT6+PwAAAgD3AVJCCYKUgu4C1ILJgpJCNwFCAMAAPj8JPq399r1rvRI9K702vW39yT6+PwAAAgD3AVJCCYKUgu4C1ILJgpJCNwFCAMAAPj8JPq399r1rvRI9K702vW39yT6+PwAAAgD3AVJCCYKUgu4C1ILJgpJCNwFCAMAAPj8JPq399r1rvRI9K702vW39yT6+PwAAAgD",
+                      "count": 333
+                    },
+                    "3AVJCCYKUgu4C1ILJgpJCNwFCAMAAPj8JPq399r1rvRI9K702vW39yT6+PwAAAgD3AVJCCYKUgu4C1IL"
+                  ]
+                }
+              },
+              "role": "reference_audio"
+            },
+            {
+              "type": "audio_url",
+              "audio_url": {
+                "url": {
+                  "$generate": "concat",
+                  "parts": [
+                    "data:audio/wav;base64,UklGRiT6AABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQD6AAAAAMQD",
+                    {
+                      "$generate": "repeat",
+                      "text": "Ige+CVILsgvUCtAI3AVJAnj+0fq39331YvSC9Nr1RviE+zz/CAODBkwJGQu4CxkLTAmDBggDPP+E+0b42vWC9GL0ffW399H6eP5JAtwF0AjUCrILUgu+CSIHxAMAADz83vhC9q70TvQs9TD3JPq3/YgBLwVJCIMKngt+CyYKugd8BMQA+Px9+bT25/RI9Of0tPZ9+fj8xAB8BLoHJgp+C54LgwpJCC8FiAG3/ST6MPcs9U70rvRC9t74PPwAAMQD",
+                      "count": 333
+                    },
+                    "Ige+CVILsgvUCtAI3AVJAnj+0fq39331YvSC9Nr1RviE+zz/CAODBkwJGQu4CxkLTAmDBggDPP+E+0b4"
+                  ]
+                }
+              },
+              "role": "reference_audio"
+            },
+            {
+              "type": "audio_url",
+              "audio_url": {
+                "url": {
+                  "$generate": "concat",
+                  "parts": [
+                    "data:audio/wav;base64,UklGRiT6AABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQD6AAAAAHwE",
+                    {
+                      "$generate": "repeat",
+                      "text": "SQjUCrgL1ApJCHwEAACE+7f3LPVI9Cz1t/eE+wAAfARJCNQKuAvUCkkIfAQAAIT7t/cs9Uj0LPW394T7AAB8BEkI1Aq4C9QKSQh8BAAAhPu39yz1SPQs9bf3hPsAAHwESQjUCrgL1ApJCHwEAACE+7f3LPVI9Cz1t/eE+wAAfARJCNQKuAvUCkkIfAQAAIT7t/cs9Uj0LPW394T7AAB8BEkI1Aq4C9QKSQh8BAAAhPu39yz1SPQs9bf3hPsAAHwE",
+                      "count": 333
+                    },
+                    "SQjUCrgL1ApJCHwEAACE+7f3LPVI9Cz1t/eE+wAAfARJCNQKuAvUCkkIfAQAAIT7t/cs9Uj0LPW394T7"
+                  ]
+                }
+              },
+              "role": "reference_audio"
+            },
+            {
+              "type": "audio_url",
+              "audio_url": {
+                "url": {
+                  "$generate": "concat",
+                  "parts": [
+                    "data:audio/wav;base64,UklGRiT6AABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQD6AAAAAC8F",
+                    {
+                      "$generate": "repeat",
+                      "text": "TAl+C1IL0Ah8BDz/JPpC9mL05/S39zz8iAGDBiYKsgvUCroHCAO3/d74ffVI9H313vi3/QgDugfUCrILJgqDBogBPPy39+f0YvRC9iT6PP98BNAIUgt+C0wJLwUAANH6tPaC9K70MPeE+8QA3AW+CZ4LGQtJCMQDeP59+dr1TvQs9Ub4+PxJAiIHgwq4C4MKIgdJAvj8Rvgs9U702vV9+Xj+xANJCBkLngu+CdwFxACE+zD3rvSC9LT20foAAC8F",
+                      "count": 333
+                    },
+                    "TAl+C1IL0Ah8BDz/JPpC9mL05/S39zz8iAGDBiYKsgvUCroHCAO3/d74ffVI9H313vi3/QgDugfUCrIL"
+                  ]
+                }
+              },
+              "role": "reference_audio"
+            },
+            {
+              "type": "audio_url",
+              "audio_url": {
+                "url": {
+                  "$generate": "concat",
+                  "parts": [
+                    "data:audio/wav;base64,UklGRiT6AABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQD6AAAAANwF",
+                    {
+                      "$generate": "repeat",
+                      "text": "Jgq4CyYK3AUAACT62vVI9Nr1JPoAANwFJgq4CyYK3AUAACT62vVI9Nr1JPoAANwFJgq4CyYK3AUAACT62vVI9Nr1JPoAANwFJgq4CyYK3AUAACT62vVI9Nr1JPoAANwFJgq4CyYK3AUAACT62vVI9Nr1JPoAANwFJgq4CyYK3AUAACT62vVI9Nr1JPoAANwFJgq4CyYK3AUAACT62vVI9Nr1JPoAANwFJgq4CyYK3AUAACT62vVI9Nr1JPoAANwF",
+                      "count": 333
+                    },
+                    "Jgq4CyYK3AUAACT62vVI9Nr1JPoAANwFJgq4CyYK3AUAACT62vVI9Nr1JPoAANwFJgq4CyYK3AUAACT6"
+                  ]
+                }
+              },
+              "role": "reference_audio"
+            },
+            {
+              "type": "audio_url",
+              "audio_url": {
+                "url": {
+                  "$generate": "concat",
+                  "parts": [
+                    "data:audio/wav;base64,UklGRiT6AABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQD6AAAAAIMG",
+                    {
+                      "$generate": "repeat",
+                      "text": "1Ap+C0kISQKE+0L2SPRC9oT7SQJJCH4L1AqDBgAAffks9YL0t/e3/XwEvgm4C74JfAS3/bf3gvQs9X35AACDBtQKfgtJCEkChPtC9kj0QvaE+0kCSQh+C9QKgwYAAH35LPWC9Lf3t/18BL4JuAu+CXwEt/2394L0LPV9+QAAgwbUCn4LSQhJAoT7QvZI9EL2hPtJAkkIfgvUCoMGAAB9+Sz1gvS397f9fAS+CbgLvgl8BLf9t/eC9Cz1ffkAAIMG",
+                      "count": 333
+                    },
+                    "1Ap+C0kISQKE+0L2SPRC9oT7SQJJCH4L1AqDBgAAffks9YL0t/e3/XwEvgm4C74JfAS3/bf3gvQs9X35"
+                  ]
+                }
+              },
+              "role": "reference_audio"
+            },
+            {
+              "type": "audio_url",
+              "audio_url": {
+                "url": {
+                  "$generate": "concat",
+                  "parts": [
+                    "data:audio/wav;base64,UklGRiT6AABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQD6AAAAACIH",
+                    {
+                      "$generate": "repeat",
+                      "text": "UgvUCtwFeP6392L02vWE+wgDTAm4C0wJCAOE+9r1YvS393j+3AXUClILIgcAAN74rvQs9ST6iAFJCJ4LJgp8BPj8tPZI9LT2+Px8BCYKngtJCIgBJPos9a703vgAACIHUgvUCtwFeP6392L02vWE+wgDTAm4C0wJCAOE+9r1YvS393j+3AXUClILIgcAAN74rvQs9ST6iAFJCJ4LJgp8BPj8tPZI9LT2+Px8BCYKngtJCIgBJPos9a703vgAACIH",
+                      "count": 333
+                    },
+                    "UgvUCtwFeP6392L02vWE+wgDTAm4C0wJCAOE+9r1YvS393j+3AXUClILIgcAAN74rvQs9ST6iAFJCJ4L"
+                  ]
+                }
+              },
+              "role": "reference_audio"
+            }
+          ],
+          "duration": 4,
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-gte-200",
+          "source": "requests",
+          "operator": "gte",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "submit-http-lt-300",
+          "source": "requests",
+          "operator": "lt",
+          "pointer": "/0/http_status",
+          "value": 300
+        },
+        {
+          "id": "submit-id",
+          "source": "requests",
+          "operator": "regex",
+          "pointer": "/0/response/id",
+          "value": "\\S"
+        },
+        {
+          "id": "polled",
+          "source": "metrics",
+          "operator": "gt",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "query-http-gte-200",
+          "source": "http.status",
+          "operator": "gte",
+          "value": 200
+        },
+        {
+          "id": "query-http-lt-300",
+          "source": "http.status",
+          "operator": "lt",
+          "value": 300
+        },
+        {
+          "id": "same-task-id",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/id",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/id"
+          }
+        },
+        {
+          "id": "terminal",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/terminal",
+          "value": true
+        },
+        {
+          "id": "task-status",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "succeeded"
+        },
+        {
+          "id": "video-url",
+          "source": "response",
+          "operator": "http_url",
+          "pointer": "/content/video_url"
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    }
+  }
+}

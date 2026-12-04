@@ -1,0 +1,145 @@
+{
+  "schema_version": 3,
+  "id": "5002b686-6474-54ab-a05f-06efb15a2906",
+  "key": "s2.failure.first-last-fixed-ratio",
+  "name": "Seedance · 2.5 首尾帧固定比例导致任务失败",
+  "description": "帧模式只支持 adaptive。断言创建成功且轮询返回 failed 和 TaskTypeConstraint。 适用模型为 Seedance 2.5、2.5 Flash。执行档位 T2。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "创作一段新的独立短片，蓝色纸船在明亮的桌面上缓慢移动，参考输入的配色与构图。"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5swZPKp9/WjhAAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "first_frame"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5swdP6cvaO9DAAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "last_frame"
+            }
+          ],
+          "duration": 4,
+          "resolution": "480p",
+          "ratio": "9:16"
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-gte-200",
+          "source": "requests",
+          "operator": "gte",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "submit-http-lt-300",
+          "source": "requests",
+          "operator": "lt",
+          "pointer": "/0/http_status",
+          "value": 300
+        },
+        {
+          "id": "submit-id",
+          "source": "requests",
+          "operator": "regex",
+          "pointer": "/0/response/id",
+          "value": "\\S"
+        },
+        {
+          "id": "polled",
+          "source": "metrics",
+          "operator": "gt",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "query-http-gte-200",
+          "source": "http.status",
+          "operator": "gte",
+          "value": 200
+        },
+        {
+          "id": "query-http-lt-300",
+          "source": "http.status",
+          "operator": "lt",
+          "value": 300
+        },
+        {
+          "id": "same-task-id",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/id",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/id"
+          }
+        },
+        {
+          "id": "terminal",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/terminal",
+          "value": true
+        },
+        {
+          "id": "task-status",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "failed"
+        },
+        {
+          "id": "error-code",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/error/code",
+          "value": "InvalidParameter.TaskTypeConstraint"
+        },
+        {
+          "id": "error-message",
+          "source": "response",
+          "operator": "regex",
+          "pointer": "/error/message",
+          "value": "\\S"
+        },
+        {
+          "id": "no-video",
+          "any": [
+            {
+              "id": "no-video-absent",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/content/video_url"
+            },
+            {
+              "id": "no-video-null",
+              "source": "response",
+              "operator": "equals",
+              "pointer": "/content/video_url",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    }
+  }
+}

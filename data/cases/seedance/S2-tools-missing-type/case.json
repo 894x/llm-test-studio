@@ -1,0 +1,84 @@
+{
+  "schema_version": 3,
+  "id": "08e19ece-48ac-56da-a36d-414be848daee",
+  "key": "s2.tools.missing-type",
+  "name": "Seedance · tools 缺少 type",
+  "description": "校验工具配置的结构或枚举错误。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。执行档位 T2。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "一只蓝色纸船顺着水流在浅水渠里向前漂，固定机位，柔和的自然光。"
+            }
+          ],
+          "duration": 4,
+          "resolution": "480p",
+          "ratio": "16:9",
+          "tools": [
+            {}
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-400",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/http_status",
+          "value": 400
+        },
+        {
+          "id": "no-poll",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "no-task-id",
+          "any": [
+            {
+              "id": "no-task-id-absent",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/id"
+            },
+            {
+              "id": "no-task-id-null",
+              "source": "response",
+              "operator": "equals",
+              "pointer": "/id",
+              "value": null
+            }
+          ]
+        },
+        {
+          "id": "error-code",
+          "source": "response",
+          "operator": "regex",
+          "pointer": "/error/code",
+          "value": "^(InvalidParameter|MissingParameter)([.][A-Za-z0-9_.-]+)?$"
+        },
+        {
+          "id": "error-message",
+          "source": "response",
+          "operator": "regex",
+          "pointer": "/error/message",
+          "value": "\\S"
+        }
+      ],
+      "workflow": {
+        "mode": "submit"
+      }
+    }
+  }
+}

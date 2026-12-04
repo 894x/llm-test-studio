@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "key": "seedance.priority",
+  "name": "Seedance · 任务优先级",
+  "protocol": "seedance",
+  "description": "检查优先级的端点、缺省回显及越界或类型错误。 适用模型为 Seedance 2.0 系列和 Seedance 2.5 标准版。",
+  "cases": [
+    {
+      "case_id": "fe82f1c6-9267-5eae-a735-fd6b757b2a20"
+    },
+    {
+      "case_id": "298cf230-8fc4-5cfb-bd5b-813967b74dee"
+    },
+    {
+      "case_id": "c2cadb98-4e65-5318-821c-682a87cc3469"
+    },
+    {
+      "case_id": "a3eb94aa-9eba-5b85-8fa8-56bec023e54f"
+    },
+    {
+      "case_id": "2436999a-9d7d-5122-b591-9100ac1a8127"
+    },
+    {
+      "case_id": "f3d74b3d-c524-5090-93ae-104fde64285e"
+    },
+    {
+      "case_id": "947fa5af-a0ed-5114-8e4a-d5a14f80aedc"
+    }
+  ],
+  "inputs": []
+}

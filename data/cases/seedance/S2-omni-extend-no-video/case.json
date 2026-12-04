@@ -1,0 +1,89 @@
+{
+  "schema_version": 3,
+  "id": "f2443444-1399-5c1f-8599-37ab43f2cd5f",
+  "key": "s2.omni.extend.no-video",
+  "name": "Seedance · 2.5 extend 缺少参考视频",
+  "description": "显式选择此任务类型时，提交前置校验要求至少一段参考视频。 适用模型为 Seedance 2.5、2.5 Flash。执行档位 T2。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "创作一段新的独立短片，蓝色纸船在明亮的桌面上缓慢移动，参考输入的配色与构图。"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5swZPKp9/WjhAAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "reference_image"
+            }
+          ],
+          "duration": -1,
+          "resolution": "480p",
+          "ratio": "adaptive",
+          "omni_reference_task_type": "extend"
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-400",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/http_status",
+          "value": 400
+        },
+        {
+          "id": "no-poll",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "no-task-id",
+          "any": [
+            {
+              "id": "no-task-id-absent",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/id"
+            },
+            {
+              "id": "no-task-id-null",
+              "source": "response",
+              "operator": "equals",
+              "pointer": "/id",
+              "value": null
+            }
+          ]
+        },
+        {
+          "id": "error-code",
+          "source": "response",
+          "operator": "regex",
+          "pointer": "/error/code",
+          "value": "^(InvalidParameter|MissingParameter)([.][A-Za-z0-9_.-]+)?$"
+        },
+        {
+          "id": "error-message",
+          "source": "response",
+          "operator": "regex",
+          "pointer": "/error/message",
+          "value": "\\S"
+        }
+      ],
+      "workflow": {
+        "mode": "submit"
+      }
+    }
+  }
+}

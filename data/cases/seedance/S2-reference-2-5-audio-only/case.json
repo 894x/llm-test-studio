@@ -1,0 +1,120 @@
+{
+  "schema_version": 3,
+  "id": "2c1ec285-4643-5b2c-8271-260a66c96fa5",
+  "key": "s2.reference.2-5.audio-only",
+  "name": "Seedance · 2.5 仅音频参考",
+  "description": "不传图片、视频和文本，验证 2.5 允许单独提供参考音频。 适用模型为 Seedance 2.5、2.5 Flash。执行档位 T1。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "audio_url",
+              "audio_url": {
+                "url": {
+                  "$generate": "concat",
+                  "parts": [
+                    "data:audio/wav;base64,UklGRiT6AABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQD6AAAAAMQA",
+                    {
+                      "$generate": "repeat",
+                      "text": "iAFJAggDxAN8BC8F3AWDBiIHugdJCNAITAm+CSYKgwrUChkLUgt+C54Lsgu4C7ILngt+C1ILGQvUCoMKJgq+CUwJ0AhJCLoHIgeDBtwFLwV8BMQDCANJAogBxAAAADz/eP63/fj8PPyE+9H6JPp9+d74Rvi39zD3tPZC9tr1ffUs9ef0rvSC9GL0TvRI9E70YvSC9K705/Qs9X312vVC9rT2MPe390b43vh9+ST60fqE+zz8+Py3/Xj+PP8AAMQA",
+                      "count": 333
+                    },
+                    "iAFJAggDxAN8BC8F3AWDBiIHugdJCNAITAm+CSYKgwrUChkLUgt+C54Lsgu4C7ILngt+C1ILGQvUCoMK"
+                  ]
+                }
+              },
+              "role": "reference_audio"
+            }
+          ],
+          "duration": 4,
+          "resolution": "480p",
+          "ratio": "16:9",
+          "omni_reference_task_type": "reference"
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-gte-200",
+          "source": "requests",
+          "operator": "gte",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "submit-http-lt-300",
+          "source": "requests",
+          "operator": "lt",
+          "pointer": "/0/http_status",
+          "value": 300
+        },
+        {
+          "id": "submit-id",
+          "source": "requests",
+          "operator": "regex",
+          "pointer": "/0/response/id",
+          "value": "\\S"
+        },
+        {
+          "id": "polled",
+          "source": "metrics",
+          "operator": "gt",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "query-http-gte-200",
+          "source": "http.status",
+          "operator": "gte",
+          "value": 200
+        },
+        {
+          "id": "query-http-lt-300",
+          "source": "http.status",
+          "operator": "lt",
+          "value": 300
+        },
+        {
+          "id": "same-task-id",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/id",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/id"
+          }
+        },
+        {
+          "id": "terminal",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/terminal",
+          "value": true
+        },
+        {
+          "id": "task-status",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "succeeded"
+        },
+        {
+          "id": "video-url",
+          "source": "response",
+          "operator": "http_url",
+          "pointer": "/content/video_url"
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    }
+  }
+}

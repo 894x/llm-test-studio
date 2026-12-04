@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "key": "seedance.image-boundaries",
+  "name": "Seedance · 参考图尺寸与宽高比",
+  "protocol": "seedance",
+  "description": "使用内联 PNG 验证图片边长 300–6000 px 及宽高比 0.4–2.5 的边界。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。",
+  "cases": [
+    {
+      "case_id": "46bca05a-1dd6-5754-809f-95ac23d035a4"
+    },
+    {
+      "case_id": "10a527ea-8dae-5721-ad3b-502cc4f2f25b"
+    },
+    {
+      "case_id": "8ca5c491-ecb4-55ff-8fdf-56d9c1c4ee36"
+    },
+    {
+      "case_id": "59043736-4c91-50b9-9ebc-71d69febcfa8"
+    },
+    {
+      "case_id": "b52b29b6-27a9-5f0f-9b6d-54fc700e9f7f"
+    },
+    {
+      "case_id": "15a3bb3d-605a-5bb0-bcfc-2e6adc4298f0"
+    },
+    {
+      "case_id": "afddd457-0be6-5ec1-9385-6a347bd1aa9d"
+    },
+    {
+      "case_id": "d60aba6f-b738-503f-984f-89afe444e349"
+    },
+    {
+      "case_id": "3a14124f-b366-5531-aea0-d08d39bc1f91"
+    },
+    {
+      "case_id": "a12259f7-d814-5a5d-b01d-5d81e2786564"
+    },
+    {
+      "case_id": "c88b01e3-9216-55e8-b9da-f4bce5960b9e"
+    },
+    {
+      "case_id": "2b2c7241-bc90-5f59-bf67-d5dd8b7567bf"
+    }
+  ],
+  "inputs": []
+}

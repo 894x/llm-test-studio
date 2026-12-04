@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "key": "seedance.audio-duration-2-5",
+  "name": "Seedance · 2.5 参考音频时长",
+  "protocol": "seedance",
+  "description": "覆盖单段 30 秒及总计 30 秒的界内和界外请求。 适用模型为 Seedance 2.5、2.5 Flash。",
+  "cases": [
+    {
+      "case_id": "886e618f-763b-584e-880a-9842f1c97b28"
+    },
+    {
+      "case_id": "1affcbf0-9397-5bff-b22e-7d44738a2b12"
+    },
+    {
+      "case_id": "d6e9cdd7-89b9-567c-8ab9-87e42758385c"
+    },
+    {
+      "case_id": "178366e8-4c45-54e0-9608-553f3991e863"
+    }
+  ],
+  "inputs": []
+}

@@ -1,0 +1,79 @@
+{
+  "schema_version": 3,
+  "id": "a8dff90b-15ce-5598-8ba0-8fd9f0518d26",
+  "key": "s2.draft.missing-id",
+  "name": "Seedance · 样片对象缺 id",
+  "description": "基于样片创建正式视频时，样片任务 ID 必填。 适用模型为 Seedance 2.5 标准版。执行档位 T2。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "draft_task",
+              "draft_task": {}
+            }
+          ],
+          "resolution": "1080p"
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-400",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/http_status",
+          "value": 400
+        },
+        {
+          "id": "no-poll",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "no-task-id",
+          "any": [
+            {
+              "id": "no-task-id-absent",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/id"
+            },
+            {
+              "id": "no-task-id-null",
+              "source": "response",
+              "operator": "equals",
+              "pointer": "/id",
+              "value": null
+            }
+          ]
+        },
+        {
+          "id": "error-code",
+          "source": "response",
+          "operator": "regex",
+          "pointer": "/error/code",
+          "value": "^(InvalidParameter|MissingParameter)([.][A-Za-z0-9_.-]+)?$"
+        },
+        {
+          "id": "error-message",
+          "source": "response",
+          "operator": "regex",
+          "pointer": "/error/message",
+          "value": "\\S"
+        }
+      ],
+      "workflow": {
+        "mode": "submit"
+      }
+    }
+  }
+}
