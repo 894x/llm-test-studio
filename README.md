@@ -1,117 +1,51 @@
-<p align="right">
-  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
+<p align="center">
+  <img src="apps/desktop/build/appicon.png" width="64" height="64" alt="LLM Test Studio app icon">
+</p>
+
+<h1 align="center">LLM Test Studio</h1>
+
+<p align="center">
+  <strong>Open-source LLM API testing and benchmarking.</strong><br>
+  Test OpenAI-compatible APIs, validate native OpenAI Responses and Anthropic Messages,
+  and compare performance across AI gateways, model providers, and self-hosted endpoints.
 </p>
 
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="LLM Test Studio is a local-first acceptance and benchmarking studio for LLM providers, gateways, and deployments">
+  <strong><a href="https://github.com/894x/llm-test-studio/releases/latest">Download for Windows or macOS</a></strong><br>
+  <a href="#cli-examples">Go CLI</a> ·
+  <a href="#documentation">Docs</a> ·
+  <a href="README.zh-CN.md">简体中文</a>
 </p>
 
 <p align="center">
-  <strong>A local-first acceptance and benchmarking studio for LLM providers, gateways, and deployments.</strong><br>
-  Run the same versioned tests across every channel, measure compatibility and performance, and keep the evidence behind every release decision.
+  <img src="assets/readme/hero.svg" width="100%" alt="Reuse JSON test cases across model channels, then compare reports with token timing and SLA results">
 </p>
 
-<p align="center">
-  <code>Wails + React desktop</code> · <code>Go CLI</code> · <code>SQLite</code> · <code>OS credential store</code>
-</p>
+## Desktop preview
 
-> [!NOTE]
-> LLM Test Studio is publicly available under Apache-2.0. See the [compatibility and data-upgrade policy](doc/compatibility-policy.md) before changing released contracts or upgrading stored data.
+[![LLM Test Studio desktop app showing the reusable API test case catalog and case revision details](doc/images/llm-test-studio-cases.png)](doc/images/llm-test-studio-cases.png)
 
-New in [v0.2.2](doc/releases/v0.2.2.md): Chat streaming final-usage compatibility and consistent report status badges. Update remote runners separately to use the parser fix; existing data formats and historical conclusions remain unchanged.
+<p align="center"><sub>The desktop case catalog shows the request, execution policy, and revision details for each test.</sub></p>
 
-## Product proof
+## What you can test
 
-<p align="center">
-  <img src="./doc/images/llm-test-studio-cases.png" width="100%" alt="The real LLM Test Studio Windows desktop application showing reusable test cases and revision-aware case details">
-</p>
-
-<p align="center"><sub>Real Windows desktop build · revision-aware case catalog · no concept mockup or generated UI</sub></p>
-
-The case catalog is the center of the product, not a setup screen hidden behind a run. Cases remain inspectable, revisioned assets that can be assembled into suites and plans, executed against different provider or gateway endpoints, and traced into reports.
-
-## Accept a channel before production
-
-A successful HTTP response does not prove that an LLM endpoint is ready to carry production traffic. The same logical model can behave differently across providers, gateways, regions, or private deployments. LLM Test Studio turns that uncertainty into a repeatable acceptance decision:
-
-- **Protocol compatibility** — verify request parameters, streaming events, tool calls, multimodal inputs, usage fields, and error behavior.
-- **Capability truth** — prove that an advertised model or endpoint actually supports the behavior your application depends on.
-- **Performance under load** — measure latency, token timing, throughput, queue delay, and scheduler pressure with single, fixed-concurrency, or open-loop traffic.
-- **Operational reliability** — separate transport, protocol, semantic, timeout, and SLA failures instead of reducing them to one success rate.
-- **Auditable evidence** — pin the exact case, target, load profile, SLA, and environment behind each conclusion.
-
-Gateways route production traffic. LLM Test Studio validates those routes before launch and after a provider, model, gateway, or deployment changes.
-
-## Why case-first testing
-
-Most LLM tests begin as a prompt, a script, or a one-off dashboard run. That is useful for exploration, but difficult to reuse or audit later. LLM Test Studio treats the test definition as a durable asset:
-
-- **Cases outlive runs** — requests, expected behavior, and assertions live in portable `case.json` files.
-- **Intent stays separate from infrastructure** — a logical model maps to the upstream model name used by each channel, so the same case can exercise different providers or gateways.
-- **Every run is reproducible** — the plan, model, channel, case revisions, load profile, SLA, and environment are pinned into an immutable snapshot.
-- **Conclusions keep their evidence** — request results distinguish transport, protocol, semantic, and SLA failures before producing one sealed report model.
-- **Desktop and automation agree** — the Wails application and script-friendly CLI use the same Go Application Core and domain rules.
-
-## From channel acceptance to evidence
-
-```text
-Versioned Test Case ──> Suite ──> Plan ──> Immutable Run Snapshot
-                           targets + load + SLA          │
-                                                          ▼
-                                           Results + Evidence ──> Report
-```
-
-The reusable boundary is the exact case revision. Suites group Case references; plans define their ordered execution, inputs, load, timeouts and SLA thresholds; runs resolve current revisions, bind the selected channel/model, and freeze the complete input before execution. This keeps test intent independent from the provider-specific endpoint that happens to serve the model.
+- **LLM API compatibility.** Validate request parameters, server-sent events (SSE), tool calls, structured output, multimodal inputs, token usage, and expected errors.
+- **LLM load testing.** Run single requests, fixed concurrency, or open-loop requests per second. Measure end-to-end latency, time to first token (TTFT), time per output token (TPOT), throughput, and SLA failures.
+- **AI gateway and provider comparison.** Run the same test plan for one logical model across channels, then compare 2–16 saved functional or performance reports against a baseline. Inspect request evidence or export the comparison.
+- **Video generation API testing.** Test Seedance, Wan, and MiniMax video APIs with model-specific request cases, task polling, and expected parameter errors where covered.
+- **LLM dataset evaluation.** Run local Inspect AI evaluations on datasets such as GSM8K, AIME, and MMLU-Pro. Read per-sample scores in the desktop app.
 
 ## Quick start
 
-### Use a desktop release
+1. Download the Windows amd64 installer or macOS Universal DMG from [GitHub Releases](https://github.com/894x/llm-test-studio/releases/latest). ZIP packages are also available.
+2. In the desktop app, open Quick Test. Choose a saved channel or enter your API endpoint, upstream model ID, protocol, and credentials.
+3. Start with a connectivity or functional check. Open the run report to inspect assertion results and request evidence. Use a performance test when you need latency and throughput measurements.
 
-Check [GitHub Releases](https://github.com/894x/llm-test-studio/releases) for available builds. Tagged releases are configured for Windows amd64 installers and archives, plus macOS universal DMG and ZIP packages. Linux does not currently have a packaged desktop release.
+Read the [release notes](https://github.com/894x/llm-test-studio/releases) for platform packages and upgrade requirements. Back up an existing workspace and check the [compatibility and data-upgrade policy](doc/compatibility-policy.md) before upgrading.
 
-Pushing a `v*` version tag runs the shared CI workflow against that tagged commit. Go checks, frontend checks, and the full-history secret scan must all pass before packaging and GitHub Release publication can start.
+### CLI examples
 
-### Build the desktop application
-
-Requirements: Go 1.26+ with the Go 1.26.11 toolchain, Node.js 24, pnpm 10.30.3, and Wails v2.15.0.
-
-```bash
-go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
-wails version
-
-cd apps/desktop/frontend
-pnpm install --frozen-lockfile
-pnpm test
-pnpm build
-
-cd ..
-wails build -nosyncgomod
-```
-
-Use `wails dev -nosyncgomod` instead of `wails build -nosyncgomod` for desktop development. On first start, structured application data is created below the operating system's user configuration directory.
-
-### Build the CLI
-
-```bash
-go build -o llm-test-studio ./cmd/llm-test-studio
-./llm-test-studio doctor --format human
-```
-
-On Windows PowerShell, run the binary as `.\llm-test-studio.exe`.
-
-
-### Current protocol runtime
-
-Desktop and CLI audit execution share the protocol runtime for `openai-chat`, `openai-responses`, `anthropic-messages`, `seedance`, `wan-video`, `minimax-video`, `openai-video`, and `video-generations`. The two gateway video protocols use `/v1/videos` and `/v1/video/generations`, respectively. Case files use schema 2 or 3 with an explicit stable ID and protocol-keyed `definitions`; each definition owns its native inputs, body, workflow and assertions. A Suite selects one protocol and uses schema 1 with ordered Case references and input bindings. Plans retain per-entry load, warmup, settings and seed. The Run binds one model, channel and credential.
-
-CLI `audit run --seed 42 --inputs '{"prompt":"Hello"}'` accepts only inputs declared by selected Cases. Omit `--inputs` to use their declared defaults. `--all-cases` selects enabled automatic Cases; manual/disabled selections fail explicitly. `--dry-run` prepares requests without network calls or verification claims. Waiting is authored as `workflow.mode`, replacing `--no-wait`.
-
-The built-in catalog contains 1,123 Cases, 104 Suites and 34 Plans. The K3 Responses foundation Suite contains 230 enabled automatic Cases; see the [Kimi catalog](data/cases/kimi-k3/README.md) for applicability and coverage gaps. Models and credentials belong to Run binding. Empty assertions produce observation-only results and do not inflate verification pass rates. See [multi-protocol Cases and native text APIs](doc/design/multi-protocol-cases.md) for format changes and historical-data impact.
-
-<details>
-<summary><strong>CLI examples</strong></summary>
-
-List the built-in OpenAI-compatible cases (including Kimi models):
+From a source checkout, list the built-in OpenAI-compatible Chat test cases without calling a provider:
 
 ```bash
 go run ./cmd/llm-test-studio audit list \
@@ -120,7 +54,7 @@ go run ./cmd/llm-test-studio audit list \
   --format human
 ```
 
-Run one compatibility case in Bash or another POSIX shell:
+Run the non-streaming usage compatibility check against your gateway in Bash. Replace the example URL, model ID, and key with your own values. Add `--dry-run` to preview the request without sending it.
 
 ```bash
 API_AUDIT_API_KEY='replace-me' go run ./cmd/llm-test-studio audit run \
@@ -132,7 +66,7 @@ API_AUDIT_API_KEY='replace-me' go run ./cmd/llm-test-studio audit run \
   --format human
 ```
 
-Run a fixed-concurrency load test:
+Run a streaming load test with 100 requests and up to 10 concurrent requests:
 
 ```bash
 LOADTEST_API_KEY='replace-me' \
@@ -147,124 +81,86 @@ go run ./cmd/llm-test-studio load run \
   --output load-result.json
 ```
 
-Use `--rate` with `--duration` for open-loop scheduling. Use `--request-file data/cases/<group>/<case>/case.json` to load a case request body. Both `http://` and `https://` endpoints are supported; use HTTPS whenever transport confidentiality is required.
+For open-loop load, use `--rate` and `--duration` in place of `--requests` and `--concurrency`. `--request-file` accepts a JSON request body or a `case.json` file. In PowerShell, set credentials with `$env:API_AUDIT_API_KEY = 'replace-me'` or `$env:LOADTEST_API_KEY = 'replace-me'` before running the corresponding command. The load command takes the full endpoint URL.
 
-Avoid passing credentials directly as command arguments because shells may retain them in history. Windows PowerShell users can set the same variables with `$env:VARIABLE_NAME = 'value'` before running a command.
+## How tests and reports work
 
-</details>
+1. A **Case** defines a request, workflow, and assertions for each supported protocol. A **Suite** groups Cases for one protocol.
+2. A **Plan** sets the execution order, inputs, load, timeouts, and SLA thresholds. Each channel maps a logical model to its upstream model ID.
+3. A **Run** binds the target and credential, then freezes the selected Case revisions and execution settings in a snapshot. The **Report** records request observations and assertion outcomes, and supports export as JSON, standalone HTML, PNG, or PDF.
 
-## What you can run
+The desktop app and CLI share a Go runtime. Cases, Suites, and Plans are file-backed, run history and reports use local SQLite, and saved channel keys use the operating system credential store. Desktop test requests go to the configured endpoint. See [report comparison](doc/design/report-comparison.md) for how saved results, baselines, and differences are aligned.
 
-- Smoke-test a URL, model, or saved channel without first building a full catalog.
-- Create and maintain built-in or user-authored test cases.
-- Group exact case revisions into reusable suites and plans.
-- Run single-request, fixed-concurrency, or open-loop tests with request timeouts and SLA thresholds.
-- Exercise OpenAI Chat, OpenAI Responses, Anthropic Messages, Kimi, GLM, Seedance, Wan, and MiniMax compatibility cases with native Go execution engines.
-- Compare one logical model across two or more configured channels.
-- Run local dataset evaluations with Inspect AI, manage downloads and caches, and inspect per-sample scores and reports. See the [data testing guide](doc/benchmark-testing.md).
-- Compare 2–8 archived functional or performance reports with a selectable baseline, difference filtering, and visual exports. See [report comparison](doc/design/report-comparison.md).
-- Inspect run history, request-level results, latency and token metrics, failure dimensions, SLA conclusions, and environment snapshots.
-- Export the same report as JSON, standalone HTML, PNG, or PDF.
-- Run compatibility audits and load tests from the CLI with stable JSON, JSONL, or human-readable output.
+## Built-in test case library
 
-## Built-in case library
-
-The repository currently includes 1,123 portable Cases, counted by authoring directory and unique Case ID:
-
-| Case directory | Cases | Focus |
-| --- | ---: | --- |
-| `openai-chat` | 517 | Chat compatibility, Kimi and GLM contracts, streaming, tools, reasoning, multimodal inputs, and usage |
-| `openai-responses` | 208 | K3 native Responses parameters, tools, reasoning, structured output, caching, and rejection boundaries |
-| `kimi-cache-usage` | 20 | Cache usage, response headers, and TTL evidence across three text protocols |
-| `kimi-cache-ttl` | 2 | Delayed cache reads with JSON/SSE definitions across three text protocols |
-| `kimi-protocol` | 4 | Response structure, streaming integrity, reasoning output, and usage consistency |
-| `seedance` | 6 | Text, image, video, and mixed-reference video requests |
-| `wan-video` | 216 | Wan video creation, task polling, model-specific boundaries, and media fixture templates |
-| `minimax-video` | 149 | MiniMax H3 creation, polling, parameter rejection, and media-dependent scenarios |
-| `gateway-video` | 1 | Gateway video connectivity for Wan 3, MiniMax H3, and Seedance |
-| **Total** | **1,123** | **808 enabled automatic Cases, 107 enabled manual Cases, and 208 disabled Cases** |
-
-Kimi Chat Cases are included in `openai-chat`. Some Cases in that directory also define native `openai-responses` or `anthropic-messages` behavior under the same ID; these definitions are not counted again. The 104 Suites cover all eight runtime protocols. The 34 built-in Plans include 18 performance presets (six per text protocol: quick check, baseline, sustained load, capacity steps, uncached input, and cached suffix), three input-token staircase Plans, and 13 functional or mixed Plans.
-
-Built-in Cases are starting points, not a claim that every Case applies to every model. Counts include manual scenarios and disabled templates; only enabled automatic Cases can be selected for automated execution. Protocol compatibility is validated before a Plan can run.
-
-User cases are stored as `data/cases/<group>/<case>/case.json` beside the desktop executable. They can be copied, reviewed, versioned, and shared without including API keys. A user case overrides a built-in case with the same identity when the two sources are merged.
-
-Authored data uses the following layout. Source paths are relative to the repository root; desktop paths are relative to the executable, including `apps/desktop/build/bin` during Wails development and local builds.
-
-| Data | Source / desktop path |
+| API or model family | Where to start |
 | --- | --- |
-| Cases | `data/cases/<group>/<case>/case.json` |
-| Suites | `data/suites/<group>/<suite>/suite.json` |
-| Model profile fixtures (source only) | `data/definitions/models/*.json` |
-| User models | `data/models.json` |
-| Channels and model mappings | `data/channels.json` |
-| Built-in performance Plans (source, embedded) | `data/performanceplans/*.json` |
-| User Plans | `data/plans/<id>.json` |
+| **OpenAI-compatible Chat Completions** | [Chat cases](data/cases/openai-chat) cover streaming, tool calls, reasoning, multimodal inputs, usage, and error handling. |
+| **OpenAI Responses and Anthropic Messages** | [Native text API guide](doc/design/multi-protocol-cases.md) explains supported protocols and how a shared Case ID can carry separate native requests and assertions. |
+| **Kimi and GLM** | [Kimi K3 case catalog](data/cases/kimi-k3/README.md) and [GLM 5.3 API cases](doc/cases/glm-5.3/README.en.md) describe model-specific scenarios and coverage limits. |
+| **Seedance, Wan, and MiniMax video** | Browse [Seedance cases](data/cases/seedance), [Wan video API cases](data/cases/wan-video/README.en.md), and [MiniMax H3 video API cases](data/cases/minimax-video/README.en.md). |
 
-Built-in Cases, Suites and performance Plans are embedded from `data/` into the executable; a fresh release needs no external catalog copy. Desktop edits and catalog lock files are written under the executable's `data/` directory. CLI commands default `--cases-root` to `data/cases` relative to the working directory; use an explicit path when launching elsewhere.
+Select cases for the target's protocol and model. Automated runs use enabled automatic Cases. The catalog also includes manual scenarios and disabled templates.
 
-For an existing installation, close the app and move its adjacent `cases/`, `suites/`, `plans/`, `models.json`, and `channels.json` into `data/`, including revision files and lock sidecars. Keep the executable in the same installation directory so existing keyring credentials remain accessible. The app reads only the new paths. SQLite run history, reports, and logs retain their existing user-configuration locations.
+## Frequently asked questions
 
-## Domain model
+### Can I test an OpenAI-compatible gateway with a custom Base URL?
 
-| Concept                 | Meaning                                                                                     |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| **Model**         | The logical model being evaluated, independent of a provider-specific model name.           |
-| **Channel**       | A callable service path with a Base URL, protocol, enabled state, and credential reference. |
-| **Channel Model** | The upstream model name used for a logical model on a specific channel.                     |
-| **Test Case**     | A versioned request, expected outcome, and assertion set.                                   |
-| **Suite**         | A reusable collection of exact test case revisions.                                         |
-| **Plan**          | Test intent: cases, candidate targets, load profile, and SLA thresholds.                    |
-| **Run**           | One execution with an immutable input snapshot.                                             |
-| **Report**        | The validated conclusion shared by JSON, HTML, PNG, and PDF exports.                        |
+Yes. Configure the gateway Base URL, the upstream model ID it accepts, and the API key. Use a connectivity check first, then run Chat Completions cases for the features your application calls, such as SSE streaming, tool calling, or token usage.
 
-## Architecture
+### How do I compare two providers serving the same model?
 
-```text
-Wails + React desktop ──┐
-                        ├── Go Application Core ──┬── execution engines
-llm-test-studio CLI ────┘                         ├── SQLite repository
-                                                  ├── OS credential store
-                                                  ├── filesystem authored catalog
-                                                  └── report renderer
+Map the same logical model to each provider's upstream model ID. Run the same Plan with matching inputs and load on both channels. Open the saved reports in the comparison view to check changed results and review the evidence for each case.
+
+### Can I use the CLI for automated API regression checks?
+
+Yes. Use `audit list` to discover cases, `audit run` for compatibility checks, and `load run` for load testing. Audit output supports human-readable, JSON, and JSONL formats. `audit run --dry-run` prepares requests without sending them. Cases with empty assertions produce observations only.
+
+### Which platforms have downloads?
+
+Desktop packages are available for Windows amd64 and macOS Universal (Intel and Apple Silicon). Linux amd64 and arm64 assets are remote runners. Check the [release assets](https://github.com/894x/llm-test-studio/releases/latest) for your version.
+
+## Documentation
+
+- [Dataset evaluation with Inspect AI](doc/benchmark-testing.md)
+- [Functional and performance report comparison](doc/design/report-comparison.md)
+- [Case formats and native protocol behavior](doc/design/multi-protocol-cases.md)
+- [Workspace upgrades and downgrade requirements](doc/compatibility-policy.md)
+- [Remote runner upgrades](doc/architecture/remote-runner-upgrade.md)
+- [Release notes](https://github.com/894x/llm-test-studio/releases) and [unreleased changes](doc/releases/unreleased.md)
+- [Contribution guide](CONTRIBUTING.md) and [AI documentation index](llms.txt)
+
+## Build from source
+
+### Desktop
+
+Use Go 1.26.11, Node.js 24, pnpm 10.30.3, and Wails CLI v2.15.0. Run `wails version` and confirm it reports `v2.15.0` before building.
+
+```bash
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
+wails version
+
+cd apps/desktop/frontend
+pnpm install --frozen-lockfile
+pnpm test
+pnpm build
+
+cd ..
+wails build -nosyncgomod
 ```
 
-The desktop and CLI share the same application services and domain rules. There is no Python or Streamlit runtime.
+Use `wails dev -nosyncgomod` for desktop development. The application creates its operational data under the operating system's user configuration directory.
 
-<details>
-<summary><strong>Repository map</strong></summary>
+### CLI
 
-- `apps/desktop` — Wails bindings and the React/Tailwind desktop interface.
-- `cmd/llm-test-studio` — versioned CLI commands and JSON/JSONL output.
-- `internal/application` — catalog, run, comparison, reporting, and workspace orchestration.
-- `internal/execution` and `engine` — load and compatibility execution engines.
-- `internal/persistence/sqlite` — operational schema and runtime-evidence repositories.
-- `data/cases` — embedded, shareable cases grouped in authoring folders.
-- `data/suites` — embedded suite definitions and scenario manifests.
-- `data/definitions` — non-secret model definition fixtures.
+```bash
+go build -o llm-test-studio ./cmd/llm-test-studio
+./llm-test-studio doctor --format human
+```
 
-</details>
+On Windows PowerShell, run the binary as `.\llm-test-studio.exe`.
 
-## Security and local data
-
-- Test definitions reject credential-bearing headers, credential fields, and credential-like values.
-- Channel keys are stored through the operating-system credential service. Updating a key creates a new credential revision.
-- Persistent application data contains credential references, masked suffixes, and fingerprints, not plaintext secrets.
-- Reports and results contain measurements and redacted evidence metadata, not authorization headers or credential bytes.
-- Model, Channel, Channel Model, Test Case, Suite, and Plan definitions are file-backed. SQLite stores only operational data: immutable Run snapshots, Results, Evidence, Comparisons, performance reports, and sealed Reports.
-- Plain HTTP endpoints are rejected except for explicitly enabled loopback testing.
-
-## Current scope
-
-- LLM Test Studio calls configured endpoints to validate them; it is not a production traffic gateway, router, or provider SDK.
-- The product focuses on endpoint acceptance and comparative evidence, not on maintaining a public model leaderboard or profiling inference hardware below the API boundary.
-- Historical report comparison accepts 2–8 functional or performance reports. Dataset evaluations use their own report reader and are not included in that matrix.
-- Dataset evaluation runs locally and requires `uv` plus preparation of the pinned Python environment. Its 24 entries include years and variants; they are not 24 unrelated benchmark families.
-- Case reuse is protocol-aware. A case cannot be attached to an incompatible model or channel.
-- Windows amd64 and macOS universal are the configured packaged desktop targets. Other platforms can build from source where Wails supports them.
-
-## Verify a source checkout
+### Verify a source checkout
 
 ```bash
 go test ./... -count=1
@@ -275,18 +171,33 @@ pnpm test
 pnpm build
 ```
 
-The legacy Bash benchmark remains as an independent load-engine acceptance fixture. Its mock LLM is implemented in Go:
+Run `bash scripts/test_llm_benchmark.sh` from the repository root to verify the standalone load-engine fixture against its Go mock endpoint.
 
-```bash
-bash scripts/test_llm_benchmark.sh
-```
+## Catalog and local data
+
+<details>
+<summary>File paths, protocol IDs, and runtime behavior</summary>
+
+Built-in Cases, Suites, and performance Plans are embedded in release binaries. Desktop-authored files and catalog lock files are stored under `data/` beside the executable. CLI catalog commands default `--cases-root` to `data/cases` relative to the working directory.
+
+| Data | Path |
+| --- | --- |
+| Cases | `data/cases/<group>/<case>/case.json` |
+| Suites | `data/suites/<group>/<suite>/suite.json` |
+| Model profile fixtures (source only) | `data/definitions/models/*.json` |
+| User models | `data/models.json` |
+| Channels and model mappings | `data/channels.json` |
+| Built-in performance Plans (source, embedded) | `data/performanceplans/*.json` |
+| User Plans | `data/plans/<id>.json` |
+
+A user Case with the same identity overrides a built-in Case. Cases use schema 2 or 3 with protocol-keyed `definitions`. Suites use schema 1 with ordered Case references and input bindings. Runtime protocol IDs are `openai-chat`, `openai-responses`, `anthropic-messages`, `seedance`, `wan-video`, `minimax-video`, `openai-video`, and `video-generations`. The two gateway video protocols use `/v1/videos` and `/v1/video/generations`, respectively.
+
+`audit run --seed 42 --inputs '{"prompt":"Hello"}'` accepts inputs declared by the selected Cases and otherwise uses their defaults when `--inputs` is omitted. `--all-cases` selects enabled automatic Cases. Waiting behavior is declared in `workflow.mode`. Run snapshots retain the resolved inputs, settings, and revisions used for execution.
+
+Dataset evaluation uses a separate report reader and requires `uv` to prepare the pinned Python environment. Functional and performance report comparison uses saved run results. See the [dataset evaluation guide](doc/benchmark-testing.md) for setup and scoring.
+
+</details>
 
 ## License
 
-LLM Test Studio source code, built-in case definitions, and project-owned media fixtures are available under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE), [third-party notices](THIRD_PARTY_NOTICES.md), and the [case and media provenance statement](data/cases/PROVENANCE.md) for attribution and scope details.
-
-## Open-source status
-
-LLM Test Studio is publicly released. Contributions must preserve supported user-facing contracts and provide application-shipped migrations for routine data upgrades; private implementation details can evolve with their callers. SQLite upgrades now cover the ten most recent distinct storage structures identified in code history, with verified backups and historical fixtures. The [compatibility and data-upgrade policy](doc/compatibility-policy.md) lists exact source commits, read-only historical job limitations, archive export commands, and remaining release verification. This does not establish that any actual user installation has been upgraded.
-
-Check each release's notes for available packages, supported upgrade sources, and signing/notarization status. External media fixture stability and binary signing/notarization remain separate verification items; public source availability does not establish their completion.
+LLM Test Studio source code, built-in Case definitions, and project-owned media fixtures are available under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE), [third-party notices](THIRD_PARTY_NOTICES.md), and [case and media provenance](data/cases/PROVENANCE.md) for attribution and scope.

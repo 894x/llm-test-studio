@@ -1,51 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="390" viewBox="0 0 1200 390" role="img" aria-labelledby="title desc">
-  <title id="title">LLM Test Studio</title>
-  <desc id="desc">A local-first acceptance and benchmarking studio for LLM providers, gateways, and deployments.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="276" viewBox="0 0 1200 276" role="img" aria-labelledby="title desc">
+  <title id="title">LLM Test Studio test workflow</title>
+  <desc id="desc">Reusable JSON cases run against several model channels and produce reports with token timing and SLA results.</desc>
+  <rect width="1200" height="276" rx="26" fill="#101925"/>
+  <rect x="1" y="1" width="1198" height="274" rx="25" fill="none" stroke="#304158" stroke-width="2"/>
 
-  <rect width="1200" height="390" rx="28" fill="#15191e"/>
-  <path d="M0 78H1200M706 78V390" stroke="#2d353e" stroke-width="1"/>
+  <g fill="none" stroke="#48617b" stroke-width="3" stroke-linecap="round">
+    <path d="M346 107H414C443 107 443 61 473 61H530M414 107H530M414 107C443 107 443 153 473 153H530"/>
+    <path d="M670 61H727C757 61 757 107 787 107H854M670 107H854M670 153H727C757 153 757 107 787 107"/>
+  </g>
+  <path d="M346 107H854" fill="none" stroke="#72dbc8" stroke-width="3" stroke-dasharray="9 12" opacity=".62"/>
 
-  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif">
-    <g transform="translate(58 48)">
-      <circle cx="7" cy="-3" r="7" fill="#7c8ea3"/>
-      <text x="26" y="4" fill="#aab8c7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" letter-spacing="2">CHANNEL ACCEPTANCE · BENCHMARKING · EVIDENCE</text>
-    </g>
+  <g id="cases">
+    <rect x="117" y="43" width="196" height="116" rx="17" fill="#152438" stroke="#405672" stroke-width="2"/>
+    <rect x="137" y="58" width="209" height="116" rx="17" fill="#1d2d42" stroke="#526c8a" stroke-width="2"/>
+    <path d="M190 83H181Q171 83 171 93V102Q171 112 162 116Q171 120 171 130V139Q171 149 181 149H190M294 83H303Q313 83 313 93V102Q313 112 322 116Q313 120 313 130V139Q313 149 303 149H294"
+          fill="none" stroke="#72dbc8" stroke-width="4" stroke-linecap="round"/>
+    <path d="M207 100H269M207 116H281M207 132H256" fill="none" stroke="#829cb7" stroke-width="5" stroke-linecap="round"/>
+  </g>
 
-    <g transform="translate(58 124)">
-      <text x="0" y="62" fill="#f5f6f8" font-size="66" font-weight="720" letter-spacing="-2">LLM Test Studio</text>
-      <text x="2" y="112" fill="#d8dde3" font-size="27" font-weight="520">Certify every LLM endpoint before it ships.</text>
-      <text x="2" y="151" fill="#8f9bab" font-size="22">验证每条模型渠道，并为上线结论保留可复核证据。</text>
+  <g id="channels">
+    <rect x="530" y="43" width="140" height="36" rx="10" fill="#1d2d42" stroke="#526c8a" stroke-width="2"/>
+    <rect x="530" y="89" width="140" height="36" rx="10" fill="#213843" stroke="#72dbc8" stroke-width="2"/>
+    <rect x="530" y="135" width="140" height="36" rx="10" fill="#1d2d42" stroke="#526c8a" stroke-width="2"/>
+    <circle cx="553" cy="61" r="5" fill="#829cb7"/>
+    <circle cx="553" cy="107" r="5" fill="#72dbc8"/>
+    <circle cx="553" cy="153" r="5" fill="#829cb7"/>
+    <path d="M571 61H642M571 107H642M571 153H642" fill="none" stroke="#829cb7" stroke-width="4" stroke-linecap="round"/>
+  </g>
 
-      <g transform="translate(0 198)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18">
-        <rect width="126" height="40" rx="20" fill="#222930" stroke="#465362"/>
-        <text x="63" y="26" fill="#d8dde3" text-anchor="middle">DESKTOP</text>
-        <rect x="140" width="86" height="40" rx="20" fill="#222930" stroke="#465362"/>
-        <text x="183" y="26" fill="#d8dde3" text-anchor="middle">CLI</text>
-        <rect x="240" width="154" height="40" rx="20" fill="#222930" stroke="#465362"/>
-        <text x="317" y="26" fill="#d8dde3" text-anchor="middle">GO CORE</text>
-      </g>
-    </g>
+  <g id="reports" font-family="ui-monospace, Consolas, monospace" font-size="19">
+    <rect x="854" y="43" width="229" height="131" rx="17" fill="#1d2d42" stroke="#526c8a" stroke-width="2"/>
+    <path d="M854 87H1083M854 130H1083" stroke="#405672" stroke-width="2"/>
+    <text x="876" y="72" fill="#d4e2ec">TTFT</text>
+    <text x="876" y="116" fill="#d4e2ec">TPOT</text>
+    <text x="876" y="159" fill="#d4e2ec">SLA</text>
+    <path d="M951 65H1031M951 109H1056" fill="none" stroke="#72dbc8" stroke-width="8" stroke-linecap="round"/>
+    <path d="M1034 150L1043 159L1058 143" fill="none" stroke="#f3c677" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 
-    <g transform="translate(748 112)">
-      <rect width="392" height="216" rx="22" fill="#1c2228" stroke="#465362"/>
-      <g transform="translate(24 24)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
-        <text x="0" y="20" fill="#7c8ea3" font-size="18" letter-spacing="1.5">ACCEPTANCE PLAN</text>
-        <text x="0" y="58" fill="#f5f6f8" font-size="27" font-weight="700">logical-model</text>
-        <rect x="218" y="31" width="126" height="36" rx="18" fill="#2a333c"/>
-        <text x="281" y="55" fill="#aab8c7" font-size="18" text-anchor="middle">2+ CHANNELS</text>
-
-        <path d="M12 96H332" stroke="#465362" stroke-width="2" stroke-dasharray="5 7"/>
-        <circle cx="12" cy="96" r="7" fill="#7c8ea3"/>
-        <circle cx="172" cy="96" r="7" fill="#7c8ea3"/>
-        <circle cx="332" cy="96" r="7" fill="#f2c97d"/>
-
-        <text x="0" y="134" fill="#d8dde3" font-size="19">CASES + SLA</text>
-        <text x="172" y="134" fill="#d8dde3" font-size="19" text-anchor="middle">RUN × N</text>
-        <text x="344" y="134" fill="#d8dde3" font-size="19" text-anchor="end">REPORT</text>
-        <text x="0" y="169" fill="#8f9bab" font-size="18">PIN</text>
-        <text x="172" y="169" fill="#8f9bab" font-size="18" text-anchor="middle">COMPARE</text>
-        <text x="344" y="169" fill="#f2c97d" font-size="18" text-anchor="end">EVIDENCE</text>
-      </g>
-    </g>
+  <g fill="#eef5f9" font-family="system-ui, sans-serif" font-size="36" font-weight="650" text-anchor="middle">
+    <text x="232" y="233">Cases</text>
+    <text x="600" y="233">Channels</text>
+    <text x="969" y="233">Reports</text>
   </g>
 </svg>

@@ -1,0 +1,27 @@
+# LLM Test Studio
+
+> LLM Test Studio is an open-source tool for LLM API compatibility testing, endpoint load testing, and comparing test evidence across AI gateways, model providers, and self-hosted endpoints. It provides a Windows and macOS desktop app and a Go CLI.
+
+The API test runtime supports OpenAI-compatible Chat Completions, native OpenAI Responses, Anthropic Messages, Seedance, Wan, and MiniMax video. Support varies by Case and model. Use the release notes when describing features or requirements for a specific version.
+
+## Project and downloads
+
+- [Canonical GitHub repository](https://github.com/894x/llm-test-studio): Source, issues, and project metadata.
+- [English README](https://raw.githubusercontent.com/894x/llm-test-studio/main/README.md): Project overview, installation, working CLI examples, and FAQ.
+- [简体中文 README](https://raw.githubusercontent.com/894x/llm-test-studio/main/README.zh-CN.md): 中文产品介绍、下载、CLI 示例和常见问题。
+- [Latest release](https://github.com/894x/llm-test-studio/releases/latest): Desktop packages, runner binaries, and version-specific changes.
+
+## Testing and reports
+
+- [Case formats and native text protocols](https://raw.githubusercontent.com/894x/llm-test-studio/main/doc/design/multi-protocol-cases.md): Protocol-specific requests, assertions, and run binding.
+- [Kimi case catalog](https://raw.githubusercontent.com/894x/llm-test-studio/main/data/cases/kimi-k3/README.md): Kimi Chat and K3 Responses suites and model applicability.
+- [GLM 5.3 API cases](https://raw.githubusercontent.com/894x/llm-test-studio/main/doc/cases/glm-5.3/README.en.md): GLM API coverage, case selection, and validation boundaries.
+- [Wan video API cases](https://raw.githubusercontent.com/894x/llm-test-studio/main/data/cases/wan-video/README.en.md): Video requests, model variants, and suite selection.
+- [MiniMax video API cases](https://raw.githubusercontent.com/894x/llm-test-studio/main/data/cases/minimax-video/README.en.md): Video creation, polling, and parameter scenarios.
+- [Report comparison](https://raw.githubusercontent.com/894x/llm-test-studio/main/doc/design/report-comparison.md): How functional and performance results align across channels and runs.
+- [Dataset evaluation](https://raw.githubusercontent.com/894x/llm-test-studio/main/doc/benchmark-testing.md): Inspect AI setup, supported datasets, and per-sample scoring.
+
+## Optional
+
+- [Compatibility and data upgrades](https://raw.githubusercontent.com/894x/llm-test-studio/main/doc/compatibility-policy.md): Supported workspace upgrades, backups, and rollback requirements.
+- [Apache License 2.0](https://raw.githubusercontent.com/894x/llm-test-studio/main/LICENSE): License terms.
