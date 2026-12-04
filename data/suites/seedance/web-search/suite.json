@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "key": "seedance.web-search",
+  "name": "Seedance · 联网搜索参数",
+  "protocol": "seedance",
+  "description": "需已开通方舟联网搜索，校验工具启用后成功生成及查询中的可选用量。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。",
+  "cases": [
+    {
+      "case_id": "2ea78312-d700-5ad8-a996-ddd5840bd82b"
+    }
+  ],
+  "inputs": []
+}

@@ -9,6 +9,8 @@ const (
 	Seedance          = "seedance"
 	WanVideo          = "wan-video"
 	MiniMaxVideo      = "minimax-video"
+	OpenAIVideo       = "openai-video"
+	VideoGenerations  = "video-generations"
 
 	OpenAIChatPath        = "/v1/chat/completions"
 	OpenAIResponsesPath   = "/v1/responses"
@@ -17,6 +19,8 @@ const (
 	SeedancePath          = "/api/v3/contents/generations/tasks"
 	WanVideoPath          = "/api/v1/services/aigc/video-generation/video-synthesis"
 	MiniMaxVideoPath      = "/v2/video_generation"
+	OpenAIVideoPath       = "/v1/videos"
+	VideoGenerationsPath  = "/v1/video/generations"
 )
 
 type RequestPath struct {
@@ -42,6 +46,8 @@ var descriptors = [...]Descriptor{
 	{ID: Seedance, Label: "Seedance", Async: true, RequestPaths: []RequestPath{{Path: SeedancePath}}},
 	{ID: WanVideo, Label: "Wan Video", Async: true, RequestPaths: []RequestPath{{Path: WanVideoPath}}},
 	{ID: MiniMaxVideo, Label: "MiniMax Video", Async: true, RequestPaths: []RequestPath{{Path: MiniMaxVideoPath}}},
+	{ID: OpenAIVideo, Label: OpenAIVideoPath, Async: true, RequestPaths: []RequestPath{{Path: OpenAIVideoPath}}},
+	{ID: VideoGenerations, Label: VideoGenerationsPath, Async: true, RequestPaths: []RequestPath{{Path: VideoGenerationsPath}}},
 }
 
 func All() []Descriptor { return append([]Descriptor(nil), descriptors[:]...) }

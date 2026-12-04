@@ -20,13 +20,19 @@ type TaskProtocol struct {
 	Label            string
 	SubmitPath       string
 	PollPath         string
-	IDPointer        string
-	StatusPointer    string
-	UsagePointer     string
-	ArtifactPointers map[string]string
+	IDPointers       []string
+	Responses        []TaskResponse
 	TerminalStatuses []string
 	DefaultBody      json.RawMessage
 	Headers          map[string]string
+}
+
+// TaskResponse describes one response shape. Status selects the shape when a
+// protocol has multiple formats. URL pointers for each artifact are ordered.
+type TaskResponse struct {
+	StatusPointer    string
+	UsagePointers    []string
+	ArtifactPointers map[string][]string
 }
 
 func (protocol TaskProtocol) Descriptor() Descriptor {
@@ -84,9 +90,10 @@ func (protocol TaskProtocol) Execute(ctx context.Context, execution Execution) t
 		observation.Metrics["e2e_ms"] = Milliseconds(started)
 		return observation
 	}
-	if taskID, exists := jsonpointer.Lookup(root, protocol.IDPointer); exists {
-		if id, ok := taskID.(string); ok && id != "" {
+	for _, pointer := range protocol.IDPointers {
+		if id := taskString(root, pointer); id != "" {
 			observation.Task = &testspec.Task{ID: id}
+			break
 		}
 	}
 	protocol.observe(root, &observation)
@@ -179,38 +186,51 @@ func taskRequest(
 }
 
 func (protocol TaskProtocol) observe(root map[string]any, observation *testspec.Observation) {
-	if observation.Task != nil {
-		if status, exists := jsonpointer.Lookup(root, protocol.StatusPointer); exists {
-			if value, ok := status.(string); ok {
-				observation.Task.Status = value
-				for _, terminal := range protocol.TerminalStatuses {
-					if strings.EqualFold(value, terminal) {
-						observation.Task.Terminal = true
-						break
-					}
+	for index, response := range protocol.Responses {
+		value, _ := jsonpointer.Lookup(root, response.StatusPointer)
+		status, hasStatus := value.(string)
+		if !hasStatus && index < len(protocol.Responses)-1 {
+			continue
+		}
+		if observation.Task != nil && hasStatus {
+			observation.Task.Status = status
+			for _, terminal := range protocol.TerminalStatuses {
+				if strings.EqualFold(status, terminal) {
+					observation.Task.Terminal = true
+					break
 				}
 			}
 		}
+		response.observeResults(root, observation)
+		return
 	}
-	if usage, exists := jsonpointer.Lookup(root, protocol.UsagePointer); exists {
-		observation.Usage, _ = json.Marshal(usage)
+}
+
+func (response TaskResponse) observeResults(root map[string]any, observation *testspec.Observation) {
+	for _, pointer := range response.UsagePointers {
+		if usage, exists := jsonpointer.Lookup(root, pointer); exists {
+			observation.Usage, _ = json.Marshal(usage)
+			break
+		}
 	}
-	for kind, pointer := range protocol.ArtifactPointers {
-		value, exists := jsonpointer.Lookup(root, pointer)
-		if !exists {
-			continue
+	for kind, pointers := range response.ArtifactPointers {
+		for _, pointer := range pointers {
+			address := taskString(root, pointer)
+			parsed, err := url.Parse(address)
+			if err != nil || parsed.User != nil || parsed.Hostname() == "" {
+				continue
+			}
+			if parsed.Scheme != "http" && parsed.Scheme != "https" {
+				continue
+			}
+			observation.Artifacts = append(observation.Artifacts, testspec.Artifact{Kind: kind, URL: address})
+			break
 		}
-		text, ok := value.(string)
-		if !ok {
-			continue
-		}
-		parsed, err := url.Parse(text)
-		if err != nil || parsed.User != nil || parsed.Hostname() == "" {
-			continue
-		}
-		if parsed.Scheme != "http" && parsed.Scheme != "https" {
-			continue
-		}
-		observation.Artifacts = append(observation.Artifacts, testspec.Artifact{Kind: kind, URL: text})
 	}
+}
+
+func taskString(root map[string]any, pointer string) string {
+	value, _ := jsonpointer.Lookup(root, pointer)
+	text, _ := value.(string)
+	return text
 }

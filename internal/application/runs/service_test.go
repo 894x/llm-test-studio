@@ -958,6 +958,23 @@ func (repository *fakeRepository) ListSuites(context.Context) ([]domain.Suite, e
 	return []domain.Suite{repository.fixture.suite}, nil
 }
 
+func (repository *fakeRepository) GetTestCase(_ context.Context, id string) (domain.TestCase, error) {
+	if repository.testCases == nil && repository.fixture.testCase.ID == id {
+		return repository.fixture.testCase, nil
+	}
+	if testCase, found := repository.testCases[id]; found {
+		return testCase, nil
+	}
+	return domain.TestCase{}, errors.New("Case not found")
+}
+
+func (repository *fakeRepository) GetSuite(_ context.Context, id string) (domain.Suite, error) {
+	if repository.fixture.suite.ID == id {
+		return repository.fixture.suite, nil
+	}
+	return domain.Suite{}, errors.New("Suite not found")
+}
+
 func (repository *fakeRepository) GetCredentialRef(context.Context, string) (domain.CredentialRef, error) {
 	return repository.fixture.credential, nil
 }

@@ -6,6 +6,8 @@ export const PROTOCOLS = [
   { id: "seedance", label: "Seedance", async: true, request_paths: [{ operation: "", path: "/api/v3/contents/generations/tasks" }] },
   { id: "wan-video", label: "Wan Video", async: true, request_paths: [{ operation: "", path: "/api/v1/services/aigc/video-generation/video-synthesis" }] },
   { id: "minimax-video", label: "MiniMax Video", async: true, request_paths: [{ operation: "", path: "/v2/video_generation" }] },
+  { id: "openai-video", label: "/v1/videos", async: true, request_paths: [{ operation: "", path: "/v1/videos" }] },
+  { id: "video-generations", label: "/v1/video/generations", async: true, request_paths: [{ operation: "", path: "/v1/video/generations" }] },
 ] as const
 
 export type ProtocolID = typeof PROTOCOLS[number]["id"]

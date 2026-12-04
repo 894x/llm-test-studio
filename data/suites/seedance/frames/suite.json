@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "key": "seedance.frames",
+  "name": "Seedance · 首帧与首尾帧",
+  "protocol": "seedance",
+  "description": "使用自包含图片覆盖默认角色、显式首帧、首尾帧及相同首尾图。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。",
+  "cases": [
+    {
+      "case_id": "46d2a681-2a81-57b3-aaab-72730b09a9c7"
+    },
+    {
+      "case_id": "d1a585ff-f146-56d0-9b9b-c5ea2df19cd3"
+    },
+    {
+      "case_id": "8d3f43b4-25c5-58eb-8f88-4f95a9b9faec"
+    },
+    {
+      "case_id": "d5d2084d-ff65-53b4-aeee-52e946b10373"
+    }
+  ],
+  "inputs": []
+}

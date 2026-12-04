@@ -15,7 +15,7 @@
 - `artifact assertion`：涉及音轨、水印、素材语义、分辨率或时长成品属性时，必须检查下载产物或对应稳定元数据，不能仅断言存在 `video_url`。
 - `Design` 表示本行所需场景是否已经在矩阵中定义；`Implementation` 表示当前仓库是否已有足够的 `case.json` 与断言；`Execution` 单独记录静态、模拟或真实 provider 证据。
 
-具体落盘清单见 [Wan 3.0 具体测试 Case 矩阵](wan3-case-matrix.md)。当前共 191 个 Wan3 Case：74 个自动 Case 覆盖无需外部素材的请求合同，117 个禁用模板记录素材、环境和产物/语义 oracle 的精确输入与启用前置条件。下文引用 `W30xx`、`W3Mxx` 等目录编号时，均可在具体 Case 矩阵中定位到对应 `case.json`。
+具体落盘清单见 [Wan 3.0 具体测试 Case 矩阵](wan3-case-matrix.md)。当前共 191 个 Wan 3.0 Case。其中 70 个自动 Case 覆盖无需外部素材的请求合同，117 个禁用模板记录素材、环境和产物/语义 oracle 的精确输入与启用前置条件，另有 4 个禁用的模型修改 Case。下文引用 `W30xx`、`W3Mxx` 等目录编号时，均可在具体 Case 矩阵中定位到对应 `case.json`。
 
 ## A. 传输、鉴权与顶层结构
 
@@ -25,7 +25,7 @@
 | T02 | [S1] `Content-Type` | string；required；`application/json` | 精确 `application/json` | missing、其他 MIME、不可解析 JSON body | POST JSON | 正确值进入任务流程；缺失/错误 MIME 或 malformed JSON 被拒绝 | header override unit test；W3T01/W3T05 templates | T0/T1 | complete | partial | simulated only |
 | T03 | [S1] `Authorization` | string；required；Bearer API key | 有效同地域 Bearer key | missing、空值、非 Bearer、无效 key、跨地域 key | Endpoint/model region | 有效 key 可创建；每个无效鉴权分区必须失败，且不能被负向参数用例误判为通过 | auth-misclassification unit tests；W3E03-W3E05 templates | T0/T1 | complete | partial | simulated only |
 | T04 | [S1] `X-DashScope-Async` | fixed string；required；no default | `enable` | missing、其他字符串、错误类型 | HTTP 仅支持异步 | `enable` 实际发出；missing/other 明确失败 | all automatic cases；header forwarding unit test；W3T02-W3T03 | T0/T1 | complete | partial | simulated only |
-| T05 | [S1] `model` | string；required | `wan3.0-video`、`wan3.0-video-prime` | missing、空、未知模型、错误类型 | model/Endpoint/key region | 两个合法模型分别 success；其余分区参数拒绝或明确模型错误 | W3009-W3013；model_mode unit test | T0/T1/T2 | complete | covered | T0 mapping/dry-run only |
+| T05 | [S1] `model` | string；required | `wan3.0-video`、`wan3.0-video-prime` | missing、空、未知模型、错误类型 | model/Endpoint/key region | 两个合法模型分别 success；其余分区参数拒绝或明确模型错误 | W3009；W3010-W3013 已禁用 | T0/T1/T2 | complete | partial | T0 Run 绑定验证，模型修改暂不执行 |
 | T06 | [S1] `input` | object；required | object containing a valid prompt/media decision row | missing、null、array、string、number | `prompt`/`media` 至少一个有效 | 有效 object 进入任务；每个错误 shape 被拒绝 | W3008, W3014-W3016；有效 input 贯穿全部正向 Case | T1 | complete | covered | not provider-run |
 | T07 | [S1] `parameters` | object；optional；field defaults apply when omitted | omitted、empty object、valid populated object | array/string/number；null 作为未文档化 characterization | child parameter rules | omitted 必须使用各字段默认值并 success；错误 shape 被拒绝 | W3017-W3018, W3020-W3021, W3075；W3T04 null characterization | T1/T2 | complete | covered | not provider-run |
 
@@ -79,7 +79,7 @@
 ## 审计摘要
 
 - 合同矩阵共 39 行：`covered` 9、`partial` 13、`deferred` 17、`missing` 0、`blocked` 0、documentation conflict 0。
-- 具体实现：191 个 Wan3 `case.json`，其中自动 Case 74 个（正向 35、负向 39），禁用模板 117 个（正向 66、负向 51）；两个 Wan3 模型套件都显式引用这 191 个 Case。
+- 当前有 191 个 Wan 3.0 `case.json`。标准版和 Prime 共用的完整矩阵 Suite 引用 187 个，其中自动 Case 70 个（正向与负向各 35 个）和禁用模板 117 个。4 个禁用的模型修改 Case 保留在目录中供审阅。
 - 自动 Case 已覆盖 model、input/parameters shape、Prompt 长度/类型、duration、seed、resolution、ratio、audio、prompt_extend、watermark 与 media shape/type 的无需素材分区。
 - 禁用模板不是“已覆盖”证据：它们把地域/鉴权、原始传输错误、图片/视频/音频/文件/网页素材边界、媒体组合、视频编辑/延长、音轨/水印/尺寸/比例 oracle 的具体输入和前置条件落盘，待 fixture 与 oracle 就绪后才能启用。
 - 运行器已支持创建阶段 HTTP 400 与任务终态 `FAILED` 两阶段 `InvalidParameter` 判定、Prompt 长度生成、model 缺失/错误类型注入、Case Header 覆盖及 usage 字段预期。

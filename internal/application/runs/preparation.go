@@ -3,10 +3,10 @@ package runs
 import (
 	"context"
 	"fmt"
-	"github.com/894x/llm-test-studio/internal/application/quicktest"
 	"sync"
 	"time"
 
+	"github.com/894x/llm-test-studio/internal/application/quicktest"
 	"github.com/894x/llm-test-studio/internal/casetypes"
 	"github.com/894x/llm-test-studio/internal/credentials"
 	"github.com/894x/llm-test-studio/internal/domain"
@@ -21,6 +21,8 @@ type PreparationRepository interface {
 	) (domain.Model, domain.Channel, domain.ChannelModel, error)
 	ListTestCases(context.Context) ([]domain.TestCase, error)
 	ListSuites(context.Context) ([]domain.Suite, error)
+	GetTestCase(context.Context, string) (domain.TestCase, error)
+	GetSuite(context.Context, string) (domain.Suite, error)
 	GetRun(context.Context, string) (domain.Run, error)
 }
 

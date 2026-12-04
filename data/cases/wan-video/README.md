@@ -1,19 +1,16 @@
-# Wan 视频 API 边界用例
+# Wan 3.0 视频 API 边界用例
 
 [English](README.en.md) | [简体中文](README.md)
 
-本目录按 Wan 模型版本保存可执行的文生视频契约用例。它不是 Seedance 用例的别名：Wan 使用 DashScope 异步任务协议，创建任务后从 `output.task_id` 轮询 `/api/v1/tasks/{task_id}`，成功必须得到 `output.video_url`。
+本目录提供 `wan3.0-video` 和 `wan3.0-video-prime` 共用的内置测试用例。Wan 使用 DashScope 异步任务协议。创建任务后根据 `output.task_id` 轮询 `/api/v1/tasks/{task_id}`，成功任务必须返回 `output.video_url`。
 
-当前 Wan 3.0 保留 191 个定义：70 个自动用例、117 个依赖素材的停用模板，以及 4 个已停用的模型修改用例。后 4 个绑定测试已移出所有 Suite，因此每个完整矩阵 Suite 包含 187 个引用。Run 选择上游模型与凭据，Case／Suite 不再进行模型路由。Case 使用 schema 3 与显式断言，Suite 使用 schema 2 与显式输入绑定。
+Run 绑定上游模型与凭据，Suite 采用 schema 1 并保存有序 Case 引用和输入映射。
 
-## 版本范围
+## 目录范围
 
-- Wan 3.0：`wan3.0-video`、`wan3.0-video-prime`
-- Wan 2.7：`wan2.7-t2v`、`wan2.7-t2v-2026-06-12`
-- Wan 2.6：`wan2.6-t2v`
-- Wan 2.5：`wan2.5-t2v-preview`
-- Wan 2.2：`wan2.2-t2v-plus`
-- Wan 2.1：`wanx2.1-t2v-turbo`、`wanx2.1-t2v-plus`
+Wan 3.0 共有 191 个 Case 定义。其中 70 个自动用例、117 个禁用模板和 4 个禁用的模型修改用例。4 个模型修改用例已退出 Suite，完整矩阵 Suite 保留 187 个引用。
+
+Wan 2.x 的内置 Case 和 Suite 已退出可选目录。已保存的引用仍可按原 ID 运行，CLI 可通过原 Case key 显式选择。详见[兼容性说明](../../../doc/compatibility-policy.md#待发布-wan-内置测试目录调整)。
 
 所有内置用例都不是默认用例。Wan 3.0 已落盘 191 个具体 Case，完整清单见 [Wan 3.0 具体测试 Case 矩阵](wan3-case-matrix.md)：70 个自动 Case 覆盖无需外部素材的字段/类型/枚举/默认值/数值边界，117 个禁用模板精确记录素材、环境与产物 oracle 的前置条件。
 
@@ -27,7 +24,7 @@
 
 ## Wan 3.0 Suite 分层
 
-`wan3.0-video` 与 `wan3.0-video-prime` 各自提供相同的五类场景 Suite，避免把低成本烟测、自动合同验证和待素材完整矩阵混为一谈：
+`wan3.0-video` 与 `wan3.0-video-prime` 共用五个场景 Suite。每次 Run 选择一个模型，可分别执行低成本烟测或自动合同验证，也可查看待素材的完整矩阵。
 
 | 场景 | Case 数 | 组成 | 用途 |
 |---|---:|---|---|
@@ -42,8 +39,6 @@
 ## 资料
 
 - [Wan 3.0 视频生成 API](https://help.aliyun.com/zh/model-studio/wan3-video-generation-api-reference)
-- [Wan 2.7 文生视频 API](https://help.aliyun.com/zh/model-studio/text-to-video-api-reference)
-- [Wan 2.1～2.6 文生视频 API](https://help.aliyun.com/zh/model-studio/legacy-wan-text-to-video-api-reference)
 - [百炼 API 错误码](https://help.aliyun.com/zh/model-studio/error-code/)
 - [用户提供的百炼控制台模型页](https://bailian.console.aliyun.com/cn-beijing?tab=api#/api/?type=model&url=3049634)
 

@@ -5,6 +5,7 @@ import { anthropicMessagesPresentation } from "./anthropic-messages"
 import { seedancePresentation } from "./seedance"
 import { wanVideoPresentation } from "./wan-video"
 import { miniMaxVideoPresentation } from "./minimax-video"
+import { openAIVideoPresentation, videoGenerationsPresentation } from "./gateway-video"
 import type { ProtocolPresentation } from "./types"
 
 const presentations: Readonly<Record<CatalogProtocol, ProtocolPresentation>> = {
@@ -14,5 +15,7 @@ const presentations: Readonly<Record<CatalogProtocol, ProtocolPresentation>> = {
   seedance: seedancePresentation,
   "wan-video": wanVideoPresentation,
   "minimax-video": miniMaxVideoPresentation,
+  "openai-video": openAIVideoPresentation,
+  "video-generations": videoGenerationsPresentation,
 }
 export function protocolPresentation(protocol: CatalogProtocol): ProtocolPresentation { return presentations[protocol] }

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "key": "seedance.parameters-2-5",
+  "name": "Seedance · 2.5 时长与输出格式",
+  "protocol": "seedance",
+  "description": "包含自动时长、缺省、30 秒上界以及 MP4/MOV 格式。 适用模型为 Seedance 2.5、2.5 Flash。",
+  "cases": [
+    {
+      "case_id": "95409093-25d2-5ac9-9dd9-af700cb5332d"
+    },
+    {
+      "case_id": "6ac70fa1-8b17-504c-b0ba-8392638a9ff2"
+    },
+    {
+      "case_id": "c9fa5043-6974-5aac-bd6c-99f3b1e08fd0"
+    },
+    {
+      "case_id": "a676a815-0d0e-5f19-bd33-e31bc39864d5"
+    },
+    {
+      "case_id": "f1bcc05b-5f0a-5604-a0e4-2e27c38edda3"
+    },
+    {
+      "case_id": "463c35c6-8963-5da5-b1f2-7925a4fa8150"
+    }
+  ],
+  "inputs": []
+}

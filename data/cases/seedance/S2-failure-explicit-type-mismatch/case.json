@@ -1,0 +1,139 @@
+{
+  "schema_version": 3,
+  "id": "9876ff42-85ea-57fd-ab44-5afc45b98ff9",
+  "key": "s2.failure.explicit-type-mismatch",
+  "name": "Seedance · 2.5 显式参考类型与编辑意图不一致",
+  "description": "使用明确的编辑提示词。若模型识别为编辑任务，按文档在查询中返回对应失败码。 适用模型为 Seedance 2.5、2.5 Flash。执行档位 T2。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "把 @video1 的背景颜色替换成浅蓝色，保留原视频的主体、构图和动作。"
+            },
+            {
+              "type": "video_url",
+              "video_url": {
+                "url": "https://arkdocs.tos-cn-beijing.volces.com/videos/video-generation/seedance2.5_reference6.mp4"
+              },
+              "role": "reference_video"
+            }
+          ],
+          "duration": 4,
+          "resolution": "480p",
+          "ratio": "adaptive",
+          "omni_reference_task_type": "reference"
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-gte-200",
+          "source": "requests",
+          "operator": "gte",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "submit-http-lt-300",
+          "source": "requests",
+          "operator": "lt",
+          "pointer": "/0/http_status",
+          "value": 300
+        },
+        {
+          "id": "submit-id",
+          "source": "requests",
+          "operator": "regex",
+          "pointer": "/0/response/id",
+          "value": "\\S"
+        },
+        {
+          "id": "polled",
+          "source": "metrics",
+          "operator": "gt",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "query-http-gte-200",
+          "source": "http.status",
+          "operator": "gte",
+          "value": 200
+        },
+        {
+          "id": "query-http-lt-300",
+          "source": "http.status",
+          "operator": "lt",
+          "value": 300
+        },
+        {
+          "id": "same-task-id",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/id",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/id"
+          }
+        },
+        {
+          "id": "terminal",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/terminal",
+          "value": true
+        },
+        {
+          "id": "task-status",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "failed"
+        },
+        {
+          "id": "error-code",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/error/code",
+          "value": "InvalidParameter.TaskTypeMismatch"
+        },
+        {
+          "id": "error-message",
+          "source": "response",
+          "operator": "regex",
+          "pointer": "/error/message",
+          "value": "\\S"
+        },
+        {
+          "id": "no-video",
+          "any": [
+            {
+              "id": "no-video-absent",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/content/video_url"
+            },
+            {
+              "id": "no-video-null",
+              "source": "response",
+              "operator": "equals",
+              "pointer": "/content/video_url",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    }
+  }
+}

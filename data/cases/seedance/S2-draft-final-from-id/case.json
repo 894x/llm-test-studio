@@ -1,0 +1,127 @@
+{
+  "schema_version": 3,
+  "id": "f316cd84-044a-5b58-9ce3-558b481f4706",
+  "key": "s2.draft.final-from-id",
+  "name": "Seedance · 通过已有样片生成正式视频",
+  "description": "提供同账号有效样片 ID，并验证 1080p 正式视频的查询结果。 适用模型为 Seedance 2.5 标准版。执行档位 T3。",
+  "dimension": "compatibility",
+  "enabled": false,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "manual",
+  "definitions": {
+    "seedance": {
+      "inputs": {
+        "draft_id": {
+          "type": "string",
+          "required": true,
+          "description": "当前账号下由 Seedance 2.5 创建、已成功且在有效期内的样片任务 ID。"
+        }
+      },
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "draft_task",
+              "draft_task": {
+                "id": {
+                  "$input": "draft_id"
+                }
+              }
+            }
+          ],
+          "resolution": "1080p"
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-gte-200",
+          "source": "requests",
+          "operator": "gte",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "submit-http-lt-300",
+          "source": "requests",
+          "operator": "lt",
+          "pointer": "/0/http_status",
+          "value": 300
+        },
+        {
+          "id": "submit-id",
+          "source": "requests",
+          "operator": "regex",
+          "pointer": "/0/response/id",
+          "value": "\\S"
+        },
+        {
+          "id": "polled",
+          "source": "metrics",
+          "operator": "gt",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "query-http-gte-200",
+          "source": "http.status",
+          "operator": "gte",
+          "value": 200
+        },
+        {
+          "id": "query-http-lt-300",
+          "source": "http.status",
+          "operator": "lt",
+          "value": 300
+        },
+        {
+          "id": "same-task-id",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/id",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/id"
+          }
+        },
+        {
+          "id": "terminal",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/terminal",
+          "value": true
+        },
+        {
+          "id": "task-status",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "succeeded"
+        },
+        {
+          "id": "video-url",
+          "source": "response",
+          "operator": "http_url",
+          "pointer": "/content/video_url"
+        },
+        {
+          "id": "draft",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/draft",
+          "value": false
+        },
+        {
+          "id": "resolution",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/resolution",
+          "value": "1080p"
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    }
+  }
+}

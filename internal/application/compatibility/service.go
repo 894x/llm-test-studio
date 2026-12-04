@@ -146,7 +146,11 @@ func (service *Service) Run(ctx context.Context, request RunRequest) (FinalEvent
 	if err != nil {
 		return FinalEvent{}, &ConfigError{Err: err}
 	}
-	cases, err := apiaudit.LoadSuite(request.CasesRoot, config.Suite)
+	explicitCases := request.CaseIDs
+	if request.AllCases {
+		explicitCases = nil
+	}
+	cases, err := apiaudit.LoadSuiteForCases(request.CasesRoot, config.Suite, explicitCases)
 	if err != nil {
 		return FinalEvent{}, &ConfigError{Err: err}
 	}
@@ -351,7 +355,8 @@ func buildConfig(request RunRequest) (apiaudit.RunConfig, error) {
 	if request.AllModels && request.Suite != "seedance" {
 		return apiaudit.RunConfig{}, fmt.Errorf("--all-models is only valid for seedance")
 	}
-	if (request.Suite == "openai-chat" || request.Suite == "wan-video" || request.Suite == "minimax-video") && strings.TrimSpace(request.Model) == "" {
+	requiresModel := request.Suite == protocol.OpenAIChat || (descriptor.Async && request.Suite != protocol.Seedance)
+	if requiresModel && strings.TrimSpace(request.Model) == "" {
 		return apiaudit.RunConfig{}, fmt.Errorf("--model is required for %s", request.Suite)
 	}
 	if request.Timeout <= 0 {

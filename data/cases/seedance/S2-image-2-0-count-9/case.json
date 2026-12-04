@@ -1,0 +1,168 @@
+{
+  "schema_version": 3,
+  "id": "c495bbe4-0bdf-53ff-9b01-eb2f7f3995a2",
+  "key": "s2.image.2-0.count-9",
+  "name": "Seedance · Seedance 2.0、2.0 Fast、2.0 Mini 参考图 9 张",
+  "description": "使用互不相同的合规 PNG，验证参考图片数量上限 9。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini。执行档位 T3。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "创作一段新的独立短片，蓝色纸船在明亮的桌面上缓慢移动，参考输入的配色与构图。"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5swZPKp9/WjhAAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "reference_image"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5swdP6cvaO9DAAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "reference_image"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5swhQqQBgaW2AAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "reference_image"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5swlRaE5o28iAAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "reference_image"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5swpSJ4zccU2AAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "reference_image"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5swtS5tvP8qmAAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "reference_image"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5swxTpiefTVNAAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "reference_image"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5sw1UZUqn++yAAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "reference_image"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5sw5VJLAlncwAAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "reference_image"
+            }
+          ],
+          "duration": 4,
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-gte-200",
+          "source": "requests",
+          "operator": "gte",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "submit-http-lt-300",
+          "source": "requests",
+          "operator": "lt",
+          "pointer": "/0/http_status",
+          "value": 300
+        },
+        {
+          "id": "submit-id",
+          "source": "requests",
+          "operator": "regex",
+          "pointer": "/0/response/id",
+          "value": "\\S"
+        },
+        {
+          "id": "polled",
+          "source": "metrics",
+          "operator": "gt",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "query-http-gte-200",
+          "source": "http.status",
+          "operator": "gte",
+          "value": 200
+        },
+        {
+          "id": "query-http-lt-300",
+          "source": "http.status",
+          "operator": "lt",
+          "value": 300
+        },
+        {
+          "id": "same-task-id",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/id",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/id"
+          }
+        },
+        {
+          "id": "terminal",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/terminal",
+          "value": true
+        },
+        {
+          "id": "task-status",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "succeeded"
+        },
+        {
+          "id": "video-url",
+          "source": "response",
+          "operator": "http_url",
+          "pointer": "/content/video_url"
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    }
+  }
+}

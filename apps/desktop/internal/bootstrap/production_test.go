@@ -198,13 +198,13 @@ func TestProductionInitializerMigratesAndOpensReadModelsOnlyUnderInjectedRoot(t 
 	}
 	emptyBindings := len(catalogSnapshot.Channels)+len(catalogSnapshot.ChannelModels) == 0
 	validDefaultCounts := len(catalogSnapshot.Models) > 0 && len(catalogSnapshot.Plans) == wantPlans
-	validCatalogCounts := len(catalogSnapshot.TestCases) == 1122 && len(catalogSnapshot.Suites) == 92
+	validCatalogCounts := len(catalogSnapshot.TestCases) == 1291 && len(catalogSnapshot.Suites) == 109
 	validCatalog := catalogSnapshot.SchemaVersion == catalog.CurrentSnapshotSchemaVersion &&
 		emptyBindings && validDefaultCounts && validCatalogCounts
 	if !validCatalog {
 		t.Fatalf(
 			"initialized catalog cardinalities = models:%d channels:%d mappings:%d cases:%d suites:%d plans:%d, "+
-				"want 1122 file-backed cases and 92 scenario suites",
+				"want 1291 file-backed cases and 109 scenario suites",
 			len(catalogSnapshot.Models),
 			len(catalogSnapshot.Channels),
 			len(catalogSnapshot.ChannelModels),
@@ -224,9 +224,9 @@ func TestProductionInitializerMigratesAndOpensReadModelsOnlyUnderInjectedRoot(t 
 			runnable++
 		}
 	}
-	if runnable != 807 || disabled != 208 || manual != 107 {
+	if runnable != 974 || disabled != 210 || manual != 107 {
 		t.Fatalf(
-			"built-in case policy counts = runnable:%d disabled:%d manual:%d, want 807/208/107",
+			"built-in case policy counts = runnable:%d disabled:%d manual:%d, want 974/210/107",
 			runnable,
 			disabled,
 			manual,
@@ -284,8 +284,8 @@ func TestProductionInitializerLoadsBuiltInCasesFromFilesWithoutDatabaseImport(t 
 	}
 	database := filepath.Join(configurationRoot, "llm-test-studio", "llm-test-studio.db")
 	assertProductionOperationalSchemaV1(t, database)
-	if len(firstSnapshot.Suites) != 92 {
-		t.Fatalf("file suites = %d, want 92", len(firstSnapshot.Suites))
+	if len(firstSnapshot.Suites) != 109 {
+		t.Fatalf("file suites = %d, want 109", len(firstSnapshot.Suites))
 	}
 
 	second, err := initialize(context.Background())
@@ -302,20 +302,20 @@ func TestProductionInitializerLoadsBuiltInCasesFromFilesWithoutDatabaseImport(t 
 		t.Fatalf("second catalog snapshot: %v", err)
 	}
 
-	if len(firstSnapshot.TestCases) != 1122 || len(secondSnapshot.TestCases) != 1122 {
+	if len(firstSnapshot.TestCases) != 1291 || len(secondSnapshot.TestCases) != 1291 {
 		t.Fatalf(
-			"case counts across restart = %d/%d, want 1122/1122",
+			"case counts across restart = %d/%d, want 1291/1291",
 			len(firstSnapshot.TestCases),
 			len(secondSnapshot.TestCases),
 		)
 	}
-	validSuiteCounts := len(firstSnapshot.Suites) == 92 && len(secondSnapshot.Suites) == 92
+	validSuiteCounts := len(firstSnapshot.Suites) == 109 && len(secondSnapshot.Suites) == 109
 	wantPlans := discoveredBuiltinPlanCount(t)
 	builtinPlans := len(firstSnapshot.Plans) == wantPlans && len(secondSnapshot.Plans) == wantPlans
 	if !validSuiteCounts || !builtinPlans {
 		t.Fatalf(
 			"suite/plan counts across restart = %d/%d suites, %d/%d plans, "+
-				"want 92 scenario suites and every discovered built-in plan",
+				"want 109 scenario suites and every discovered built-in plan",
 			len(firstSnapshot.Suites),
 			len(secondSnapshot.Suites),
 			len(firstSnapshot.Plans),
@@ -333,23 +333,11 @@ func TestProductionInitializerLoadsBuiltInCasesFromFilesWithoutDatabaseImport(t 
 		"Kimi K2.7 Code 官方基础套件":           {target: "kimi-k2.7-code", count: 10},
 		"Kimi K2.7 Code Highspeed 官方基础套件": {target: "kimi-k2.7-code-highspeed", count: 10},
 		"Kimi K2.6 官方基础套件":                {target: "kimi-k2.6", count: 11},
-		"Wan 3.0 标准版 · 连通性测试":             {target: "wan3.0-video", count: 1},
-		"Wan 3.0 标准版 · 基本功能测试":            {target: "wan3.0-video", count: 6},
-		"Wan 3.0 标准版 · 参数拒绝测试":            {target: "wan3.0-video", count: 35},
-		"Wan 3.0 标准版 · 完整测试（自动可执行）":       {target: "wan3.0-video", count: 70},
-		"Wan 3.0 标准版 · 完整矩阵（含禁用模板）":       {target: "wan3.0-video", count: 187},
-		"Wan 3.0 Prime · 连通性测试":           {target: "wan3.0-video-prime", count: 1},
-		"Wan 3.0 Prime · 基本功能测试":          {target: "wan3.0-video-prime", count: 6},
-		"Wan 3.0 Prime · 参数拒绝测试":          {target: "wan3.0-video-prime", count: 35},
-		"Wan 3.0 Prime · 完整测试（自动可执行）":     {target: "wan3.0-video-prime", count: 70},
-		"Wan 3.0 Prime · 完整矩阵（含禁用模板）":     {target: "wan3.0-video-prime", count: 187},
-		"Wan 2.7 文生视频边界套件":                {target: "wan2.7-t2v", count: 7},
-		"Wan 2.7 2026-06-12 快照边界套件":       {target: "wan2.7-t2v-2026-06-12", count: 7},
-		"Wan 2.6 文生视频边界套件":                {target: "wan2.6-t2v", count: 4},
-		"Wan 2.5 文生视频边界套件":                {target: "wan2.5-t2v-preview", count: 2},
-		"Wan 2.2 文生视频边界套件":                {target: "wan2.2-t2v-plus", count: 3},
-		"Wan 2.1 Turbo 边界套件":              {target: "wanx2.1-t2v-turbo", count: 3},
-		"Wan 2.1 Plus 边界套件":               {target: "wanx2.1-t2v-plus", count: 3},
+		"Wan 3.0 · 连通性测试":                 {count: 1},
+		"Wan 3.0 · 基本功能测试":                {count: 6},
+		"Wan 3.0 · 参数拒绝测试":                {count: 35},
+		"Wan 3.0 · 完整测试（自动可执行）":           {count: 70},
+		"Wan 3.0 · 完整矩阵（含禁用模板）":           {count: 187},
 		"MiniMax H3 连通性测试套件":              {target: "MiniMax-H3", count: 1},
 		"MiniMax H3 基本功能测试套件":             {target: "MiniMax-H3", count: 21},
 		"MiniMax H3 参数拒绝测试套件":             {target: "MiniMax-H3", count: 42},
@@ -377,7 +365,7 @@ func TestProductionInitializerLoadsBuiltInCasesFromFilesWithoutDatabaseImport(t 
 		firstSuite, firstFound := firstByName[name]
 		secondSuite, secondFound := secondByName[name]
 		if !firstFound || !secondFound || firstSuite.ID != secondSuite.ID || firstSuite.Revision != secondSuite.Revision || firstSuite.CaseCount != want.count || firstSuite.CaseCount != len(firstSuite.Cases) {
-			t.Fatalf("per-model suite %q across restart = %+v / %+v, want %d cases", name, firstSuite, secondSuite, want.count)
+			t.Fatalf("scenario suite %q across restart = %+v / %+v, want %d cases", name, firstSuite, secondSuite, want.count)
 		}
 		for _, ref := range firstSuite.Cases {
 			testCase, found := caseByID[ref.CaseID]

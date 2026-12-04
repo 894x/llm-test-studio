@@ -44,6 +44,14 @@ func (repository readOnlyPreparationRepository) ListSuites(ctx context.Context) 
 	return repository.delegate.ListSuites(ctx)
 }
 
+func (repository readOnlyPreparationRepository) GetTestCase(ctx context.Context, id string) (domain.TestCase, error) {
+	return repository.delegate.GetTestCase(ctx, id)
+}
+
+func (repository readOnlyPreparationRepository) GetSuite(ctx context.Context, id string) (domain.Suite, error) {
+	return repository.delegate.GetSuite(ctx, id)
+}
+
 func (repository readOnlyPreparationRepository) GetRun(ctx context.Context, id string) (domain.Run, error) {
 	return repository.delegate.GetRun(ctx, id)
 }

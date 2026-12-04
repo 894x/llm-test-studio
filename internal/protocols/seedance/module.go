@@ -12,8 +12,14 @@ func New() runtime.Module {
 	return runtime.TaskProtocol{
 		ID: "seedance", Label: "Seedance",
 		SubmitPath: protocol.SeedancePath, PollPath: protocol.SeedancePath + "/",
-		IDPointer: "/id", StatusPointer: "/status", UsagePointer: "/usage",
-		ArtifactPointers: map[string]string{"video": "/content/video_url", "image": "/content/last_frame_url"},
+		IDPointers: []string{"/id"},
+		Responses: []runtime.TaskResponse{{
+			StatusPointer: "/status", UsagePointers: []string{"/usage"},
+			ArtifactPointers: map[string][]string{
+				"video": {"/content/video_url"},
+				"image": {"/content/last_frame_url"},
+			},
+		}},
 		TerminalStatuses: []string{"succeeded", "failed", "cancelled", "expired"},
 		DefaultBody:      json.RawMessage(`{"content":[{"type":"text","text":"A quiet landscape"}]}`),
 	}

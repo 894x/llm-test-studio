@@ -1,0 +1,113 @@
+{
+  "schema_version": 3,
+  "id": "c2cadb98-4e65-5318-821c-682a87cc3469",
+  "key": "s2.priority.interior",
+  "name": "Seedance · priority 5",
+  "description": "校验任务优先级的查询回显。该用例覆盖回显，不测队列顺序。 适用模型为 Seedance 2.0 系列和 Seedance 2.5 标准版。执行档位 T1。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "一只蓝色纸船顺着水流在浅水渠里向前漂，固定机位，柔和的自然光。"
+            }
+          ],
+          "duration": 4,
+          "resolution": "480p",
+          "ratio": "16:9",
+          "priority": 5
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-gte-200",
+          "source": "requests",
+          "operator": "gte",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "submit-http-lt-300",
+          "source": "requests",
+          "operator": "lt",
+          "pointer": "/0/http_status",
+          "value": 300
+        },
+        {
+          "id": "submit-id",
+          "source": "requests",
+          "operator": "regex",
+          "pointer": "/0/response/id",
+          "value": "\\S"
+        },
+        {
+          "id": "polled",
+          "source": "metrics",
+          "operator": "gt",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "query-http-gte-200",
+          "source": "http.status",
+          "operator": "gte",
+          "value": 200
+        },
+        {
+          "id": "query-http-lt-300",
+          "source": "http.status",
+          "operator": "lt",
+          "value": 300
+        },
+        {
+          "id": "same-task-id",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/id",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/id"
+          }
+        },
+        {
+          "id": "terminal",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/terminal",
+          "value": true
+        },
+        {
+          "id": "task-status",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "succeeded"
+        },
+        {
+          "id": "video-url",
+          "source": "response",
+          "operator": "http_url",
+          "pointer": "/content/video_url"
+        },
+        {
+          "id": "priority",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/priority",
+          "value": 5
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    }
+  }
+}

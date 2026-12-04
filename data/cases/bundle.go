@@ -3,8 +3,8 @@ package casebundle
 
 import "embed"
 
-// Bundle contains every built-in Case definition and the auxiliary load
-// template. Catalog readers discover definitions by layout, without a group list.
+// Bundle contains the built-in Case definitions, retired Case documents and
+// the auxiliary load template. Catalog readers discover selectable Cases by layout.
 //
-//go:embed */*/*.json */*.json
+//go:embed */*/*.json */*.json compatibility/*/*/*.json
 var Bundle embed.FS

@@ -14,8 +14,18 @@ func TestRegistryExposesOnlyCurrentProtocolDefinitions(t *testing.T) {
 		t.Fatal(err)
 	}
 	descriptors := registry.Descriptors()
-	if len(descriptors) != 6 {
-		t.Fatalf("protocol count = %d", len(descriptors))
+	want := []domain.Protocol{
+		domain.ProtocolOpenAIChat, domain.ProtocolOpenAIResponses, domain.ProtocolAnthropicMessages,
+		domain.ProtocolSeedance, domain.ProtocolWanVideo, domain.ProtocolMiniMaxVideo,
+		domain.ProtocolOpenAIVideo, domain.ProtocolVideoGenerations,
+	}
+	if len(descriptors) != len(want) {
+		t.Fatalf("protocol count = %d, want %d", len(descriptors), len(want))
+	}
+	for _, selected := range want {
+		if _, ok := registry.Descriptor(domain.CaseType(selected), 1); !ok {
+			t.Fatalf("protocol is missing from the registry: %s", selected)
+		}
 	}
 	for _, descriptor := range descriptors {
 		if !descriptor.Creatable || descriptor.SchedulingOwner != casetypes.SchedulingOwnerPlan {

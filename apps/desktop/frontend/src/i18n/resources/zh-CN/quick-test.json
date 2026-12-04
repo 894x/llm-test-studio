@@ -156,6 +156,13 @@
     "remove": "移除图片",
     "launchUnavailable": "包含文件输入的任务暂不可运行。可以在本次会话中选择图片，执行支持尚不可用。"
   },
+  "preview": {
+    "suiteCases": "用例列表",
+    "noCases": "此套件暂无用例。",
+    "caseUnavailable": "用例已不可用",
+    "planSummary": "计划摘要",
+    "entryTimeout": "超时 {{seconds}} s"
+  },
   "task": {
     "choose": "请选择测试任务。",
     "numberRequired": "请输入有效数字。",

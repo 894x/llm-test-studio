@@ -1,0 +1,189 @@
+{
+  "schema_version": 3,
+  "id": "b3962eb2-d9a9-5f57-9811-8a4d6b4bfb05",
+  "key": "s2.result.metadata",
+  "name": "Seedance · 成功任务查询字段",
+  "description": "校验成功查询的模型名、计量、时间戳和基础输出信息。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、2.5 Flash。执行档位 T1。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "一只蓝色纸船顺着水流在浅水渠里向前漂，固定机位，柔和的自然光。"
+            }
+          ],
+          "duration": 4,
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-gte-200",
+          "source": "requests",
+          "operator": "gte",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "submit-http-lt-300",
+          "source": "requests",
+          "operator": "lt",
+          "pointer": "/0/http_status",
+          "value": 300
+        },
+        {
+          "id": "submit-id",
+          "source": "requests",
+          "operator": "regex",
+          "pointer": "/0/response/id",
+          "value": "\\S"
+        },
+        {
+          "id": "polled",
+          "source": "metrics",
+          "operator": "gt",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "query-http-gte-200",
+          "source": "http.status",
+          "operator": "gte",
+          "value": 200
+        },
+        {
+          "id": "query-http-lt-300",
+          "source": "http.status",
+          "operator": "lt",
+          "value": 300
+        },
+        {
+          "id": "same-task-id",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/id",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/id"
+          }
+        },
+        {
+          "id": "terminal",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/terminal",
+          "value": true
+        },
+        {
+          "id": "task-status",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "succeeded"
+        },
+        {
+          "id": "video-url",
+          "source": "response",
+          "operator": "http_url",
+          "pointer": "/content/video_url"
+        },
+        {
+          "id": "model-is-reported",
+          "source": "response",
+          "operator": "regex",
+          "pointer": "/model",
+          "value": "\\S"
+        },
+        {
+          "id": "created-at",
+          "source": "response",
+          "operator": "gt",
+          "pointer": "/created_at",
+          "value": 0
+        },
+        {
+          "id": "updates-after-creation",
+          "source": "response",
+          "operator": "gte",
+          "pointer": "/updated_at",
+          "expected_from": {
+            "source": "response",
+            "pointer": "/created_at"
+          }
+        },
+        {
+          "id": "frames-per-second",
+          "source": "response",
+          "operator": "gt",
+          "pointer": "/framespersecond",
+          "value": 0
+        },
+        {
+          "id": "usage-completion",
+          "source": "response",
+          "operator": "gt",
+          "pointer": "/usage/completion_tokens",
+          "value": 0
+        },
+        {
+          "id": "usage-total",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/usage/total_tokens",
+          "expected_from": {
+            "source": "response",
+            "pointer": "/usage/completion_tokens"
+          }
+        },
+        {
+          "id": "no-error",
+          "any": [
+            {
+              "id": "no-error-absent",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/error"
+            },
+            {
+              "id": "no-error-null",
+              "source": "response",
+              "operator": "equals",
+              "pointer": "/error",
+              "value": null
+            }
+          ]
+        },
+        {
+          "id": "no-frames-override",
+          "any": [
+            {
+              "id": "no-frames-override-absent",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/frames"
+            },
+            {
+              "id": "no-frames-override-null",
+              "source": "response",
+              "operator": "equals",
+              "pointer": "/frames",
+              "value": null
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    }
+  }
+}

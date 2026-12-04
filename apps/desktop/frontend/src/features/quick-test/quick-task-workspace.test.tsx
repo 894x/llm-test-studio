@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import { createAppI18n } from "@/i18n/i18n"
 import { FIXTURE_CATALOG, FIXTURE_WORKSPACE, FIXTURE_REPORTS } from "@/test/workspace-fixtures"
+import { BUILTIN_CATALOG } from "@/features/catalog/builtin-catalog.fixture"
 import { createTaskDraft, type TaskDraft } from "./task-draft"
 import { QuickTaskWorkspace, type QuickTaskJobEntry } from "./quick-task-workspace"
 import { controlFixture, executionClient, jobFixture, submissionFixture } from "@/test/jobs-fixture"
@@ -137,6 +138,21 @@ function setup(
 }
 
 describe("Suite quick task workspace", () => {
+  it("shows the hovered Suite's case names in order while retaining the selected task", async () => {
+    const user = userEvent.setup()
+    const [suite, selected] = FIXTURE_CATALOG.suites
+    setup(createTaskDraft(selected), undefined, undefined, FIXTURE_CATALOG, undefined, suite)
+
+    const input = screen.getByRole("combobox", { name: "测试任务" })
+    await user.click(input)
+    await user.hover(screen.getByRole("option", { name: `${suite.name} · 4 个用例` }))
+    const preview = screen.getByRole("region", { name: "选项预览" })
+    expect(within(preview).getAllByRole("listitem").map(item => item.firstElementChild?.textContent))
+      .toEqual(["基础对话", "JSON 模式", "工具调用", "流式结束"])
+    expect(within(preview).getByText("T001")).toBeVisible()
+    expect(input).toHaveValue(`${selected.name} · 1 个用例`)
+  })
+
   it("retains performance parameters and connection fields across the plan-test mode", async () => {
     const user = userEvent.setup()
     const actions = setup({ ...createTaskDraft(FIXTURE_CATALOG.suites[1]), base_url: "https://retained.test/v1", api_key: "session-key", model: "retained-model" })
@@ -393,8 +409,13 @@ describe("Suite quick task workspace", () => {
     expect(screen.queryByRole("combobox", { name: "性能计划" })).not.toBeInTheDocument()
     await user.click(screen.getByRole("combobox", { name: "测试任务" }))
     expect(screen.queryByRole("option", { name: /连通性测试/ })).not.toBeInTheDocument()
-    await user.click(screen.getByRole("option", { name: plan.name }))
-    expect(screen.getByLabelText("请求数", { exact: true })).toHaveValue(original!.request_count)
+    const option = screen.getByRole("option", { name: plan.name })
+    await user.hover(option)
+    const summary = screen.getByRole("region", { name: "选项预览" })
+    expect(summary).toHaveTextContent(`${original!.request_count} 次请求`)
+    expect(summary).toHaveTextContent(`${original!.rate_per_second} RPS`)
+    await user.click(option)
+    expect(await screen.findByLabelText("请求数", { exact: true })).toHaveValue(original!.request_count)
     expect(screen.getByLabelText("目标发送 RPS", { exact: true })).toHaveValue(original!.rate_per_second)
     expect(screen.getByLabelText("时间切片（秒）")).toHaveValue(5)
     expect(screen.getByRole("checkbox", { name: "随机输入" })).toBeChecked()
@@ -499,6 +520,57 @@ describe("Suite quick task workspace", () => {
     await user.click(screen.getByRole("option", { name: "Seedance" }))
     expect(screen.getByRole("combobox", { name: "测试任务" })).toHaveValue(`${task.name} · ${task.case_count} 个用例`)
   })
+
+  it.each([
+    ["openai-video", "/v1/videos", "wan3.0-video"],
+    ["video-generations", "/v1/video/generations", "minimax-h3"],
+  ] as const)("starts a functional test using a built-in %s model", async (protocol, path, model) => {
+    const user = userEvent.setup()
+    const catalog = structuredClone(FIXTURE_CATALOG)
+    catalog.models = BUILTIN_CATALOG.models
+    const suite = { ...catalog.suites[1], protocol, name: `${path} 连通性测试` }
+    catalog.suites[1] = suite
+    const base_url = "https://gateway.example.test"
+    const actions = setup(
+      { ...createTaskDraft(task), base_url, model: "kimi-k3.1-pro", api_key: "fixture-key" },
+      undefined, undefined, catalog,
+    )
+
+    await user.click(screen.getByRole("combobox", { name: "协议" }))
+    for (const name of ["/v1/videos", "/v1/video/generations", "Wan Video", "MiniMax Video", "Seedance"]) {
+      expect(screen.getByRole("option", { name })).toBeInTheDocument()
+    }
+    await user.click(screen.getByRole("option", { name: path }))
+    expect(screen.getByRole("combobox", { name: "测试任务" })).toHaveValue(`${suite.name} · ${suite.case_count} 个用例`)
+    expect(document.querySelector('[data-slot="connection-url-suffix"]')).toHaveTextContent(path)
+    const modelInput = screen.getByRole("combobox", { name: "模型 ID" })
+    expect(modelInput).toHaveValue("kimi-k3.1-pro")
+    const modelGroup = modelInput.closest<HTMLElement>('[data-slot="autocomplete-input-group"]')!
+    await user.click(within(modelGroup).getByRole("button", { name: "显示候选" }))
+    for (const name of [
+      "wan3.0-video",
+      "wan3.0-video-prime",
+      "doubao-seedance-2-0-260128",
+      "doubao-seedance-2-0-fast-260128",
+      "doubao-seedance-2-0-mini-260615",
+      "doubao-seedance-2-5-260628",
+      "doubao-seedance-2-5-flash-261115",
+      "minimax-h3",
+    ]) {
+      expect(await screen.findByRole("option", { name })).toBeVisible()
+    }
+    expect(screen.queryByRole("option", { name: "kimi-k3.1-pro" })).not.toBeInTheDocument()
+    await user.clear(modelInput)
+    await user.type(modelInput, model)
+    expect(screen.queryByRole("option", { name: "doubao-seedance-2-0-260128" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("option", { name: model }))
+    expect(modelInput).toHaveValue(model)
+    await user.click(screen.getByRole("button", { name: "开启功能测试" }))
+    expect(actions.launchJob).toHaveBeenCalledWith(quickTaskLaunch(expect.objectContaining({
+      suite_id: suite.id, base_url, model,
+    })))
+  })
+
   it("keeps the gray completion outside the editable value and submits a full endpoint intact", async () => {
     const user = userEvent.setup()
     const actions = setup()

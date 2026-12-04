@@ -1,0 +1,89 @@
+{
+  "schema_version": 3,
+  "id": "5a9805c1-c0c4-5b07-9bc8-d30751395f07",
+  "key": "s2.omni.edit.fixed-ratio",
+  "name": "Seedance · 2.5 edit 指定固定比例",
+  "description": "提供合规视频，其余参数有效，仅把 adaptive 改为固定比例。 适用模型为 Seedance 2.5、2.5 Flash。执行档位 T2。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "把 @video1 的背景颜色替换成浅蓝色，保留原视频的主体、构图和动作。"
+            },
+            {
+              "type": "video_url",
+              "video_url": {
+                "url": "https://arkdocs.tos-cn-beijing.volces.com/videos/video-generation/seedance2.5_reference6.mp4"
+              },
+              "role": "reference_video"
+            }
+          ],
+          "duration": -1,
+          "resolution": "480p",
+          "ratio": "16:9",
+          "omni_reference_task_type": "edit"
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-400",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/http_status",
+          "value": 400
+        },
+        {
+          "id": "no-poll",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "no-task-id",
+          "any": [
+            {
+              "id": "no-task-id-absent",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/id"
+            },
+            {
+              "id": "no-task-id-null",
+              "source": "response",
+              "operator": "equals",
+              "pointer": "/id",
+              "value": null
+            }
+          ]
+        },
+        {
+          "id": "error-code",
+          "source": "response",
+          "operator": "regex",
+          "pointer": "/error/code",
+          "value": "^(InvalidParameter|MissingParameter)([.][A-Za-z0-9_.-]+)?$"
+        },
+        {
+          "id": "error-message",
+          "source": "response",
+          "operator": "regex",
+          "pointer": "/error/message",
+          "value": "\\S"
+        }
+      ],
+      "workflow": {
+        "mode": "submit"
+      }
+    }
+  }
+}

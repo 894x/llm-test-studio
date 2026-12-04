@@ -1,0 +1,130 @@
+{
+  "schema_version": 3,
+  "id": "f0c2de16-a1b4-59a3-8b86-9060a0c3c1fa",
+  "key": "s2.audio.2-0.single-max",
+  "name": "Seedance · Seedance 2.0、2.0 Fast、2.0 Mini 参考音频 15 秒",
+  "description": "音频是有效 WAV，验证单段或合计 15 秒边界。 适用模型为 Seedance 2.0、2.0 Fast、2.0 Mini。执行档位 T3。",
+  "dimension": "compatibility",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "seedance": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "创作一段新的独立短片，蓝色纸船在明亮的桌面上缓慢移动，参考输入的配色与构图。"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgAQMAAABHGizWAAAABlBMVEXw5swZPKp9/WjhAAAAWElEQVR4nO3LsQ0AAAgDoP7/tH7gZIwD7CQAAAAAAAAAt2oky7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7Isy7L8PwMAAAAAAABkWQPxlQWFkMILfAAAAABJRU5ErkJggg=="
+              },
+              "role": "reference_image"
+            },
+            {
+              "type": "audio_url",
+              "audio_url": {
+                "url": {
+                  "$generate": "concat",
+                  "parts": [
+                    "data:audio/wav;base64,UklGRiRTBwBXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQBTBwAAAMQA",
+                    {
+                      "$generate": "repeat",
+                      "text": "iAFJAggDxAN8BC8F3AWDBiIHugdJCNAITAm+CSYKgwrUChkLUgt+C54Lsgu4C7ILngt+C1ILGQvUCoMKJgq+CUwJ0AhJCLoHIgeDBtwFLwV8BMQDCANJAogBxAAAADz/eP63/fj8PPyE+9H6JPp9+d74Rvi39zD3tPZC9tr1ffUs9ef0rvSC9GL0TvRI9E70YvSC9K705/Qs9X312vVC9rT2MPe390b43vh9+ST60fqE+zz8+Py3/Xj+PP8AAMQA",
+                      "count": 2499
+                    },
+                    "iAFJAggDxAN8BC8F3AWDBiIHugdJCNAITAm+CSYKgwrUChkLUgt+C54Lsgu4C7ILngt+C1ILGQvUCoMKJgq+CUwJ0AhJCLoHIgeDBtwFLwV8BMQDCANJAogBxAAAADz/eP63/fj8PPyE+9H6JPp9+d74Rvi39zD3tPZC9tr1ffUs9ef0rvSC9GL0TvRI9E70YvSC9K705/Qs9X312vVC9rT2MPe390b43vh9+ST60fqE+zz8+Py3/Xj+PP8="
+                  ]
+                }
+              },
+              "role": "reference_audio"
+            }
+          ],
+          "duration": 4,
+          "resolution": "480p",
+          "ratio": "16:9"
+        }
+      },
+      "assertions": [
+        {
+          "id": "submit-http-gte-200",
+          "source": "requests",
+          "operator": "gte",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "submit-http-lt-300",
+          "source": "requests",
+          "operator": "lt",
+          "pointer": "/0/http_status",
+          "value": 300
+        },
+        {
+          "id": "submit-id",
+          "source": "requests",
+          "operator": "regex",
+          "pointer": "/0/response/id",
+          "value": "\\S"
+        },
+        {
+          "id": "polled",
+          "source": "metrics",
+          "operator": "gt",
+          "pointer": "/poll_count",
+          "value": 0
+        },
+        {
+          "id": "query-http-gte-200",
+          "source": "http.status",
+          "operator": "gte",
+          "value": 200
+        },
+        {
+          "id": "query-http-lt-300",
+          "source": "http.status",
+          "operator": "lt",
+          "value": 300
+        },
+        {
+          "id": "same-task-id",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/id",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/id"
+          }
+        },
+        {
+          "id": "terminal",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/terminal",
+          "value": true
+        },
+        {
+          "id": "task-status",
+          "source": "task",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "succeeded"
+        },
+        {
+          "id": "video-url",
+          "source": "response",
+          "operator": "http_url",
+          "pointer": "/content/video_url"
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    }
+  }
+}

@@ -1,19 +1,16 @@
-# Wan video API boundary cases
+# Wan 3.0 video API boundary cases
 
 [English](README.en.md) | [简体中文](README.md)
 
-This directory stores executable text-to-video contract cases by Wan model version. Wan uses the DashScope asynchronous task protocol: after creation, poll `/api/v1/tasks/{task_id}` using `output.task_id`; success requires `output.video_url`. These are not aliases for Seedance cases.
+This directory contains the built-in Cases shared by `wan3.0-video` and `wan3.0-video-prime`. Wan uses the DashScope asynchronous task protocol. After creation, poll `/api/v1/tasks/{task_id}` with `output.task_id`. Successful tasks return `output.video_url`.
 
-The current Wan 3.0 catalog retains 191 definitions: 70 automatic Cases, 117 fixture-dependent disabled templates, and 4 disabled model mutation Cases. Those 4 binding claims are excluded from every Suite, leaving 187 references in each complete matrix Suite. The Run chooses the upstream model and credential; no Case or Suite model routing remains. Cases use schema 3 and explicit assertions, Suites use schema 2 and explicit input bindings.
+The Run binds the upstream model and credential. Suite schema 1 stores ordered Case references and input mappings.
 
-## Version scope
+## Catalog scope
 
-- Wan 3.0: `wan3.0-video`, `wan3.0-video-prime`
-- Wan 2.7: `wan2.7-t2v`, `wan2.7-t2v-2026-06-12`
-- Wan 2.6: `wan2.6-t2v`
-- Wan 2.5: `wan2.5-t2v-preview`
-- Wan 2.2: `wan2.2-t2v-plus`
-- Wan 2.1: `wanx2.1-t2v-turbo`, `wanx2.1-t2v-plus`
+Wan 3.0 has 191 Case definitions, including 70 automatic Cases, 117 disabled templates, and 4 disabled model mutation Cases. The four model mutation Cases were removed from the Suites. The complete matrix Suite has 187 references.
+
+Built-in Wan 2.x Cases and Suites were retired from the selectable catalog. Saved references still resolve by their original IDs, and the CLI accepts explicit selection by the original Case key. See the [compatibility notes](../../../doc/compatibility-policy.md#待发布-wan-内置测试目录调整).
 
 All bundled cases are non-default. Wan 3.0 has 191 concrete Cases; see the [Wan 3.0 Case matrix](wan3-case-matrix.md): 70 automatic Cases cover fields, types, enums, defaults, and numeric boundaries that need no external media, while 117 disabled templates describe media, environment, and output-oracle prerequisites.
 
@@ -27,7 +24,7 @@ Cases requiring external assets or greater spending, including media inputs, aud
 
 ## Wan 3.0 Suite layers
 
-`wan3.0-video` and `wan3.0-video-prime` each provide the same five scenario Suites, separating low-cost smoke tests, automatic contract validation, and the complete matrix awaiting fixtures:
+`wan3.0-video` and `wan3.0-video-prime` share five scenario Suites. Select a model for each Run to execute low-cost smoke tests or automatic contract tests. The complete matrix is available for reviewing cases that require fixtures.
 
 | Scenario | Case count | Composition | Purpose |
 |---|---:|---|---|
@@ -42,8 +39,6 @@ Creating a Suite makes no provider calls; execution begins only when the user st
 ## References
 
 - [Wan 3.0 video generation API](https://help.aliyun.com/zh/model-studio/wan3-video-generation-api-reference)
-- [Wan 2.7 text-to-video API](https://help.aliyun.com/zh/model-studio/text-to-video-api-reference)
-- [Wan 2.1–2.6 text-to-video API](https://help.aliyun.com/zh/model-studio/legacy-wan-text-to-video-api-reference)
 - [Bailian API error codes](https://help.aliyun.com/zh/model-studio/error-code/)
 - [User-provided Bailian console model page](https://bailian.console.aliyun.com/cn-beijing?tab=api#/api/?type=model&url=3049634)
 

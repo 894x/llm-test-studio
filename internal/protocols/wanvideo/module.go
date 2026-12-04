@@ -12,8 +12,11 @@ func New() runtime.Module {
 	return runtime.TaskProtocol{
 		ID: "wan-video", Label: "Wan Video",
 		SubmitPath: protocol.WanVideoPath, PollPath: "/api/v1/tasks/",
-		IDPointer: "/output/task_id", StatusPointer: "/output/task_status", UsagePointer: "/usage",
-		ArtifactPointers: map[string]string{"video": "/output/video_url"},
+		IDPointers: []string{"/output/task_id"},
+		Responses: []runtime.TaskResponse{{
+			StatusPointer: "/output/task_status", UsagePointers: []string{"/usage"},
+			ArtifactPointers: map[string][]string{"video": {"/output/video_url"}},
+		}},
 		TerminalStatuses: []string{"SUCCEEDED", "FAILED", "CANCELED", "UNKNOWN"},
 		DefaultBody:      json.RawMessage(`{"input":{"prompt":"A quiet landscape"}}`),
 		Headers:          map[string]string{"X-DashScope-Async": "enable"},

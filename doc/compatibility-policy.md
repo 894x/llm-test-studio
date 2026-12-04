@@ -1,5 +1,64 @@
 # Compatibility and data upgrades / 兼容性与数据升级
 
+## v0.2.5 Wan 内置测试目录调整
+
+Wan 原生测试目录聚焦 `wan3.0-video` 和 `wan3.0-video-prime`。桌面与 CLI 的 Wan 可选
+Case 从 216 个收敛至 191 个，桌面内置 Suite 从 25 个收敛至 5 个。
+`audit run --suite wan-video --all-cases` 选择 70 个 Wan 3.0 自动 Case。
+
+Wan 3.0 标准版和 Prime 共用这五个场景 Suite。共享场景沿用 `wan-video.wan3.0-video`
+及其点号场景后缀对应的原 key 和 ID，统一显示为 `Wan 3.0 · 场景`。
+五份旧 Prime Suite 以原 ID 和原定义进入 `compatibility` 目录，支持已有 Plan 和快速测试引用。
+每次运行由 Run 绑定实际模型 ID 和渠道凭据。
+
+保留 v0.2.0 至 v0.2.4 已发布的 Wan 2.x 目录引用。25 个 Case 和 15 个 Suite 的文档
+按原 ID 存入各自的 `compatibility` 目录，包含 v0.2.1 新增的 Wan 2.5 尺寸分档。
+已保存的 Plan 和历史快速测试可以按原 ID 解析这些定义。CLI 仍可用原 key 显式
+传入 `--case`，例如 `wan22.t2v.size_invalid`。用户目录中的同 ID 覆盖仍优先，历史报告
+读取运行时保存的快照。内置目录中没有 Wan Plan。
+
+升级随应用提供只读目录兼容层，无需 SQLite 或用户文件迁移。降级时用旧程序配套的
+目录运行 CLI，并按对应发行版的工作区回退规则处理其他功能。兼容文档随已发布 ID 的
+支持窗口保留，暂未设定移除日期。
+
+已逐份比对发行版中的历史 JSON 和稳定 ID。回归覆盖新目录、工作区重开、保存的旧 Plan
+和快速测试的运行准备，以及 CLI 全量选例和按旧 key 显式选例的 dry-run。
+场景合并回归覆盖同一个连通性 Suite 分别绑定标准版和 Prime，以及旧 Prime ID 的快速测试准备。
+
+## v0.2.5 网关视频协议
+
+基于 v0.2.4，快速功能测试和用例目录新增 `openai-video`（`/v1/videos`）与
+`video-generations`（`/v1/video/generations`）。两个协议各有一套连通性测试，使用
+连接上填写的模型 ID，支持网关提供的 Wan 3、MiniMax H3 和 Seedance。
+两者沿用既有 Case/Suite/Plan、CLI 输出和运行报告结构。原生 Seedance、Wan 和
+MiniMax 的协议 ID、HTTP 请求、轮询规则及已发布目录引用继续受支持。
+
+新版可直接读取已支持的工作区，无需 SQLite 或文件迁移，也没有弃用期限。
+远程运行需要 runner 的 `protocols` 声明包含所选的新协议。旧版 runner 可以继续执行
+旧协议任务。旧版程序无法读取引用新协议的用户配置、用例和运行资料。若需要降级，
+使用启用新协议前的工作区备份及匹配版本，恢复点之后的记录留在新版工作区中。
+
+本地模拟验证覆盖两条创建路径、公共任务 ID、终态、视频链接、用量与尾帧，并覆盖通用
+任务记录和 Wan 文档中的视频对象。桌面生产组合使用临时 SQLite 加载两套内置用例，
+完成快速测试后读回通过的报告。浏览器验证了两个协议选项的选择及最小窗口下的键盘操作。
+真实渠道权限和生成结果需由实际网关调用确认。
+
+### Wan 3.0 网关测试矩阵
+
+`openai-video` 和 `video-generations` 对 Wan 3.0 的 187 个现有 Case 增加各自的
+协议定义。标准版和 Prime 共用 Case ID，每个协议提供五个独立 Suite。每条协议的
+自动套件含 70 个 Case，完整矩阵保留 117 个禁用模板。原生 `wan-video` Case 定义、
+Suite 成员和原有用户覆盖继续按原规则解析。已经冻结的任务和历史报告仍使用保存的
+定义、协议和结论。覆盖了同一 Case ID 的用户文件可以加入对应的网关定义，再用于
+新协议的 Suite。
+
+新 Suite 沿用 Case schema 2、Suite schema 1 和既有 runner 协议能力声明，工作区
+无须迁移。使用只支持原生格式的 runner 时，按上一节先更新执行端。旧版本无法执行
+引用新协议 Suite 的计划，降级时使用与旧版本配套的目录和工作区备份。没有新增
+弃用或移除安排。本地模拟覆盖 280 个自动用例执行组合，桌面和浏览器目录检查验证
+两条协议的套件加载。网关请求、终态断言和测试前提见
+[Wan 3.0 网关测试矩阵](../data/cases/wan-video/wan3-gateway-matrix.md)。
+
 ## v0.2.4 独立 HTML 报告与 Kimi Partial 用例
 
 v0.2.3 导出的 HTML 可能包含在浏览器中无法展开的用例按钮。使用 v0.2.4 从同一份

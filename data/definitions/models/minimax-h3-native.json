@@ -1,0 +1,15 @@
+{
+  "schema_version": 2,
+  "id": "minimax-h3-native",
+  "display_name": "MiniMax H3",
+  "model": "MiniMax-H3",
+  "protocols": [
+    "minimax-video"
+  ],
+  "endpoint": "",
+  "suites": [
+    "minimax-video.MiniMax-H3.connectivity"
+  ],
+  "capabilities": [],
+  "enabled": true
+}

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "key": "seedance.reference-count-2-5-flash",
+  "name": "Seedance · 2.5 Flash 参考素材数量",
+  "protocol": "seedance",
+  "description": "覆盖参考图 10 张、音频 5 段的界内和界外请求。 适用模型为 Seedance 2.5 Flash。",
+  "cases": [
+    {
+      "case_id": "1b15f2ff-fb6b-59e7-88dd-41ca1be3f6d5"
+    },
+    {
+      "case_id": "e851982d-c940-59ff-9d1b-7d5227bee528"
+    },
+    {
+      "case_id": "2286cbab-6ecc-51fa-bca1-b768c49b2138"
+    },
+    {
+      "case_id": "b71e21a4-312f-5b4d-9b59-a132691c3098"
+    }
+  ],
+  "inputs": []
+}

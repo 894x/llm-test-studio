@@ -30,13 +30,15 @@ const modelProviders: [RegExp, Provider][] = [
   [/^wan(?:\b|[-_.\d])/, "alibabacloud"],
 ]
 
-const protocolProviders: Record<CatalogProtocol, Provider> = {
+const protocolProviders: Record<CatalogProtocol, Provider | undefined> = {
   "openai-chat": "openai",
   "openai-responses": "openai",
   "anthropic-messages": "anthropic",
   seedance: "bytedance",
   "wan-video": "alibabacloud",
   "minimax-video": "minimax",
+  "openai-video": undefined,
+  "video-generations": undefined,
 }
 
 function ProviderIcon({ provider }: { provider?: Provider }) {

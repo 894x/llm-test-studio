@@ -156,6 +156,13 @@
     "remove": "Remove image",
     "launchUnavailable": "Tasks with file inputs cannot run yet. Image selection is available for this session; execution support is unavailable."
   },
+  "preview": {
+    "suiteCases": "Test cases",
+    "noCases": "This suite has no test cases.",
+    "caseUnavailable": "Test case unavailable",
+    "planSummary": "Plan summary",
+    "entryTimeout": "Timeout {{seconds}} s"
+  },
   "task": {
     "choose": "Choose a test task.",
     "numberRequired": "Enter a valid number.",

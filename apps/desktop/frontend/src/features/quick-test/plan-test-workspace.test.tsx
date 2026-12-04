@@ -58,6 +58,22 @@ async function configure(user: ReturnType<typeof userEvent.setup>, name = ladder
 }
 
 describe("plan test workspace", () => {
+  it("previews the highlighted Plan's suite and run settings before selection", async () => {
+    const user = userEvent.setup()
+    const plan = FIXTURE_CATALOG.plans[0]
+    setup([], { catalog: { ...catalog, plans: [plan] } })
+
+    const input = screen.getByRole("combobox", { name: "测试计划" })
+    await user.click(input)
+    await user.keyboard("{ArrowDown}")
+    const summary = screen.getByRole("region", { name: "选项预览" })
+    expect(summary).toHaveTextContent("套件：OpenAI 回归套件")
+    expect(summary).toHaveTextContent("固定并发 4 · 120 次请求 · 超时 30 s · 失败后继续")
+    expect(input).toHaveValue("")
+    await user.keyboard("{Escape}")
+    expect(screen.getByRole("button", { name: "开始计划测试" })).toBeDisabled()
+  })
+
   it("filters plan suggestions by protocol and clears the old plan when the protocol changes", async () => {
     const user = userEvent.setup()
     const responsePlan = BUILTIN_CATALOG.plans.find(plan => plan.protocol === "openai-responses" && plan.name.includes("输入 Token 阶梯"))!

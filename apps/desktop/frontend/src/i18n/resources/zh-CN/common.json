@@ -1,5 +1,10 @@
 {
-  "select": {"search": "输入以搜索选项", "empty": "没有匹配的选项"},
+  "select": {
+    "search": "输入以搜索选项",
+    "empty": "没有匹配的选项",
+    "preview": "选项预览",
+    "previewHint": "悬停选项或按方向键查看详情。"
+  },
   "actions": {
     "more": "更多操作",
     "close": "关闭",

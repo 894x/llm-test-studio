@@ -71,6 +71,163 @@
       "workflow": {
         "mode": "wait"
       }
+    },
+    "openai-video": {
+      "inputs": {
+        "prompt": {
+          "type": "string",
+          "default": "一只小猫在月光下奔跑"
+        }
+      },
+      "request": {
+        "body": {
+          "prompt": {
+            "$input": "prompt"
+          },
+          "metadata": {
+            "parameters": {
+              "resolution": "480P",
+              "ratio": "adaptive",
+              "duration": 2,
+              "seed": 0,
+              "prompt_extend": false,
+              "watermark": false,
+              "audio": false
+            }
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "g13",
+          "source": "requests",
+          "each": [
+            {"id": "g11", "source": "item", "operator": "gte", "pointer": "/http_status", "value": 200},
+            {"id": "g12", "source": "item", "operator": "lt", "pointer": "/http_status", "value": 300}
+          ]
+        },
+        {"id": "g14", "source": "task", "operator": "equals", "pointer": "/terminal", "value": true},
+        {
+          "id": "g10",
+          "all": [
+            {"id": "g1", "source": "response", "operator": "equals", "pointer": "/status", "value": "completed"},
+            {
+              "id": "g4",
+              "any": [
+                {"id": "g2", "source": "response", "operator": "http_url", "pointer": "/video_url"},
+                {"id": "g3", "source": "response", "operator": "http_url", "pointer": "/metadata/url"}
+              ]
+            },
+            {
+              "id": "g9",
+              "any": [
+                {"id": "g5", "source": "response", "operator": "equals", "pointer": "/metadata/usage/output_video_duration", "value": 2},
+                {
+                  "id": "g8",
+                  "all": [
+                    {"id": "g6", "source": "response", "operator": "not_exists", "pointer": "/metadata/usage/output_video_duration"},
+                    {"id": "g7", "source": "response", "operator": "equals", "pointer": "/metadata/usage/duration", "value": 2}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
+    },
+    "video-generations": {
+      "inputs": {
+        "prompt": {
+          "type": "string",
+          "default": "一只小猫在月光下奔跑"
+        }
+      },
+      "request": {
+        "body": {
+          "prompt": {
+            "$input": "prompt"
+          },
+          "metadata": {
+            "parameters": {
+              "resolution": "480P",
+              "ratio": "adaptive",
+              "duration": 2,
+              "seed": 0,
+              "prompt_extend": false,
+              "watermark": false,
+              "audio": false
+            }
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "g22",
+          "source": "requests",
+          "each": [
+            {"id": "g20", "source": "item", "operator": "gte", "pointer": "/http_status", "value": 200},
+            {"id": "g21", "source": "item", "operator": "lt", "pointer": "/http_status", "value": 300}
+          ]
+        },
+        {"id": "g23", "source": "task", "operator": "equals", "pointer": "/terminal", "value": true},
+        {
+          "id": "g19",
+          "any": [
+            {
+              "id": "g18",
+              "all": [
+                {"id": "g11", "source": "response", "operator": "equals", "pointer": "/data/status", "value": "SUCCESS"},
+                {"id": "g12", "source": "response", "operator": "http_url", "pointer": "/data/result_url"},
+                {
+                  "id": "g17",
+                  "any": [
+                    {"id": "g13", "source": "response", "operator": "equals", "pointer": "/data/data/usage/output_video_duration", "value": 2},
+                    {
+                      "id": "g16",
+                      "all": [
+                        {"id": "g14", "source": "response", "operator": "not_exists", "pointer": "/data/data/usage/output_video_duration"},
+                        {"id": "g15", "source": "response", "operator": "equals", "pointer": "/data/data/usage/duration", "value": 2}
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "g10",
+              "all": [
+                {"id": "g1", "source": "response", "operator": "equals", "pointer": "/status", "value": "completed"},
+                {
+                  "id": "g4",
+                  "any": [
+                    {"id": "g2", "source": "response", "operator": "http_url", "pointer": "/video_url"},
+                    {"id": "g3", "source": "response", "operator": "http_url", "pointer": "/metadata/url"}
+                  ]
+                },
+                {
+                  "id": "g9",
+                  "any": [
+                    {"id": "g5", "source": "response", "operator": "equals", "pointer": "/metadata/usage/output_video_duration", "value": 2},
+                    {
+                      "id": "g8",
+                      "all": [
+                        {"id": "g6", "source": "response", "operator": "not_exists", "pointer": "/metadata/usage/output_video_duration"},
+                        {"id": "g7", "source": "response", "operator": "equals", "pointer": "/metadata/usage/duration", "value": 2}
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "wait"
+      }
     }
   }
 }

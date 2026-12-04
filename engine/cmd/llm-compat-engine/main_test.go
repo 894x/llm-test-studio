@@ -106,7 +106,8 @@ func TestRunConfigurationExitCodeCompatibility(t *testing.T) {
 		{
 			name:       "invalid suite is reported before credential",
 			args:       []string{"run", "--suite", "invalid", "--base-url", "https://gateway.example", "--model", "test-model"},
-			wantStderr: "CONFIG ERROR: --suite must be openai-chat, openai-responses, anthropic-messages, seedance, wan-video, or minimax-video\n",
+			wantStderr: "CONFIG ERROR: --suite must be openai-chat, openai-responses, anthropic-messages, " +
+				"seedance, wan-video, minimax-video, openai-video, or video-generations\n",
 		},
 		{
 			name:       "missing live credential names configured environment variable",

@@ -194,12 +194,13 @@ func (service *Preparer) quickTaskDefinitions(
 	}
 	cases := make([]domain.TestCase, 0, len(suite.Cases))
 	for _, ref := range suite.Cases {
-		testCase, found := caseByID[ref.CaseID]
-		if !found {
+		testCase, err := service.resolveCase(ctx, caseByID, ref.CaseID)
+		if err != nil {
 			return domain.Suite{}, nil, fmt.Errorf(
-				"%w: quick task references unavailable Case %s",
+				"%w: quick task references unavailable Case %s: %w",
 				ErrNotRunnable,
 				ref.CaseID,
+				err,
 			)
 		}
 		cases = append(cases, testCase)
