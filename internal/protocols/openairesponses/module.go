@@ -17,7 +17,7 @@ func New() *textapi.Module {
 		ID: protocol.OpenAIResponses, Label: "OpenAI Responses", Path: protocol.OpenAIResponsesPath,
 		DefaultBody: json.RawMessage(`{"input":"Hello","max_output_tokens":128}`),
 		Headers:     map[string]string{},
-		NewDecoder: func() textapi.Decoder {
+		NewDecoder: func(json.RawMessage) textapi.Decoder {
 			return &decoder{root: map[string]any{}, items: map[int]map[string]any{}}
 		},
 	}

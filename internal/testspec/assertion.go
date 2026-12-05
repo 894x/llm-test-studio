@@ -147,22 +147,27 @@ func Evaluate(assertions []Assertion, observation Observation) Verdict {
 	if len(assertions) == 0 {
 		return verdict
 	}
+	evaluation := assertionEvaluation{observation: observation, limits: outputTokenLimits(observation, assertions)}
 	verdict.Status = VerdictPassed
 	for _, assertion := range assertions {
-		result := evaluateOne(assertion, observation)
+		result := evaluation.evaluateScoped(assertion, nil)
 		verdict.Assertions = append(verdict.Assertions, result)
 		verdict.Status = combineAll(verdict.Status, result.Status)
 	}
 	return verdict
 }
 
-func evaluateOne(assertion Assertion, observation Observation) AssertionResult {
-	return evaluateScoped(assertion, observation, nil)
+type assertionEvaluation struct {
+	observation Observation
+	limits      map[int]outputTokenLimit
 }
 
-func evaluateScoped(assertion Assertion, observation Observation, item any) AssertionResult {
-	result := evaluateRawScoped(assertion, observation, item)
-	if result.Status == VerdictFailed && assertion.FailureStatus == VerdictIndeterminate {
+func (evaluation *assertionEvaluation) evaluateScoped(assertion Assertion, item any) AssertionResult {
+	result := evaluation.evaluateRawScoped(assertion, item)
+	if evaluation.outputWasTruncated(assertion, result) {
+		result.Status = VerdictIndeterminate
+		result.Reason = outputTokenLimitReason
+	} else if result.Status == VerdictFailed && assertion.FailureStatus == VerdictIndeterminate {
 		result.Status = VerdictIndeterminate
 		result.Reason = "evidence_unavailable"
 	}
@@ -187,16 +192,16 @@ func HasEvidenceGap(verdict Verdict) bool {
 	return contains(verdict.Assertions)
 }
 
-func evaluateRawScoped(assertion Assertion, observation Observation, item any) AssertionResult {
+func (evaluation *assertionEvaluation) evaluateRawScoped(assertion Assertion, item any) AssertionResult {
 	result := AssertionResult{
 		ID: assertion.ID, Source: assertion.Source, Pointer: assertion.Pointer,
 		Operator: assertion.Operator, Expected: append(json.RawMessage{}, assertion.Value...),
 		Status: VerdictIndeterminate, Children: []AssertionResult{},
 	}
 	if len(assertion.All) > 0 || len(assertion.Any) > 0 {
-		return evaluateGroup(assertion, observation, result, item)
+		return evaluation.evaluateGroup(assertion, result, item)
 	}
-	root, available := observationSource(observation, assertion.Source)
+	root, available := observationSource(evaluation.observation, assertion.Source)
 	if assertion.Source == "item" {
 		root, available = item, true
 	}
@@ -233,7 +238,7 @@ func evaluateRawScoped(assertion Assertion, observation Observation, item any) A
 		return result
 	}
 	if len(assertion.Each) > 0 {
-		return evaluateEach(assertion, observation, result, actual)
+		return evaluation.evaluateEach(assertion, result, actual)
 	}
 	transformed, err := transformValue(actual, transform)
 	if err != nil {
@@ -244,7 +249,7 @@ func evaluateRawScoped(assertion Assertion, observation Observation, item any) A
 	actual = transformed
 	expected, _ := decodeValue(assertion.Value)
 	if ref := assertion.ExpectedFrom; ref != nil {
-		expectedRoot, ok := observationSource(observation, ref.Source)
+		expectedRoot, ok := observationSource(evaluation.observation, ref.Source)
 		if ref.Source == "item" {
 			expectedRoot, ok = item, true
 		}
@@ -278,7 +283,7 @@ func evaluateRawScoped(assertion Assertion, observation Observation, item any) A
 	return result
 }
 
-func evaluateGroup(assertion Assertion, observation Observation, result AssertionResult, item any) AssertionResult {
+func (evaluation *assertionEvaluation) evaluateGroup(assertion Assertion, result AssertionResult, item any) AssertionResult {
 	children := assertion.All
 	result.Status = VerdictPassed
 	if len(assertion.Any) > 0 {
@@ -286,7 +291,7 @@ func evaluateGroup(assertion Assertion, observation Observation, result Assertio
 		result.Status = VerdictFailed
 	}
 	for _, child := range children {
-		entry := evaluateScoped(child, observation, item)
+		entry := evaluation.evaluateScoped(child, item)
 		result.Children = append(result.Children, entry)
 		if len(assertion.All) > 0 {
 			result.Status = combineAll(result.Status, entry.Status)

@@ -29,7 +29,7 @@ type Module struct {
 	ID, Label, Path string
 	DefaultBody     json.RawMessage
 	Headers         map[string]string
-	NewDecoder      func() Decoder
+	NewDecoder      func(json.RawMessage) Decoder
 }
 
 func (module *Module) Descriptor() runtime.Descriptor {
@@ -112,7 +112,11 @@ func (module *Module) Execute(ctx context.Context, execution runtime.Execution) 
 		// Header diagnostics stay observable, but only decoding failures prevent
 		// following the remaining authored sequence steps.
 		issuesBeforeDecode := len(observation.Issues)
-		decoder := module.NewDecoder()
+		requestBody := response.RequestBody
+		if len(requestBody) == 0 {
+			requestBody = body.Body
+		}
+		decoder := module.NewDecoder(requestBody)
 		events := []json.RawMessage{}
 		if strings.HasPrefix(strings.ToLower(response.HTTP.Header.Get("Content-Type")), "text/event-stream") {
 			events = readStream(requestContext, response, decoder, &observation)

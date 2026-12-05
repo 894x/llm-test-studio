@@ -68,7 +68,7 @@ func transformValue(value any, transform string) (any, error) {
 	}
 }
 
-func evaluateEach(assertion Assertion, observation Observation, result AssertionResult, actual any) AssertionResult {
+func (evaluation *assertionEvaluation) evaluateEach(assertion Assertion, result AssertionResult, actual any) AssertionResult {
 	items, ok := actual.([]any)
 	if !ok {
 		result.Status = VerdictFailed
@@ -86,7 +86,7 @@ func evaluateEach(assertion Assertion, observation Observation, result Assertion
 	for index, item := range items {
 		itemStatus := VerdictPassed
 		for _, child := range assertion.Each {
-			entry := evaluateScoped(child, observation, item)
+			entry := evaluation.evaluateScoped(child, item)
 			entry.ID = fmt.Sprintf("%s[%d].%s", assertion.ID, index, entry.ID)
 			result.Children = append(result.Children, entry)
 			itemStatus = combineAll(itemStatus, entry.Status)

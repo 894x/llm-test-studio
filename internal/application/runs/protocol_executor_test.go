@@ -12,12 +12,73 @@ import (
 	"github.com/894x/llm-test-studio/internal/application/runs"
 	"github.com/894x/llm-test-studio/internal/credentials"
 	"github.com/894x/llm-test-studio/internal/domain"
+	"github.com/894x/llm-test-studio/internal/testspec"
 )
 
 type protocolRoundTrip func(*http.Request) (*http.Response, error)
 
 func (roundTrip protocolRoundTrip) RoundTrip(request *http.Request) (*http.Response, error) {
 	return roundTrip(request)
+}
+
+func TestOutputTokenLimitWarningLetsStopOnFailurePlanContinue(t *testing.T) {
+	fixture := newRunFixture(t)
+	fixture.testCase.Definitions[domain.ProtocolOpenAIChat] = json.RawMessage(
+		`{"inputs":{},"request":{"body":{"max_tokens":8}},` +
+			`"assertions":[{"id":"json","source":"text","operator":"json_valid"}]}`,
+	)
+	first := &fixture.plan.Entries[0]
+	first.OnFailure = "stop"
+	first.SLA = domain.SLAProfile{Thresholds: map[string]float64{"e2e_p95_ms": 1000}}
+	second := *first
+	second.EntryID = "85000000-0000-4000-8000-000000000051"
+	fixture.plan.Entries = append(fixture.plan.Entries, second)
+	repository := &fakeRepository{fixture: fixture}
+	store := credentials.NewMemoryStore()
+	storeRef, err := credentials.StoreRefFromCredential(fixture.credential)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Set(context.Background(), storeRef, []byte("test-secret")); err != nil {
+		t.Fatal(err)
+	}
+	executor := runs.NewProtocolExecutor(protocolRoundTrip(func(*http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}},
+			Body: io.NopCloser(strings.NewReader(
+				`{"choices":[{"message":{"content":"{"},"finish_reason":"length"}],"usage":{"completion_tokens":8}}`,
+			)),
+		}, nil
+	}))
+	service, err := runs.New(runs.Dependencies{
+		Repository: repository, Credentials: store, Executor: executor,
+		Clock: &stepClock{next: fixture.now}, Environment: func() domain.EnvironmentSnapshot { return fixture.environment },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = service.Close() })
+	if err := startFixtureRun(service, context.Background(), fixture); err != nil {
+		t.Fatal(err)
+	}
+	waitForStatus(t, repository, domain.RunCompleted)
+
+	repository.mu.Lock()
+	defer repository.mu.Unlock()
+	requests := 0
+	for _, result := range repository.results {
+		if result.RequestID == "" {
+			continue
+		}
+		requests++
+		if result.ExecutionStatus != domain.ExecutionCompleted || result.ErrorCode != "" ||
+			!testspec.HasOutputTokenLimitWarning(result.Verification) {
+			t.Fatalf("unexpected request result: %+v", result)
+		}
+	}
+	if requests != 2 {
+		t.Fatalf("executed %d requests, want both plan items", requests)
+	}
 }
 
 func TestProtocolExecutorValidatesAllCasesBeforeSending(t *testing.T) {

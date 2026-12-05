@@ -2,6 +2,8 @@
 
 当前正式版本为 [v0.2.5](v0.2.5.md)。后续尚未发布的变更记录于此。
 
+- Chat Completions 和 Anthropic Messages 正常返回并报告达到请求的 `max_tokens` 或 `max_completion_tokens` 时，因截断而缺少证据的断言显示为「待定」，并在 CLI 审计中计为警告。只有这类警告的计划项可继续执行，显式结束原因、Token 上限和其他可验证的断言照常判定。 [兼容性说明](../compatibility-policy.md#待发布的输出-token-截断判定)
+
 - 新增 MiniMax M4 内置模型及 Chat Completions、Responses、Anthropic Messages 的连通性、契约回归和多模态计划。随应用分发的 64 个 Case、12 个 Suite 和 9 个 Plan 可直接从目录加载，安装升级无需数据迁移。离线渲染和本地 HTTP/SSE 模拟结果见 [MiniMax M4 契约矩阵](../../data/cases/minimax-m4/coverage-matrix.md)。
 
 - 新增 Qwen 4 的百炼 Max、35B-A3B 和 35B vLLM 部署模板，以及 60 个 Case、13 个 Suite 和 13 个 Plan。含三协议的 Max 思维链密文续轮、输出预算和显式缓存专项。使用现有目录格式，安装升级无需数据迁移。 [Qwen 4 调研与契约矩阵](../../data/cases/qwen4/coverage-matrix.md)

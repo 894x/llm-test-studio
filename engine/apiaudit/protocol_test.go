@@ -77,6 +77,38 @@ func TestCurrentCLIUsesExplicitVerdictsAndExportsSafeEvidence(t *testing.T) {
 	}
 }
 
+func TestCLIReportsOutputTokenLimitAsWarning(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w,
+			`{"choices":[{"message":{"content":"{"},"finish_reason":"length"}],"usage":{"completion_tokens":8}}`,
+		)
+	}))
+	defer server.Close()
+	spec, err := testspec.Decode(json.RawMessage(`{"inputs":{},"request":{"body":{"max_completion_tokens":8}},` +
+		`"assertions":[{"id":"json","source":"text","operator":"json_valid"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := RunConfig{
+		Suite: "openai-chat", BaseURL: server.URL, APIKey: "test-credential", Model: "bound-model", Timeout: time.Second,
+	}
+	planned := PlannedRun{
+		Case:  CaseDefinition{ID: "json", Name: "JSON", Protocol: config.Suite, Spec: spec},
+		Model: config.Model, ResultID: "json",
+	}
+	result, err := RunCase(context.Background(), server.Client(), config, planned)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Status != StatusWarning || !testspec.HasOutputTokenLimitWarning(result.Verification) {
+		t.Fatalf("status = %s, verification = %+v", result.Status, result.Verification)
+	}
+	report := BuildReport(config, []CaseResult{result})
+	if report.Overall != "review" || report.Summary.Warning != 1 || report.Summary.Fail != 0 {
+		t.Fatalf("report = %s, summary = %+v", report.Overall, report.Summary)
+	}
+}
+
 func TestCLILoadsAllCurrentProtocolsAndRejectsOldDataWithoutWriting(t *testing.T) {
 	total := 0
 	for _, protocol := range SupportedProtocols() {

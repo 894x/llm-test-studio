@@ -523,12 +523,11 @@ func (service *Host) executeEntries(ctx context.Context, control *runControl) {
 			if prepared.snapshot.OnFailure == "stop" && len(prepared.snapshot.SLA.Thresholds) > 0 {
 				policyResults = append(policyResults, result)
 			}
+			verificationFailed := result.Verification.BlocksExecution()
 			if draft.Dimensions["phase"] != "warmup" && draft.Dimensions["phase"] != "checkpoint" &&
-				(draft.ExecutionStatus == domain.ExecutionFailed || draft.Verification.Status == testspec.VerdictFailed || draft.Verification.Status == testspec.VerdictIndeterminate) {
+				(draft.ExecutionStatus == domain.ExecutionFailed || verificationFailed) {
 				entryFailed = true
 			}
-			verificationFailed := result.Verification.Status == testspec.VerdictFailed ||
-				result.Verification.Status == testspec.VerdictIndeterminate
 			if verificationFailed {
 				service.report(Diagnostic{
 					RunID: result.RunID, RequestID: result.RequestID,

@@ -17,10 +17,17 @@ func New() *textapi.Module {
 		ID: protocol.AnthropicMessages, Label: "Anthropic Messages", Path: protocol.AnthropicMessagesPath,
 		DefaultBody: json.RawMessage(`{"messages":[{"role":"user","content":"Hello"}],"max_tokens":128}`),
 		Headers:     map[string]string{"anthropic-version": "2023-06-01"},
-		NewDecoder: func() textapi.Decoder {
+		NewDecoder: func(body json.RawMessage) textapi.Decoder {
+			var request struct {
+				MaxTokens int64 `json:"max_tokens"`
+			}
+			if json.Unmarshal(body, &request) != nil {
+				request.MaxTokens = 0
+			}
 			return &decoder{
 				root: map[string]any{}, blocks: map[int]map[string]any{},
 				arguments: map[int]string{}, open: map[int]bool{},
+				maxTokens: request.MaxTokens,
 			}
 		},
 	}
@@ -32,6 +39,7 @@ type decoder struct {
 	arguments map[int]string
 	open      map[int]bool
 	started   bool
+	maxTokens int64
 }
 
 func (state *decoder) JSON(root map[string]any, observation *testspec.Observation) {
@@ -141,11 +149,18 @@ func (state *decoder) Event(event map[string]any, observation *testspec.Observat
 		state.open[index] = false
 		if raw, exists := state.arguments[index]; exists {
 			var input map[string]any
-			if json.Unmarshal([]byte(raw), &input) != nil || input == nil {
-				runtime.AddIssue(observation, "stream", "invalid_tool_arguments")
-			} else {
+			if json.Unmarshal([]byte(raw), &input) == nil && input != nil {
 				state.blocks[index]["input"] = input
+				delete(state.arguments, index)
+				break
 			}
+			// A tool's JSON may end mid-value before the final stop reason arrives.
+			prefix := strings.TrimSpace(raw)
+			if (prefix == "" || strings.HasPrefix(prefix, "{")) && testspec.IncompleteJSON(raw) {
+				break
+			}
+			delete(state.arguments, index)
+			runtime.AddIssue(observation, "stream", "invalid_tool_arguments")
 		}
 	case "message_delta":
 		if !state.started {
@@ -187,8 +202,20 @@ func (state *decoder) Finish(observation *testspec.Observation) {
 		indices = append(indices, index)
 	}
 	sort.Ints(indices)
+	usage := textapi.Object(state.root["usage"])
+	count, counted := usage["output_tokens"]
+	budgetReached := !counted || textapi.Number(count) == float64(state.maxTokens)
+	completed := observation.StreamCompleted != nil && *observation.StreamCompleted
+	truncated := completed && state.maxTokens > 0 && budgetReached && state.root["stop_reason"] == "max_tokens"
 	content := []any{}
-	for _, index := range indices {
+	for position, index := range indices {
+		if _, unfinished := state.arguments[index]; unfinished && !state.open[index] {
+			if truncated && position == len(indices)-1 {
+				delete(state.blocks[index], "input")
+			} else {
+				runtime.AddIssue(observation, "stream", "invalid_tool_arguments")
+			}
+		}
 		content = append(content, state.blocks[index])
 	}
 	state.root["content"] = content

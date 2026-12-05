@@ -108,6 +108,11 @@ func RunCase(ctx context.Context, doer HTTPDoer, config RunConfig, planned Plann
 		outcome.Status = StatusFail
 	case testspec.VerdictNotApplicable:
 		outcome.Status = StatusObserved
+	case testspec.VerdictIndeterminate:
+		if testspec.HasOutputTokenLimitWarning(result.Verdict) {
+			outcome.Status = StatusWarning
+			outcome.Evidence = "输出达到请求的 Token 上限，截断导致断言无法验证"
+		}
 	}
 	if result.Observation.HTTPStatus != nil {
 		outcome.HTTPStatus = *result.Observation.HTTPStatus

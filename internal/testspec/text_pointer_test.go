@@ -15,7 +15,7 @@ func evaluateOneJSON(t *testing.T, raw string, observation Observation) Assertio
 	if err := json.Unmarshal([]byte(raw), &assertion); err != nil {
 		t.Fatalf("assertion %s: %v", raw, err)
 	}
-	return evaluateOne(assertion, observation)
+	return Evaluate([]Assertion{assertion}, observation).Assertions[0]
 }
 
 // The text source is a plain string, so a pointer only means something inside its decoded JSON.

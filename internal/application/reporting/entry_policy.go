@@ -1,16 +1,18 @@
 package reporting
 
-import (
-	"github.com/894x/llm-test-studio/internal/domain"
-	"github.com/894x/llm-test-studio/internal/testspec"
-)
+import "github.com/894x/llm-test-studio/internal/domain"
 
-// EntryFailed applies the same measured verdict and SLA rules used by reports
-// before the run host decides whether to start the next plan item.
+// EntryFailed checks whether measured verification results or SLA violations
+// should stop the plan before its next item.
 func EntryFailed(entry domain.RunEntrySnapshot, results []domain.Result) bool {
-	summary := domain.SummarizeVerification(results)
-	if summary.Status == testspec.VerdictFailed || summary.Status == testspec.VerdictIndeterminate {
-		return true
+	for _, result := range results {
+		phase := result.Dimensions["phase"]
+		if result.EntryStatus != "" || phase == "warmup" || phase == "checkpoint" {
+			continue
+		}
+		if result.Verification.BlocksExecution() {
+			return true
+		}
 	}
 	_, issues := evaluateSLA(entry.SLA, results, aggregateMetrics(results))
 	return len(issues) > 0
