@@ -85,3 +85,69 @@ func TestStreamFinalUsagePlacement(t *testing.T) {
 		})
 	}
 }
+
+func TestStreamNullDeltas(t *testing.T) {
+	first := `{"choices":[{"index":0,"delta":{"content":"Hello","reasoning_content":"Part one"}}]}`
+	second := `{"choices":[{"index":0,"delta":{"content":" world","reasoning_content":" and two"}}]}`
+	nullDelta := `{"choices":[{"index":0,"delta":{"content":null,"reasoning_content":null}}]}`
+	finish := `{"choices":[{"index":0,"delta":{},"finish_reason":"length"}]}`
+	nullFinish := `{"choices":[{"index":0,"delta":{"content":null,"reasoning_content":null},"finish_reason":"length"}]}`
+
+	for _, test := range []struct {
+		name          string
+		events        []string
+		wantContent   string
+		wantReasoning string
+	}{
+		{
+			name:          "null on finish",
+			events:        []string{nullDelta, first, second, nullFinish},
+			wantContent:   `"Hello world"`,
+			wantReasoning: `"Part one and two"`,
+		},
+		{
+			name:          "null between fragments",
+			events:        []string{first, nullDelta, second, finish},
+			wantContent:   `"Hello world"`,
+			wantReasoning: `"Part one and two"`,
+		},
+		{
+			name:          "explicit null without fragments",
+			events:        []string{nullDelta, finish},
+			wantContent:   "null",
+			wantReasoning: "null",
+		},
+		{
+			name:   "omitted fields",
+			events: []string{finish},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			stream := "data: " + strings.Join(test.events, "\n\ndata: ") + "\n\ndata: [DONE]\n\n"
+			observation := runtime.NewObservation("openai-chat")
+			parseStream(runtime.Response{
+				Started: time.Now(),
+				HTTP:    &http.Response{Body: io.NopCloser(strings.NewReader(stream))},
+			}, &observation)
+
+			var response struct {
+				Choices []struct {
+					Message map[string]json.RawMessage `json:"message"`
+				} `json:"choices"`
+			}
+			if err := json.Unmarshal(observation.Response, &response); err != nil {
+				t.Fatalf("decode aggregated response: %v", err)
+			}
+			if len(response.Choices) != 1 {
+				t.Fatalf("expected one choice, got %s", observation.Response)
+			}
+			message := response.Choices[0].Message
+			if got := string(message["content"]); got != test.wantContent {
+				t.Errorf("message.content JSON = %q, want %q", got, test.wantContent)
+			}
+			if got := string(message["reasoning_content"]); got != test.wantReasoning {
+				t.Errorf("message.reasoning_content JSON = %q, want %q", got, test.wantReasoning)
+			}
+		})
+	}
+}

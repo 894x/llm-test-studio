@@ -224,6 +224,11 @@ func hasContent(delta map[string]any) bool {
 func mergeDelta(target map[string]any, delta map[string]any) {
 	for key, raw := range delta {
 		switch value := raw.(type) {
+		case nil:
+			// Keep explicit nulls for fields with no accumulated value.
+			if _, exists := target[key]; !exists {
+				target[key] = nil
+			}
 		case string:
 			if key == "role" || key == "id" || key == "type" {
 				target[key] = value
