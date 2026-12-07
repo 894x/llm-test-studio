@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "id": "1a1c2158-bb5d-5c51-a05f-54c201f495a5",
+  "key": "glm53flash.media.file_missing_source",
+  "name": "GLM 5.3 Flash · 多模态格式拒绝",
+  "description": "T2 · 发送畸形内容块，检查参数错误信封。 来源（2026-12-07）https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash、https://docs.bigmodel.cn/api-reference/模型-api/对话补全.md",
+  "dimension": "media",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Read the attachment."
+                },
+                {
+                  "type": "file",
+                  "file": {}
+                }
+              ]
+            }
+          ],
+          "max_tokens": 1024,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "error",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/error/message"
+        }
+      ]
+    }
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "id": "e52025ae-9bb3-5b85-9b13-7bd56f2523b3",
   "key": "glm53.tools.stream_true",
   "name": "GLM 5.3 · 流式工具 true",
@@ -94,6 +94,198 @@
           "value": true
         }
       ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Call read_fixture exactly once with label sample. After receiving the result, reply with its value only.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "low"
+          },
+          "tools": [
+            {
+              "type": "function",
+              "name": "read_fixture",
+              "description": "Return a synthetic fixture by label.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "enum": [
+                      "sample"
+                    ]
+                  }
+                },
+                "required": [
+                  "label"
+                ]
+              }
+            }
+          ],
+          "stream": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "done",
+          "source": "stream.completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "call",
+          "source": "response",
+          "pointer": "/output",
+          "each": [
+            {
+              "id": "call_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "function_call"
+            },
+            {
+              "id": "tool_id",
+              "source": "item",
+              "operator": "non_empty",
+              "pointer": "/call_id"
+            },
+            {
+              "id": "tool_name",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/name",
+              "value": "read_fixture"
+            },
+            {
+              "id": "tool_args",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/arguments",
+              "value": {
+                "label": "sample"
+              },
+              "transform": "json"
+            }
+          ],
+          "each_mode": "any"
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Call read_fixture exactly once with label sample. After receiving the result, reply with its value only."
+            }
+          ],
+          "max_tokens": 1024,
+          "tools": [
+            {
+              "name": "read_fixture",
+              "description": "Return a synthetic fixture by label.",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "enum": [
+                      "sample"
+                    ]
+                  }
+                },
+                "required": [
+                  "label"
+                ]
+              }
+            }
+          ],
+          "stream": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "done",
+          "source": "stream.completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "tool_finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_reason",
+          "value": "tool_use"
+        },
+        {
+          "id": "call",
+          "source": "response",
+          "pointer": "/content",
+          "each": [
+            {
+              "id": "call_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "tool_use"
+            },
+            {
+              "id": "tool_id",
+              "source": "item",
+              "operator": "non_empty",
+              "pointer": "/id"
+            },
+            {
+              "id": "tool_name",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/name",
+              "value": "read_fixture"
+            },
+            {
+              "id": "tool_args",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/input",
+              "value": {
+                "label": "sample"
+              }
+            }
+          ],
+          "each_mode": "any"
+        }
+      ]
     }
-  }
+  },
+  "description": "T1 · 原生流式工具增量必须拼出目标函数和参数。 来源（2026-12-07）https://docs.bigmodel.cn/api-reference/模型-api/对话补全.md、https://docs.bigmodel.cn/cn/guide/develop/responses/introduction、https://docs.bigmodel.cn/cn/guide/develop/claude/introduction"
 }

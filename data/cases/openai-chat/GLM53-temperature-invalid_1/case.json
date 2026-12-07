@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "id": "58d9b768-906a-5575-97da-c415331eeddf",
   "key": "glm53.temperature.invalid_1",
   "name": "GLM 5.3 · temperature.invalid_1",
@@ -43,6 +43,37 @@
           ]
         }
       ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Reply with exactly CONTRACT_482.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "low"
+          },
+          "temperature": 1.01
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "error",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/error/message"
+        }
+      ]
     }
-  }
+  },
+  "description": "T2 · 核对相同数值场景的 Chat 与 Responses 原生参数。来源（2026-12-07）https://docs.bigmodel.cn/api-reference/模型-api/对话补全.md、https://docs.bigmodel.cn/cn/guide/develop/responses/introduction"
 }

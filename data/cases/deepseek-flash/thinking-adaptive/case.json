@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "id": "9bb77222-4db9-51b4-ac37-f89d0ea71966",
+  "key": "ds41.thinking.adaptive",
+  "name": "DeepSeek V4.1 Flash · Messages adaptive",
+  "description": "T1 · 验证 adaptive 兼容为开启，并返回思考块。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/",
+  "dimension": "thinking",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "What is 37 + 5? Reply with the number only."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "adaptive"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_reason",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "42",
+          "transform": "trim"
+        },
+        {
+          "id": "mode",
+          "source": "response",
+          "pointer": "/content",
+          "each": [
+            {
+              "id": "block",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "thinking"
+            }
+          ],
+          "each_mode": "any"
+        }
+      ]
+    }
+  }
+}

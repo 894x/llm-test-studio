@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "id": "6393eee4-89b8-5eac-87f4-24306b0c5290",
+  "key": "ds41.format.schema_missing_name",
+  "name": "DeepSeek V4.1 Flash · Responses JSON Schema",
+  "description": "T2 · 验证 JSON Schema 的原生输出或必填字段拒绝。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/",
+  "dimension": "format",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Produce a JSON object with ok equal to true.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "none"
+          },
+          "text": {
+            "format": {
+              "type": "json_schema",
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "error",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/error/message"
+        }
+      ]
+    }
+  }
+}

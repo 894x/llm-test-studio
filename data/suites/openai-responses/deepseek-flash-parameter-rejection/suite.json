@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "key": "openai-responses.deepseek-flash.parameter-rejection",
+  "name": "DeepSeek V4.1 Flash 参数拒绝套件（Responses）",
+  "protocol": "openai-responses",
+  "description": "DeepSeek V4.1 Flash 参数拒绝。运行时绑定模型、渠道和凭据。",
+  "cases": [
+    {
+      "case_id": "448bfca7-bf7e-509b-a168-5b12130bd223"
+    },
+    {
+      "case_id": "aeecdde3-6a77-52a3-9fcd-d4a52bfd8d58"
+    },
+    {
+      "case_id": "a4798899-39d4-5446-8b17-ef1a48fb1126"
+    },
+    {
+      "case_id": "e4831d90-9236-5629-b4c7-e588e0579e22"
+    },
+    {
+      "case_id": "0094e26d-95cc-5bca-92ba-dc216bbae658"
+    },
+    {
+      "case_id": "c551bb31-b1f4-5d29-b661-370d35111301"
+    },
+    {
+      "case_id": "0bbddeb9-12da-5302-a107-764a7e596d98"
+    },
+    {
+      "case_id": "a80a9514-57c0-5dbf-9b39-7eff19a8a732"
+    },
+    {
+      "case_id": "341e3c37-cb7c-5986-8396-0ece8ca7112e"
+    },
+    {
+      "case_id": "19a2bf48-6b5d-559b-886b-320621c758bd"
+    },
+    {
+      "case_id": "6393eee4-89b8-5eac-87f4-24306b0c5290"
+    },
+    {
+      "case_id": "81984b4a-0ac8-545a-b0bf-056a8ac313a1"
+    },
+    {
+      "case_id": "57cd21b6-c8cc-55d0-b461-5652333f3e4f"
+    },
+    {
+      "case_id": "ea6b902c-8811-59eb-845d-9f7ab0234e9a"
+    },
+    {
+      "case_id": "8207f61f-4d9c-5fa3-9f2d-ff301fed12ec"
+    },
+    {
+      "case_id": "89fdbb05-f745-5660-90d5-6e0c5e0a9781"
+    },
+    {
+      "case_id": "216936cd-cc34-5c5d-b320-462d6898b9e6"
+    },
+    {
+      "case_id": "b8bd9d9a-b2ad-515d-8f37-51e2713f9e33"
+    },
+    {
+      "case_id": "882a0823-813b-5b25-bd33-f1b070353ac1"
+    },
+    {
+      "case_id": "482fafe3-5ecd-53d7-a1a1-48f6e5a8c286"
+    },
+    {
+      "case_id": "cda3cc6f-1e3c-58f0-90db-a8bc11a2f4f2"
+    },
+    {
+      "case_id": "88b26094-2608-535e-a7ce-7fd5f5ed983f"
+    },
+    {
+      "case_id": "3093fda3-d2d8-5dde-b5d7-ae56c6fb45c8"
+    }
+  ],
+  "inputs": []
+}

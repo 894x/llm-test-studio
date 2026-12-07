@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "id": "e21aa5da-58e4-5173-97eb-39db71e81e39",
   "key": "glm53.format.json",
   "name": "GLM 5.3 · JSON 对象与字段值",
@@ -43,6 +43,54 @@
           "transform": "json"
         }
       ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Return exactly this JSON object and nothing else: {\"ok\":true}.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "low"
+          },
+          "text": {
+            "format": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "json",
+          "source": "text",
+          "operator": "equals",
+          "value": {
+            "ok": true
+          },
+          "transform": "json"
+        }
+      ]
     }
-  }
+  },
+  "description": "T1 · 解析正文并核对布尔属性。 来源（2026-12-07）https://docs.bigmodel.cn/api-reference/模型-api/对话补全.md、https://docs.bigmodel.cn/cn/guide/develop/responses/introduction、https://docs.bigmodel.cn/cn/guide/develop/claude/introduction"
 }

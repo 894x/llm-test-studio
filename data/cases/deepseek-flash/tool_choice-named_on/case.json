@@ -1,0 +1,133 @@
+{
+  "schema_version": 3,
+  "id": "4d504c4e-c9b7-5397-8025-a71f18ec9880",
+  "key": "ds41.tool_choice.named_on",
+  "name": "DeepSeek V4.1 Flash · 工具选择与思考",
+  "description": "T2 · 验证 named 在思考 True 时允许或拒绝。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/、https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/",
+  "dimension": "tool_choice",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Call read_fixture exactly once with label sample. After receiving the result, reply with its value only."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "enabled"
+          },
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_fixture",
+                "description": "Return a synthetic fixture by label.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "enum": [
+                        "sample"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ]
+                }
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "function",
+            "function": {
+              "name": "read_fixture"
+            }
+          },
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "error",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/error/message"
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Call read_fixture exactly once with label sample. After receiving the result, reply with its value only."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "enabled"
+          },
+          "tools": [
+            {
+              "name": "read_fixture",
+              "description": "Return a synthetic fixture by label.",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "enum": [
+                      "sample"
+                    ]
+                  }
+                },
+                "required": [
+                  "label"
+                ]
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "tool",
+            "name": "read_fixture"
+          },
+          "output_config": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "error",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/error/message"
+        }
+      ]
+    }
+  }
+}

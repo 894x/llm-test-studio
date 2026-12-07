@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "id": "f6e06105-e8e4-563f-bd4c-4a5c15fe1297",
   "key": "glm53.modality.unsupported",
   "name": "GLM 5.3 · modality.unsupported（待验证模板）",
@@ -16,14 +16,42 @@
           "messages": [
             {
               "role": "user",
-              "content": "Reply with the word GLM_OK."
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Name the color."
+                },
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAABDElEQVR4nO3OMQ0AMAzAsPIn3THoGx+TDMCzM9+hH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh+s7QFsGd4OjU3hIgAAAABJRU5ErkJggg=="
+                  }
+                }
+              ]
             }
           ],
           "max_tokens": 1024,
           "reasoning_effort": "low"
         }
       },
-      "assertions": []
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "error",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/error/message"
+        }
+      ]
     }
-  }
+  },
+  "description": "T2 · 文本模型收到原生图片块时检查 4xx；状态范围待供应商确认。 来源（2026-12-07）https://docs.bigmodel.cn/api-reference/模型-api/对话补全.md、https://docs.bigmodel.cn/cn/guide/develop/responses/introduction、https://docs.bigmodel.cn/cn/guide/develop/claude/introduction"
 }

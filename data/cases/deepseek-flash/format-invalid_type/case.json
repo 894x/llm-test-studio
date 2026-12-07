@@ -1,0 +1,85 @@
+{
+  "schema_version": 3,
+  "id": "448bfca7-bf7e-509b-a168-5b12130bd223",
+  "key": "ds41.format.invalid_type",
+  "name": "DeepSeek V4.1 Flash · JSON 输出格式",
+  "description": "T2 · 校对 invalid_type 的结构化输出请求与原生响应。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/",
+  "dimension": "format",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Return exactly this JSON object and nothing else: {\"ok\":true}."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          },
+          "response_format": {
+            "type": "bad"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "error",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/error/message"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Return exactly this JSON object and nothing else: {\"ok\":true}.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "none"
+          },
+          "text": {
+            "format": {
+              "type": "bad"
+            }
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "error",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/error/message"
+        }
+      ]
+    }
+  }
+}

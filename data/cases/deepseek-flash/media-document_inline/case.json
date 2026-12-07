@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "id": "1196d860-4daa-58b9-b3d0-4f69262b5a04",
+  "key": "ds41.media.document_inline",
+  "name": "DeepSeek V4.1 Flash · 内联文档",
+  "description": "T1 · Messages 的 document/source=text，检查文件专属标记。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/、https://api-docs.deepseek.com/zh-cn/guides/build_a_chatbot/",
+  "dimension": "media",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Reply with the document code only."
+                },
+                {
+                  "type": "document",
+                  "source": {
+                    "type": "text",
+                    "media_type": "text/plain",
+                    "data": "Code: DS_FILE_614"
+                  }
+                }
+              ]
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_reason",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "DS_FILE_614",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

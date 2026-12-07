@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "id": "17e92aab-955f-52af-90d1-8b6084a331ef",
+  "key": "glm53flash.media.file_data",
+  "name": "GLM 5.3 Flash · Base64 文档",
+  "description": "T1 · 使用合成文本文件并检查只在文件中出现的标记。 来源（2026-12-07）https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash、https://docs.bigmodel.cn/api-reference/模型-api/对话补全.md",
+  "dimension": "media",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Reply with the document code only."
+                },
+                {
+                  "type": "file",
+                  "file": {
+                    "file_data": "data:text/plain;base64,RG9jdW1lbnQgY29kZTogR0xNX0ZJTEVfNjcy",
+                    "filename": "fixture.txt"
+                  }
+                }
+              ]
+            }
+          ],
+          "max_tokens": 1024,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "GLM_FILE_672",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

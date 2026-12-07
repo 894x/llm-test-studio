@@ -16,7 +16,9 @@ import (
 	bridge "github.com/894x/llm-test-studio/apps/desktop/internal/bridge"
 	native "github.com/894x/llm-test-studio/apps/desktop/internal/native"
 	builtinbundle "github.com/894x/llm-test-studio/data"
+	casebundle "github.com/894x/llm-test-studio/data/cases"
 	"github.com/894x/llm-test-studio/data/performanceplans"
+	suitebundle "github.com/894x/llm-test-studio/data/suites"
 	"github.com/894x/llm-test-studio/internal/application/catalog"
 	"github.com/894x/llm-test-studio/internal/application/reporting"
 	"github.com/894x/llm-test-studio/internal/application/workspace"
@@ -198,19 +200,27 @@ func TestProductionInitializerMigratesAndOpensReadModelsOnlyUnderInjectedRoot(t 
 	}
 	emptyBindings := len(catalogSnapshot.Channels)+len(catalogSnapshot.ChannelModels) == 0
 	validDefaultCounts := len(catalogSnapshot.Models) > 0 && len(catalogSnapshot.Plans) == wantPlans
-	validCatalogCounts := len(catalogSnapshot.TestCases) == 1415 && len(catalogSnapshot.Suites) == 134
+	wantSuites, err := fs.Glob(suitebundle.Bundle, "*/*/suite.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantPolicies := discoveredBuiltinCasePolicies(t)
+	wantCases := wantPolicies.runnable + wantPolicies.disabled + wantPolicies.manual
+	validCatalogCounts := len(catalogSnapshot.TestCases) == wantCases && len(catalogSnapshot.Suites) == len(wantSuites)
 	validCatalog := catalogSnapshot.SchemaVersion == catalog.CurrentSnapshotSchemaVersion &&
 		emptyBindings && validDefaultCounts && validCatalogCounts
 	if !validCatalog {
 		t.Fatalf(
 			"initialized catalog cardinalities = models:%d channels:%d mappings:%d cases:%d suites:%d plans:%d, "+
-				"want 1415 file-backed cases and 134 scenario suites",
+				"want %d file-backed cases and %d scenario suites",
 			len(catalogSnapshot.Models),
 			len(catalogSnapshot.Channels),
 			len(catalogSnapshot.ChannelModels),
 			len(catalogSnapshot.TestCases),
 			len(catalogSnapshot.Suites),
 			len(catalogSnapshot.Plans),
+			wantCases,
+			len(wantSuites),
 		)
 	}
 	runnable, disabled, manual := 0, 0, 0
@@ -224,12 +234,15 @@ func TestProductionInitializerMigratesAndOpensReadModelsOnlyUnderInjectedRoot(t 
 			runnable++
 		}
 	}
-	if runnable != 1087 || disabled != 210 || manual != 118 {
+	if runnable != wantPolicies.runnable || disabled != wantPolicies.disabled || manual != wantPolicies.manual {
 		t.Fatalf(
-			"built-in case policy counts = runnable:%d disabled:%d manual:%d, want 1087/210/118",
+			"built-in case policy counts = runnable:%d disabled:%d manual:%d, want %d/%d/%d",
 			runnable,
 			disabled,
 			manual,
+			wantPolicies.runnable,
+			wantPolicies.disabled,
+			wantPolicies.manual,
 		)
 	}
 	reportSnapshot, err := dependencies.Reports.Snapshot(context.Background())
@@ -284,8 +297,13 @@ func TestProductionInitializerLoadsBuiltInCasesFromFilesWithoutDatabaseImport(t 
 	}
 	database := filepath.Join(configurationRoot, "llm-test-studio", "llm-test-studio.db")
 	assertProductionOperationalSchemaV1(t, database)
-	if len(firstSnapshot.Suites) != 134 {
-		t.Fatalf("file suites = %d, want 134", len(firstSnapshot.Suites))
+	bundledSuites, err := fs.Glob(suitebundle.Bundle, "*/*/suite.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantCases, err := fs.Glob(casebundle.Bundle, "*/*/case.json")
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	second, err := initialize(context.Background())
@@ -302,24 +320,27 @@ func TestProductionInitializerLoadsBuiltInCasesFromFilesWithoutDatabaseImport(t 
 		t.Fatalf("second catalog snapshot: %v", err)
 	}
 
-	if len(firstSnapshot.TestCases) != 1415 || len(secondSnapshot.TestCases) != 1415 {
+	if len(firstSnapshot.TestCases) != len(wantCases) || len(secondSnapshot.TestCases) != len(wantCases) {
 		t.Fatalf(
-			"case counts across restart = %d/%d, want 1415/1415",
+			"case counts across restart = %d/%d, want %d each",
 			len(firstSnapshot.TestCases),
 			len(secondSnapshot.TestCases),
+			len(wantCases),
 		)
 	}
-	validSuiteCounts := len(firstSnapshot.Suites) == 134 && len(secondSnapshot.Suites) == 134
+	validSuiteCounts := len(firstSnapshot.Suites) == len(bundledSuites) && len(secondSnapshot.Suites) == len(bundledSuites)
 	wantPlans := discoveredBuiltinPlanCount(t)
 	builtinPlans := len(firstSnapshot.Plans) == wantPlans && len(secondSnapshot.Plans) == wantPlans
 	if !validSuiteCounts || !builtinPlans {
 		t.Fatalf(
 			"suite/plan counts across restart = %d/%d suites, %d/%d plans, "+
-				"want 134 scenario suites and every discovered built-in plan",
+				"want %d scenario suites and %d plans each",
 			len(firstSnapshot.Suites),
 			len(secondSnapshot.Suites),
 			len(firstSnapshot.Plans),
 			len(secondSnapshot.Plans),
+			len(bundledSuites),
+			wantPlans,
 		)
 	}
 	wantSuites := map[string]struct {
@@ -344,10 +365,10 @@ func TestProductionInitializerLoadsBuiltInCasesFromFilesWithoutDatabaseImport(t 
 		"MiniMax H3 自动化核心回归套件":            {target: "MiniMax-H3", count: 43},
 		"MiniMax H3 视频生成完整边界套件":           {target: "MiniMax-H3", count: 144},
 		"GLM 5.3 连通性套件":                   {target: "glm-5.3", count: 1},
-		"GLM 5.3 基本功能套件":                  {target: "glm-5.3", count: 10},
+		"GLM 5.3 基本功能套件":                  {target: "glm-5.3", count: 14},
 		"GLM 5.3 参数拒绝套件":                  {target: "glm-5.3", count: 96},
-		"GLM 5.3 自动回归套件":                  {target: "glm-5.3", count: 158},
-		"GLM 5.3 完整设计（含禁用模板）套件":           {target: "glm-5.3", count: 205},
+		"GLM 5.3 自动回归套件":                  {target: "glm-5.3", count: 161},
+		"GLM 5.3 完整设计（含禁用模板）套件":           {target: "glm-5.3", count: 208},
 	}
 	firstByName := make(map[string]catalog.SuiteSummary, len(firstSnapshot.Suites))
 	secondByName := make(map[string]catalog.SuiteSummary, len(secondSnapshot.Suites))
@@ -864,6 +885,41 @@ func assertProductionOperationalSchemaV1(t *testing.T, database string) {
 
 func productionCaseDocument(name string) string {
 	return `{"schema_version":2,"id":"062b66ef-8d2e-59a1-95cb-dadf03dfe264","key":"T001","name":"` + name + `","dimension":"boundary","enabled":true,"default":false,"severity":"normal","execution_mode":"automatic","definitions":{"openai-chat":{"inputs":{},"request":{"body":{"messages":[{"role":"user","content":"hello"}]}},"assertions":[]}}}`
+}
+
+type builtinCasePolicies struct {
+	runnable, disabled, manual int
+}
+
+func discoveredBuiltinCasePolicies(t *testing.T) builtinCasePolicies {
+	t.Helper()
+	paths, err := fs.Glob(casebundle.Bundle, "*/*/case.json")
+	if err != nil || len(paths) == 0 {
+		t.Fatalf("discover built-in cases: %v", err)
+	}
+	var counts builtinCasePolicies
+	for _, path := range paths {
+		raw, err := fs.ReadFile(casebundle.Bundle, path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var policy struct {
+			Enabled       bool   `json:"enabled"`
+			ExecutionMode string `json:"execution_mode"`
+		}
+		if err := json.Unmarshal(raw, &policy); err != nil {
+			t.Fatalf("decode built-in case policy %s: %v", path, err)
+		}
+		switch {
+		case !policy.Enabled:
+			counts.disabled++
+		case policy.ExecutionMode == "manual":
+			counts.manual++
+		default:
+			counts.runnable++
+		}
+	}
+	return counts
 }
 
 func discoveredBuiltinPlanCount(t *testing.T) int {

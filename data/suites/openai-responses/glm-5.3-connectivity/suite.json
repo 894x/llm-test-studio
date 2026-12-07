@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "key": "openai-responses.glm-5.3.connectivity",
+  "name": "GLM 5.3 连通性套件（Responses）",
+  "protocol": "openai-responses",
+  "description": "GLM 5.3 连通性。运行时绑定模型、渠道和凭据。",
+  "cases": [
+    {
+      "case_id": "c920e5f5-3c07-5639-aac2-1f1a9bebf965"
+    }
+  ],
+  "inputs": [
+    {
+      "key": "prompt",
+      "label": "提示词",
+      "type": "string",
+      "default": "Reply with the word GLM_OK.",
+      "bindings": [
+        {
+          "case_id": "c920e5f5-3c07-5639-aac2-1f1a9bebf965",
+          "input": "prompt"
+        }
+      ]
+    }
+  ]
+}

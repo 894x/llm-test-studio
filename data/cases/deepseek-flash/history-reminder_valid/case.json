@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "id": "c75b9cfa-517d-5770-844d-8f2d37f54b0b",
+  "key": "ds41.history.reminder_valid",
+  "name": "DeepSeek V4.1 Flash · 用户元信息位置",
+  "description": "T1 · 验证 latest_reminder 必须紧邻后续 user。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/、https://api-docs.deepseek.com/zh-cn/guides/build_a_chatbot/",
+  "dimension": "history",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "latest_reminder",
+              "content": "2026-12-07,星期一,上海,API,中文"
+            },
+            {
+              "role": "user",
+              "content": "Reply with exactly CONTRACT_482."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "CONTRACT_482",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

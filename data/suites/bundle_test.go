@@ -3,15 +3,17 @@ package suitebundle_test
 import (
 	"context"
 	"encoding/json"
+	"io/fs"
+	"path/filepath"
+	"strings"
+	"testing"
+
 	casebundle "github.com/894x/llm-test-studio/data/cases"
 	suitebundle "github.com/894x/llm-test-studio/data/suites"
 	"github.com/894x/llm-test-studio/internal/application/casecatalog"
 	"github.com/894x/llm-test-studio/internal/application/suitecatalog"
 	"github.com/894x/llm-test-studio/internal/domain"
 	"github.com/894x/llm-test-studio/internal/testspec"
-	"path/filepath"
-	"strings"
-	"testing"
 )
 
 func TestBundledSuiteReferencesAndInputMappings(t *testing.T) {
@@ -37,8 +39,16 @@ func TestBundledSuiteReferencesAndInputMappings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 134 || len(byID) != 1415 {
-		t.Fatalf("catalog size = %d Suites / %d Cases", len(entries), len(byID))
+	wantSuites, err := fs.Glob(suitebundle.Bundle, "*/*/suite.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantCases, err := fs.Glob(casebundle.Bundle, "*/*/case.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != len(wantSuites) || len(byID) != len(wantCases) {
+		t.Fatalf("loaded %d/%d Suites and %d/%d Cases", len(entries), len(wantSuites), len(byID), len(wantCases))
 	}
 	protocols := map[domain.Protocol]int{}
 	for _, entry := range entries {
@@ -103,6 +113,42 @@ func TestBundledSuiteReferencesAndInputMappings(t *testing.T) {
 	}
 	if protocols[domain.ProtocolWanVideo] != 5 {
 		t.Fatalf("selectable Wan Suites = %d, want five shared scenarios", protocols[domain.ProtocolWanVideo])
+	}
+	membersBySuite := map[string]map[string]string{}
+	for _, entry := range entries {
+		members := map[string]string{}
+		for _, ref := range entry.Suite.Cases {
+			members[byID[ref.CaseID].Key] = ref.CaseID
+		}
+		membersBySuite[entry.Suite.Key] = members
+	}
+	for _, scenario := range []struct {
+		key    string
+		suites []string
+	}{
+		{key: "glm53.connectivity", suites: []string{
+			"openai-chat.glm-5.3.connectivity", "openai-chat.glm-5.3-flash.connectivity",
+			"openai-responses.glm-5.3.connectivity", "anthropic-messages.glm-5.3.connectivity",
+		}},
+		{key: "glm53.tools.roundtrip", suites: []string{
+			"openai-chat.glm-5.3.basic", "openai-chat.glm-5.3-flash.basic",
+			"openai-responses.glm-5.3.basic", "anthropic-messages.glm-5.3.basic",
+		}},
+		{key: "ds41.connectivity", suites: []string{
+			"openai-chat.deepseek-flash.connectivity", "openai-responses.deepseek-flash.connectivity",
+			"anthropic-messages.deepseek-flash.connectivity",
+		}},
+		{key: "ds41.tools.roundtrip", suites: []string{
+			"openai-chat.deepseek-flash.basic", "openai-responses.deepseek-flash.basic",
+			"anthropic-messages.deepseek-flash.basic",
+		}},
+	} {
+		want := membersBySuite[scenario.suites[0]][scenario.key]
+		for _, suite := range scenario.suites {
+			if got := membersBySuite[suite][scenario.key]; got == "" || got != want {
+				t.Fatalf("%s uses %q for %s, want shared Case %q", suite, got, scenario.key, want)
+			}
+		}
 	}
 	// Scenario membership stays authored; model/channel binding happens once at Run start.
 	for _, profile := range []struct{ prefix, automatic, complete string }{

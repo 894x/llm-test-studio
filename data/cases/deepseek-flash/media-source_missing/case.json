@@ -1,0 +1,92 @@
+{
+  "schema_version": 3,
+  "id": "0bbddeb9-12da-5302-a107-764a7e596d98",
+  "key": "ds41.media.source_missing",
+  "name": "DeepSeek V4.1 Flash · 来源字段互斥",
+  "description": "T2 · Chat 文件来源与 Responses 图片来源均要求恰好一个来源；校验在素材下载前执行。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/",
+  "dimension": "media",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Read the attachment."
+                },
+                {
+                  "type": "file"
+                }
+              ]
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "error",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/error/message"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "input_text",
+                  "text": "Read the attachment."
+                },
+                {
+                  "type": "input_image"
+                }
+              ]
+            }
+          ],
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "none"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "error",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/error/message"
+        }
+      ]
+    }
+  }
+}

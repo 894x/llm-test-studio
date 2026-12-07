@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "key": "anthropic-messages.deepseek-flash.multimodal",
+  "name": "DeepSeek V4.1 Flash 多模态套件（Messages）",
+  "protocol": "anthropic-messages",
+  "description": "DeepSeek V4.1 Flash 多模态。运行时绑定模型、渠道和凭据。",
+  "cases": [
+    {
+      "case_id": "0850086e-ef0d-5711-ae3f-fe2c2e131fb6"
+    },
+    {
+      "case_id": "265679c9-b5cd-5cb2-beae-60c942d7ca6b"
+    },
+    {
+      "case_id": "1196d860-4daa-58b9-b3d0-4f69262b5a04"
+    }
+  ],
+  "inputs": []
+}

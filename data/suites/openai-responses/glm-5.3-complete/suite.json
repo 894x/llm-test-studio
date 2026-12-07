@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "key": "openai-responses.glm-5.3.complete",
+  "name": "GLM 5.3 完整设计套件（Responses）",
+  "protocol": "openai-responses",
+  "description": "GLM 5.3 完整设计。运行时绑定模型、渠道和凭据。",
+  "cases": [
+    {
+      "case_id": "c920e5f5-3c07-5639-aac2-1f1a9bebf965"
+    },
+    {
+      "case_id": "55d0ac3f-8ec4-5ed4-927f-14cde18150c2"
+    },
+    {
+      "case_id": "e21aa5da-58e4-5173-97eb-39db71e81e39"
+    },
+    {
+      "case_id": "2457775a-b2b1-502a-90bc-753ac46cba5e"
+    },
+    {
+      "case_id": "e52025ae-9bb3-5b85-9b13-7bd56f2523b3"
+    },
+    {
+      "case_id": "217ae904-064a-550f-b33a-3f7b3e317fb4"
+    },
+    {
+      "case_id": "7786fc3a-6da0-5a78-8ac5-1811001b7388"
+    },
+    {
+      "case_id": "9bd22a2a-aeb8-542b-a005-2fd781e44564"
+    },
+    {
+      "case_id": "c3bd831b-5b2e-5d71-8bd4-b78f860b0cfa"
+    },
+    {
+      "case_id": "65b4486a-d6d7-511f-9d60-72bf909e66c7"
+    },
+    {
+      "case_id": "0bb2d2ea-2135-5890-a668-59cf29bec2a4"
+    },
+    {
+      "case_id": "88bcd6f5-6dc2-523d-bc92-167222061164"
+    },
+    {
+      "case_id": "1719fd49-1dbd-5e99-98d6-cccca9714fb0"
+    },
+    {
+      "case_id": "a2837e91-4a11-5fc8-aecf-e1322e4809fe"
+    },
+    {
+      "case_id": "a4e3bfcc-f7c9-58c8-8591-f43774fe27d7"
+    },
+    {
+      "case_id": "84398f83-06dc-5915-8bd0-44a4e45d28cc"
+    },
+    {
+      "case_id": "58d9b768-906a-5575-97da-c415331eeddf"
+    },
+    {
+      "case_id": "04d1551f-95de-5ae1-8033-bd2f248c328d"
+    },
+    {
+      "case_id": "8788b601-97d6-5d2c-beba-7fe74d2d07f6"
+    },
+    {
+      "case_id": "f7efe4fe-8ee1-5818-8d71-df5e84c1978c"
+    },
+    {
+      "case_id": "cfc4c687-52e3-5a90-8a39-43b4b2fe28c9"
+    },
+    {
+      "case_id": "1d2ff076-ac4e-5b93-9993-ad87d5e36826"
+    },
+    {
+      "case_id": "bd2fd3d4-5391-502e-94aa-ca1e523b048e"
+    },
+    {
+      "case_id": "1708a16a-3e98-59f5-81a1-d78d0b5e5959"
+    },
+    {
+      "case_id": "9cd8f45c-f27d-5d53-a1b1-97e397483212"
+    },
+    {
+      "case_id": "d9762899-aa9c-5da4-8cc9-19f27befe787"
+    },
+    {
+      "case_id": "d2802069-6ebe-5379-84ec-2ab5437355b8"
+    },
+    {
+      "case_id": "ce4e8623-85be-52d5-9b6e-c83f04bb3bfb"
+    },
+    {
+      "case_id": "907bbe8a-ff34-5737-9d6c-21406d06fb0b"
+    },
+    {
+      "case_id": "6ff7dad1-2e93-522a-b777-f763fdd91416"
+    }
+  ],
+  "inputs": []
+}

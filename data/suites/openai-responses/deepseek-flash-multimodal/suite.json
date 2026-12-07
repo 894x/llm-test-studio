@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "key": "openai-responses.deepseek-flash.multimodal",
+  "name": "DeepSeek V4.1 Flash 多模态套件（Responses）",
+  "protocol": "openai-responses",
+  "description": "DeepSeek V4.1 Flash 多模态。运行时绑定模型、渠道和凭据。",
+  "cases": [
+    {
+      "case_id": "0850086e-ef0d-5711-ae3f-fe2c2e131fb6"
+    },
+    {
+      "case_id": "265679c9-b5cd-5cb2-beae-60c942d7ca6b"
+    },
+    {
+      "case_id": "3399fcb2-270c-5c6b-a45e-247ea9721780"
+    },
+    {
+      "case_id": "1ad9a658-fe56-5ebe-b71b-516543eaee55"
+    },
+    {
+      "case_id": "1a437c5a-13d7-59e8-aa97-5465f01ad665"
+    },
+    {
+      "case_id": "0abdbdae-4a06-5471-a7d9-e32e4a3ec29a"
+    }
+  ],
+  "inputs": []
+}

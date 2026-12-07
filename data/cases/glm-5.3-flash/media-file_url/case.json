@@ -1,0 +1,75 @@
+{
+  "schema_version": 3,
+  "id": "30263e5d-3e76-58d2-bdcb-d224234baf6a",
+  "key": "glm53flash.media.file_url",
+  "name": "GLM 5.3 Flash · 媒体来源",
+  "description": "T1 · 使用受控合成素材或已上传 ID，验证可见内容；素材通过 Case 输入提供。 来源（2026-12-07）https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash、https://docs.bigmodel.cn/api-reference/模型-api/对话补全.md",
+  "dimension": "media",
+  "enabled": false,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "manual",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {
+        "asset_url": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Reply with the document code only."
+                },
+                {
+                  "type": "file",
+                  "file": {
+                    "file_url": {
+                      "$input": "asset_url"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "max_tokens": 1024,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "GLM_FILE_672",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

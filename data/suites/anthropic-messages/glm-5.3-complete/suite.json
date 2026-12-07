@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "key": "anthropic-messages.glm-5.3.complete",
+  "name": "GLM 5.3 完整设计套件（Messages）",
+  "protocol": "anthropic-messages",
+  "description": "GLM 5.3 完整设计。运行时绑定模型、渠道和凭据。",
+  "cases": [
+    {
+      "case_id": "c920e5f5-3c07-5639-aac2-1f1a9bebf965"
+    },
+    {
+      "case_id": "55d0ac3f-8ec4-5ed4-927f-14cde18150c2"
+    },
+    {
+      "case_id": "2457775a-b2b1-502a-90bc-753ac46cba5e"
+    },
+    {
+      "case_id": "e52025ae-9bb3-5b85-9b13-7bd56f2523b3"
+    },
+    {
+      "case_id": "217ae904-064a-550f-b33a-3f7b3e317fb4"
+    },
+    {
+      "case_id": "7786fc3a-6da0-5a78-8ac5-1811001b7388"
+    },
+    {
+      "case_id": "9bd22a2a-aeb8-542b-a005-2fd781e44564"
+    },
+    {
+      "case_id": "c3bd831b-5b2e-5d71-8bd4-b78f860b0cfa"
+    }
+  ],
+  "inputs": []
+}

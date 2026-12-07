@@ -1,0 +1,111 @@
+{
+  "schema_version": 3,
+  "id": "e1fefa11-c8e4-533e-9d67-2a394dc3269d",
+  "key": "ds41.format.json",
+  "name": "DeepSeek V4.1 Flash · JSON 输出格式",
+  "description": "T1 · 校对 json 的结构化输出请求与原生响应。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/",
+  "dimension": "format",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Return exactly this JSON object and nothing else: {\"ok\":true}."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          },
+          "response_format": {
+            "type": "json_object"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "json",
+          "source": "text",
+          "operator": "equals",
+          "value": {
+            "ok": true
+          },
+          "transform": "json"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Return exactly this JSON object and nothing else: {\"ok\":true}.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "none"
+          },
+          "text": {
+            "format": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "json",
+          "source": "text",
+          "operator": "equals",
+          "value": {
+            "ok": true
+          },
+          "transform": "json"
+        }
+      ]
+    }
+  }
+}

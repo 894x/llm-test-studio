@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "id": "c920e5f5-3c07-5639-aac2-1f1a9bebf965",
   "key": "glm53.connectivity",
   "name": "GLM 5.3 · 连通性与最终回答",
@@ -44,6 +44,149 @@
           "transform": "trim"
         }
       ]
+    },
+    "openai-responses": {
+      "inputs": {
+        "prompt": {
+          "type": "string",
+          "required": true,
+          "default": "Reply with the word GLM_OK."
+        }
+      },
+      "request": {
+        "body": {
+          "input": {
+            "$input": "prompt"
+          },
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "non_empty",
+          "transform": "trim"
+        },
+        {
+          "id": "response_id",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/id"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/model",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/object",
+          "value": "response"
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {
+        "prompt": {
+          "type": "string",
+          "required": true,
+          "default": "Reply with the word GLM_OK."
+        }
+      },
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": {
+                "$input": "prompt"
+              }
+            }
+          ],
+          "max_tokens": 1024
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_reason",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "non_empty",
+          "transform": "trim"
+        },
+        {
+          "id": "response_id",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/id"
+        },
+        {
+          "id": "model",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/model",
+          "expected_from": {
+            "source": "model",
+            "pointer": ""
+          }
+        },
+        {
+          "id": "object",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/type",
+          "value": "message"
+        }
+      ]
     }
-  }
+  },
+  "description": "T1 · 各协议检查预期上游模型及非空完成结果。 来源（2026-12-07）https://docs.bigmodel.cn/api-reference/模型-api/对话补全.md、https://docs.bigmodel.cn/cn/guide/develop/responses/introduction、https://docs.bigmodel.cn/cn/guide/develop/claude/introduction"
 }

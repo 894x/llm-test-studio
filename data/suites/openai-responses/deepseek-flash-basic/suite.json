@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "key": "openai-responses.deepseek-flash.basic",
+  "name": "DeepSeek V4.1 Flash 基本功能套件（Responses）",
+  "protocol": "openai-responses",
+  "description": "DeepSeek V4.1 Flash 基本功能。运行时绑定模型、渠道和凭据。",
+  "cases": [
+    {
+      "case_id": "b7175d3f-282e-577f-9104-5f05519a5fda"
+    },
+    {
+      "case_id": "c4080e10-7c90-5761-a1fc-80eefd404aa2"
+    },
+    {
+      "case_id": "42dbdf22-c779-5f5c-a57c-72bdd7f21db4"
+    },
+    {
+      "case_id": "a11a899a-cca8-5859-b47f-c0915fc018f4"
+    },
+    {
+      "case_id": "890fa3b4-c629-5eb9-8e70-43a46a297070"
+    },
+    {
+      "case_id": "9fec5006-ddc4-555b-af97-c8047aa43fab"
+    },
+    {
+      "case_id": "c2b6545f-6452-5e2b-9a07-8d301775e495"
+    },
+    {
+      "case_id": "e1fefa11-c8e4-533e-9d67-2a394dc3269d"
+    },
+    {
+      "case_id": "dba7ca62-d224-5311-bbb7-bae6ed6407e9"
+    },
+    {
+      "case_id": "f84f2269-1f5c-5790-8c6d-90283eb1fb8a"
+    },
+    {
+      "case_id": "b0b3de7a-4dc0-53c9-8765-e522a50394d8"
+    },
+    {
+      "case_id": "b5d43de0-34e1-588e-95a6-54a83f00444b"
+    },
+    {
+      "case_id": "82883c5e-1e87-53f1-9826-848fc24c5f31"
+    },
+    {
+      "case_id": "4f30c188-aada-5b1d-8288-b783b149e6ff"
+    },
+    {
+      "case_id": "69086e00-d1e3-5d46-9fe5-4792039e42fa"
+    },
+    {
+      "case_id": "d06cd410-dc7a-5a2d-aa6d-27b61143e610"
+    },
+    {
+      "case_id": "3c80d270-69f7-5568-98ab-eb4d52ad0d2f"
+    },
+    {
+      "case_id": "528728de-7a0c-55fc-9477-7cb69ac093fa"
+    },
+    {
+      "case_id": "7176ae85-999e-5327-b02d-e9a23f024898"
+    }
+  ],
+  "inputs": []
+}

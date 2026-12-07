@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "id": "b89ae8a3-2e95-5951-8a63-f1a0d691046e",
+  "key": "ds41.history.system_update",
+  "name": "DeepSeek V4.1 Flash · 历史系统消息更新",
+  "description": "T1 · Messages 中较晚的 system 指令应获得优先地位。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/",
+  "dimension": "history",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Acknowledge."
+            },
+            {
+              "role": "assistant",
+              "content": "OK"
+            },
+            {
+              "role": "system",
+              "content": "For a code request, answer NEW_579."
+            },
+            {
+              "role": "user",
+              "content": "Reply with the code only."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          },
+          "system": "For a code request, answer OLD_123."
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_reason",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "NEW_579",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

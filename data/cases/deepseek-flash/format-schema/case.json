@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "id": "528728de-7a0c-55fc-9477-7cb69ac093fa",
+  "key": "ds41.format.schema",
+  "name": "DeepSeek V4.1 Flash · Responses JSON Schema",
+  "description": "T1 · 验证 JSON Schema 的原生输出或必填字段拒绝。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/",
+  "dimension": "format",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Produce a JSON object with ok equal to true.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "none"
+          },
+          "text": {
+            "format": {
+              "type": "json_schema",
+              "name": "answer",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ok": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "ok"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "json",
+          "source": "text",
+          "operator": "equals",
+          "value": {
+            "ok": true
+          },
+          "transform": "json"
+        }
+      ]
+    }
+  }
+}

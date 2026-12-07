@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -110,13 +111,37 @@ func TestCLIReportsOutputTokenLimitAsWarning(t *testing.T) {
 }
 
 func TestCLILoadsAllCurrentProtocolsAndRejectsOldDataWithoutWriting(t *testing.T) {
-	total := 0
-	for _, protocol := range SupportedProtocols() {
-		cases, err := LoadSuite(filepath.Join("..", "..", "data", "cases"), protocol)
+	root := filepath.Join("..", "..", "data", "cases")
+	source := os.DirFS(root)
+	files, err := fs.Glob(source, "*/*/case.json")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("discover source cases: %v", err)
+	}
+	wantByProtocol := map[string]int{}
+	for _, file := range files {
+		raw, err := fs.ReadFile(source, file)
 		if err != nil {
 			t.Fatal(err)
 		}
-		total += len(cases)
+		var document struct {
+			Definitions map[string]json.RawMessage `json:"definitions"`
+		}
+		if err := json.Unmarshal(raw, &document); err != nil {
+			t.Fatalf("decode source case %s: %v", file, err)
+		}
+		for protocol := range document.Definitions {
+			wantByProtocol[protocol]++
+		}
+	}
+	for _, protocol := range SupportedProtocols() {
+		cases, err := LoadSuite(root, protocol)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(cases) != wantByProtocol[protocol] {
+			t.Fatalf("%s catalog count = %d, want %d", protocol, len(cases), wantByProtocol[protocol])
+		}
+		delete(wantByProtocol, protocol)
 		selected, err := SelectCases(cases, nil, true)
 		if err != nil {
 			t.Fatal(err)
@@ -136,11 +161,10 @@ func TestCLILoadsAllCurrentProtocolsAndRejectsOldDataWithoutWriting(t *testing.T
 			}
 		}
 	}
-	// Count each protocol definition, including the shared Kimi protocol cases.
-	if total != 1769 {
-		t.Fatalf("catalog count = %d", total)
+	if len(wantByProtocol) != 0 {
+		t.Fatalf("unsupported source case protocols: %v", wantByProtocol)
 	}
-	root := t.TempDir()
+	root = t.TempDir()
 	directory := filepath.Join(root, "openai-chat", "old")
 	if err := os.MkdirAll(directory, 0700); err != nil {
 		t.Fatal(err)

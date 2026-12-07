@@ -1,0 +1,179 @@
+{
+  "schema_version": 3,
+  "id": "b5d43de0-34e1-588e-95a6-54a83f00444b",
+  "key": "ds41.thinking.high",
+  "name": "DeepSeek V4.1 Flash · 思考模式与档位",
+  "description": "T1 · 测试 high 的默认、兼容映射或拒绝，并检查原生思考字段。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/、https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/",
+  "dimension": "thinking",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "What is 37 + 5? Reply with the number only."
+            }
+          ],
+          "max_tokens": 1024,
+          "reasoning_effort": "high"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "42",
+          "transform": "trim"
+        },
+        {
+          "id": "thinking",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/choices/0/message/reasoning_content",
+          "transform": "trim"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "What is 37 + 5? Reply with the number only.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "high"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "42",
+          "transform": "trim"
+        },
+        {
+          "id": "thinking",
+          "source": "response",
+          "pointer": "/output",
+          "each": [
+            {
+              "id": "block",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "reasoning"
+            }
+          ],
+          "each_mode": "any"
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "What is 37 + 5? Reply with the number only."
+            }
+          ],
+          "max_tokens": 1024,
+          "output_config": {
+            "effort": "high"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_reason",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "42",
+          "transform": "trim"
+        },
+        {
+          "id": "thinking",
+          "source": "response",
+          "pointer": "/content",
+          "each": [
+            {
+              "id": "block",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "thinking"
+            }
+          ],
+          "each_mode": "any"
+        }
+      ]
+    }
+  }
+}

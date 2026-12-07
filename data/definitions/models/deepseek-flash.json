@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "id": "deepseek-flash",
+  "display_name": "DeepSeek V4.1 Flash",
+  "model": "deepseek-flash",
+  "protocols": [
+    "openai-chat",
+    "openai-responses",
+    "anthropic-messages"
+  ],
+  "endpoint": "",
+  "suites": [
+    "openai-chat.deepseek-flash.connectivity",
+    "openai-responses.deepseek-flash.connectivity",
+    "anthropic-messages.deepseek-flash.connectivity"
+  ],
+  "capabilities": [],
+  "enabled": true
+}

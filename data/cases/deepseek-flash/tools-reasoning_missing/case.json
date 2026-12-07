@@ -1,0 +1,183 @@
+{
+  "schema_version": 3,
+  "id": "fa5fe3b2-ad01-5192-a771-93f7342e0ca0",
+  "key": "ds41.tools.reasoning_missing",
+  "name": "DeepSeek V4.1 Flash · 缺少工具思考内容",
+  "description": "T2 · 保留实际 tool call 和结果，仅省略 reasoning_content，要求 HTTP 400。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/、https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/",
+  "dimension": "tools",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Call read_fixture exactly once with label sample. After receiving the result, reply with its value only."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "enabled"
+          },
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_fixture",
+                "description": "Return a synthetic fixture by label.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "enum": [
+                        "sample"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ]
+                }
+              }
+            }
+          ],
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "error",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/error/message"
+        },
+        {
+          "id": "first_http",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "reasoning_sent_by_model",
+          "source": "requests",
+          "operator": "non_empty",
+          "pointer": "/0/response/choices/0/message/reasoning_content"
+        },
+        {
+          "id": "tool_finish",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "value": "tool_calls"
+        },
+        {
+          "id": "tool_id",
+          "source": "requests",
+          "operator": "non_empty",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/id"
+        },
+        {
+          "id": "tool_name",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/function/name",
+          "value": "read_fixture"
+        },
+        {
+          "id": "tool_args",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/function/arguments",
+          "value": {
+            "label": "sample"
+          },
+          "transform": "json"
+        },
+        {
+          "id": "omitted",
+          "source": "requests",
+          "operator": "not_exists",
+          "pointer": "/1/request_body/messages/1/reasoning_content"
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "follow_up",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Call read_fixture exactly once with label sample. After receiving the result, reply with its value only."
+                  },
+                  {
+                    "role": "assistant",
+                    "content": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/content"
+                    },
+                    "tool_calls": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/tool_calls"
+                    }
+                  },
+                  {
+                    "role": "tool",
+                    "tool_call_id": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/tool_calls/0/id"
+                    },
+                    "content": "TOOL_RESULT_731"
+                  }
+                ],
+                "max_tokens": 1024,
+                "thinking": {
+                  "type": "enabled"
+                },
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "read_fixture",
+                      "description": "Return a synthetic fixture by label.",
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "enum": [
+                              "sample"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "label"
+                        ]
+                      }
+                    }
+                  }
+                ],
+                "reasoning_effort": "low"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

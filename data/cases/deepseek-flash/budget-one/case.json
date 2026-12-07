@@ -1,0 +1,133 @@
+{
+  "schema_version": 3,
+  "id": "974d5170-a27f-5df5-a428-f0b7cbbac45e",
+  "key": "ds41.budget.one",
+  "name": "DeepSeek V4.1 Flash · 最小输出预算",
+  "description": "T1 · 只允许生成一个 token，检查协议原生截断结果。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/",
+  "dimension": "budget",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Write exactly the 10 English words: one two three four five six seven eight nine ten."
+            }
+          ],
+          "max_tokens": 1,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "truncated",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "length"
+        },
+        {
+          "id": "output",
+          "source": "usage",
+          "operator": "equals",
+          "pointer": "/completion_tokens",
+          "value": 1
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Write exactly the 10 English words: one two three four five six seven eight nine ten.",
+          "max_output_tokens": 1,
+          "reasoning": {
+            "effort": "none"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "truncated",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/incomplete_details/reason",
+          "value": "max_output_tokens"
+        },
+        {
+          "id": "output",
+          "source": "usage",
+          "operator": "equals",
+          "pointer": "/output_tokens",
+          "value": 1
+        },
+        {
+          "id": "status",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "incomplete"
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Write exactly the 10 English words: one two three four five six seven eight nine ten."
+            }
+          ],
+          "max_tokens": 1,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "truncated",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_reason",
+          "value": "max_tokens"
+        },
+        {
+          "id": "output",
+          "source": "usage",
+          "operator": "equals",
+          "pointer": "/output_tokens",
+          "value": 1
+        }
+      ]
+    }
+  }
+}

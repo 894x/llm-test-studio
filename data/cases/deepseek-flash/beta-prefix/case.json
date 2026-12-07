@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "id": "61bc7d30-7edd-5b47-adb0-cde5d910e62d",
+  "key": "ds41.beta.prefix",
+  "name": "DeepSeek V4.1 Flash · Beta 前缀续写",
+  "description": "T1 · 需要 Beta Base URL。响应应续写给定前缀；合并后的文本需包含预期前缀才能确认该行为。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/、https://api-docs.deepseek.com/zh-cn/guides/chat_prefix_completion/",
+  "dimension": "beta",
+  "enabled": false,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "manual",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Continue the answer with one short word."
+            },
+            {
+              "role": "assistant",
+              "prefix": true,
+              "content": "PREFIX_731 "
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "non_empty",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

@@ -6,7 +6,7 @@
     "protocol": "openai-chat",
     "retrieved_at": "2026-09-08",
     "included": "Complete documented text Chat Completions request, response, stream and tool lifecycle inventory.",
-    "deferred_transports": "Responses, Anthropic and Coding Plan use separate contracts; tracked as deferred, not covered."
+    "deferred_transports": "Responses and Anthropic have partial native coverage documented in protocol-coverage.md. Coding Plan uses a separate contract."
   },
   "sources": {
     "model": "https://docs.bigmodel.cn/cn/guide/models/text/glm-5.3",
@@ -45,7 +45,7 @@
       "design_status": "designed",
       "execution_evidence": "T0: case schema/load and generated membership validated; no provider execution",
       "status": "partial",
-      "gap": "Valid HTTP/JSON/Bearer envelope and missing/invalid auth implemented; wrong method and missing/wrong Content-Type admission behavior not asserted.",
+      "gap": "Connectivity executes. Missing and invalid authentication Cases are disabled because the transport sets the channel credential. Wrong method/Content-Type are not asserted.",
       "cases": [
         "glm53.connectivity",
         "glm53.auth.missing",
@@ -71,8 +71,8 @@
       "model_target": "glm-5.3",
       "design_status": "designed",
       "execution_evidence": "T0: case schema/load and generated membership validated; no provider execution",
-      "status": "covered",
-      "gap": "",
+      "status": "partial",
+      "gap": "Model identity is executable. Missing, null, empty, wrong-type, and unknown model Cases are disabled because the transport writes the bound model.",
       "cases": [
         "glm53.model.valid",
         "glm53.model.missing",
@@ -448,13 +448,15 @@
       "required_scenarios": [
         "omitted/false -> JSON",
         "true -> ordered SSE + final answer + usage",
-        "wrong type/null -> structured rejection"
+        "wrong type/null -> structured rejection",
+        "stream_options.chunk_include_usage omitted/false: only terminal usage; true: observe positive cumulative usage and final total"
       ],
       "sources": [
         "https://docs.bigmodel.cn/api-reference/模型-api/对话补全",
-        "https://docs.bigmodel.cn/cn/guide/capabilities/stream-tool"
+        "https://docs.bigmodel.cn/cn/guide/capabilities/stream-tool",
+        "https://docs.bigmodel.cn/cn/guide/capabilities/streaming"
       ],
-      "retrieved_at": "2026-09-08",
+      "retrieved_at": "2026-12-07",
       "model_target": "glm-5.3",
       "design_status": "designed",
       "execution_evidence": "T0: case schema/load and generated membership validated; no provider execution",
@@ -464,7 +466,10 @@
         "glm53.stream.false",
         "glm53.stream.true",
         "glm53.stream.type",
-        "glm53.stream.null"
+        "glm53.stream.null",
+        "glm53.stream.usage_omitted",
+        "glm53.stream.usage_off",
+        "glm53.stream.usage_on"
       ]
     },
     {
@@ -1568,16 +1573,22 @@
       "sources": [
         "https://docs.bigmodel.cn/api-reference/模型-api/对话补全",
         "https://docs.bigmodel.cn/cn/api/api-code",
-        "https://docs.bigmodel.cn/cn/guide/models/text/glm-5.3"
+        "https://docs.bigmodel.cn/cn/guide/models/text/glm-5.3",
+        "https://docs.bigmodel.cn/cn/guide/develop/responses/introduction",
+        "https://docs.bigmodel.cn/cn/guide/develop/claude/introduction"
       ],
-      "retrieved_at": "2026-09-08",
+      "retrieved_at": "2026-12-07",
       "model_target": "glm-5.3",
       "design_status": "designed",
       "execution_evidence": "T0: case schema/load and generated membership validated; no provider execution",
-      "status": "deferred",
-      "gap": "Catalog uses existing openai-chat model protocol; these separate transports require dedicated adapters and a separate contract inventory.",
+      "status": "partial",
+      "gap": "Responses and Messages have native connectivity, SSE, tool calls, replay, and selected rejections. Responses retrieval/deletion/expiry and Coding Plan remain separate.",
       "cases": [
-        "glm53.other_protocols.lifecycle"
+        "glm53.other_protocols.lifecycle",
+        "glm53.connectivity",
+        "glm53.stream.true",
+        "glm53.tools.roundtrip",
+        "glm53.history.replay"
       ]
     },
     {

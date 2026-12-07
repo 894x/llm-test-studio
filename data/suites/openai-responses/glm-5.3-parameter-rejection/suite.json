@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "key": "openai-responses.glm-5.3.parameter-rejection",
+  "name": "GLM 5.3 参数拒绝套件（Responses）",
+  "protocol": "openai-responses",
+  "description": "GLM 5.3 参数拒绝。运行时绑定模型、渠道和凭据。",
+  "cases": [
+    {
+      "case_id": "217ae904-064a-550f-b33a-3f7b3e317fb4"
+    },
+    {
+      "case_id": "7786fc3a-6da0-5a78-8ac5-1811001b7388"
+    },
+    {
+      "case_id": "9bd22a2a-aeb8-542b-a005-2fd781e44564"
+    },
+    {
+      "case_id": "65b4486a-d6d7-511f-9d60-72bf909e66c7"
+    },
+    {
+      "case_id": "1719fd49-1dbd-5e99-98d6-cccca9714fb0"
+    },
+    {
+      "case_id": "a2837e91-4a11-5fc8-aecf-e1322e4809fe"
+    },
+    {
+      "case_id": "a4e3bfcc-f7c9-58c8-8591-f43774fe27d7"
+    },
+    {
+      "case_id": "84398f83-06dc-5915-8bd0-44a4e45d28cc"
+    },
+    {
+      "case_id": "58d9b768-906a-5575-97da-c415331eeddf"
+    },
+    {
+      "case_id": "04d1551f-95de-5ae1-8033-bd2f248c328d"
+    },
+    {
+      "case_id": "bd2fd3d4-5391-502e-94aa-ca1e523b048e"
+    },
+    {
+      "case_id": "1708a16a-3e98-59f5-81a1-d78d0b5e5959"
+    },
+    {
+      "case_id": "9cd8f45c-f27d-5d53-a1b1-97e397483212"
+    }
+  ],
+  "inputs": []
+}

@@ -1,0 +1,180 @@
+{
+  "schema_version": 3,
+  "id": "c3bd831b-5b2e-5d71-8bd4-b78f860b0cfa",
+  "key": "glm53.history.replay",
+  "name": "GLM 5.3 · 多轮历史",
+  "description": "T1 · Responses 使用已保存的 ID 续接，Messages 原样回传首轮 assistant 内容。 来源（2026-12-07）https://docs.bigmodel.cn/api-reference/模型-api/对话补全.md、https://docs.bigmodel.cn/cn/guide/develop/responses/introduction、https://docs.bigmodel.cn/cn/guide/develop/claude/introduction",
+  "dimension": "history",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Remember this code: Z_STORE_613. Acknowledge with OK.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "low"
+          },
+          "store": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "Z_STORE_613",
+          "transform": "trim"
+        },
+        {
+          "id": "first_http",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "stored",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/request_body/store",
+          "value": true
+        },
+        {
+          "id": "chain",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/1/request_body/previous_response_id",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/id"
+          }
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "follow_up",
+            "request": {
+              "body": {
+                "input": "Reply only with the remembered code.",
+                "max_output_tokens": 1024,
+                "reasoning": {
+                  "effort": "low"
+                },
+                "previous_response_id": {
+                  "$response": "initial",
+                  "pointer": "/id"
+                },
+                "store": false
+              }
+            }
+          }
+        ]
+      }
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Remember the code HISTORY_613. Acknowledge with OK."
+            }
+          ],
+          "max_tokens": 1024
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_reason",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "HISTORY_613",
+          "transform": "trim"
+        },
+        {
+          "id": "first_http",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/http_status",
+          "value": 200
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "follow_up",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Remember the code HISTORY_613. Acknowledge with OK."
+                  },
+                  {
+                    "role": "assistant",
+                    "content": {
+                      "$response": "initial",
+                      "pointer": "/content"
+                    }
+                  },
+                  {
+                    "role": "user",
+                    "content": "Reply with the remembered code only."
+                  }
+                ],
+                "max_tokens": 1024
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

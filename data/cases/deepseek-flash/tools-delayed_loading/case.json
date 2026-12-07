@@ -1,0 +1,310 @@
+{
+  "schema_version": 3,
+  "id": "7176ae85-999e-5327-b02d-e9a23f024898",
+  "key": "ds41.tools.delayed_loading",
+  "name": "DeepSeek V4.1 Flash · 工具延迟加载",
+  "description": "T1 · Responses 回传工具搜索命中，Messages 用历史 system 加载，之后验证被加载的工具实际被调用。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/、https://api-docs.deepseek.com/zh-cn/guides/tool_calls/",
+  "dimension": "tools",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Acknowledge."
+            },
+            {
+              "role": "assistant",
+              "content": "OK"
+            },
+            {
+              "role": "system",
+              "content": [
+                {
+                  "type": "tool_addition",
+                  "tool": {
+                    "type": "tool_reference",
+                    "name": "read_fixture"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "user",
+              "content": "Call read_fixture exactly once with label sample. After receiving the result, reply with its value only."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          },
+          "tools": [
+            {
+              "name": "unrelated_fixture",
+              "description": "Return an unrelated color.",
+              "input_schema": {
+                "type": "object"
+              }
+            },
+            {
+              "name": "read_fixture",
+              "description": "Return a synthetic fixture by label.",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "enum": [
+                      "sample"
+                    ]
+                  }
+                },
+                "required": [
+                  "label"
+                ]
+              },
+              "defer_loading": true
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "tool_finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_reason",
+          "value": "tool_use"
+        },
+        {
+          "id": "call",
+          "source": "response",
+          "pointer": "/content",
+          "each": [
+            {
+              "id": "call_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "tool_use"
+            },
+            {
+              "id": "tool_id",
+              "source": "item",
+              "operator": "non_empty",
+              "pointer": "/id"
+            },
+            {
+              "id": "tool_name",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/name",
+              "value": "read_fixture"
+            },
+            {
+              "id": "tool_args",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/input",
+              "value": {
+                "label": "sample"
+              }
+            }
+          ],
+          "each_mode": "any"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Call read_fixture exactly once with label sample. After receiving the result, reply with its value only.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "none"
+          },
+          "tools": [
+            {
+              "type": "tool_search",
+              "execution": "client",
+              "description": "Search the synthetic inventory for the fixture tool before making a call.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "search_type",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/response/output/0/type",
+          "value": "tool_search_call"
+        },
+        {
+          "id": "search_id",
+          "source": "requests",
+          "operator": "non_empty",
+          "pointer": "/0/response/output/0/call_id"
+        },
+        {
+          "id": "same_search_id",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/1/request_body/input/2/call_id",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/output/0/call_id"
+          }
+        },
+        {
+          "id": "call",
+          "source": "response",
+          "pointer": "/output",
+          "each": [
+            {
+              "id": "call_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "function_call"
+            },
+            {
+              "id": "tool_id",
+              "source": "item",
+              "operator": "non_empty",
+              "pointer": "/call_id"
+            },
+            {
+              "id": "tool_name",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/name",
+              "value": "read_fixture"
+            },
+            {
+              "id": "tool_args",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/arguments",
+              "value": {
+                "label": "sample"
+              },
+              "transform": "json"
+            }
+          ],
+          "each_mode": "any"
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "follow_up",
+            "request": {
+              "body": {
+                "input": [
+                  {
+                    "role": "user",
+                    "content": "Call read_fixture exactly once with label sample. After receiving the result, reply with its value only."
+                  },
+                  {
+                    "type": "tool_search_call",
+                    "execution": "client",
+                    "call_id": {
+                      "$response": "initial",
+                      "pointer": "/output/0/call_id"
+                    },
+                    "arguments": {
+                      "$response": "initial",
+                      "pointer": "/output/0/arguments"
+                    }
+                  },
+                  {
+                    "type": "tool_search_output",
+                    "call_id": {
+                      "$response": "initial",
+                      "pointer": "/output/0/call_id"
+                    },
+                    "tools": [
+                      {
+                        "type": "function",
+                        "name": "read_fixture",
+                        "description": "Return a synthetic fixture by label.",
+                        "parameters": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "enum": [
+                                "sample"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "label"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "max_output_tokens": 1024,
+                "reasoning": {
+                  "effort": "none"
+                },
+                "tools": [
+                  {
+                    "type": "tool_search",
+                    "execution": "client",
+                    "description": "Search the synthetic inventory for the fixture tool before making a call.",
+                    "parameters": {
+                      "type": "object",
+                      "properties": {
+                        "query": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "query"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

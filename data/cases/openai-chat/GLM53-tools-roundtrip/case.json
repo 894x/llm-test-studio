@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "id": "2457775a-b2b1-502a-90bc-753ac46cba5e",
   "key": "glm53.tools.roundtrip",
   "name": "GLM 5.3 · 函数调用与结果回传",
@@ -145,6 +145,354 @@
           }
         ]
       }
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Call read_fixture exactly once with label sample. After receiving the result, reply with its value only.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "minimal"
+          },
+          "tools": [
+            {
+              "type": "function",
+              "name": "read_fixture",
+              "description": "Return a synthetic fixture by label.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "enum": [
+                      "sample"
+                    ]
+                  }
+                },
+                "required": [
+                  "label"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "TOOL_RESULT_731",
+          "transform": "trim"
+        },
+        {
+          "id": "first_http",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "same_tool_id",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/1/request_body/input/2/call_id",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/output/0/call_id"
+          }
+        },
+        {
+          "id": "first_call_type",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/response/output/0/type",
+          "value": "function_call"
+        },
+        {
+          "id": "call",
+          "source": "requests",
+          "pointer": "/0/response/output",
+          "each": [
+            {
+              "id": "call_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "function_call"
+            },
+            {
+              "id": "tool_id",
+              "source": "item",
+              "operator": "non_empty",
+              "pointer": "/call_id"
+            },
+            {
+              "id": "tool_name",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/name",
+              "value": "read_fixture"
+            },
+            {
+              "id": "tool_args",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/arguments",
+              "value": {
+                "label": "sample"
+              },
+              "transform": "json"
+            }
+          ],
+          "each_mode": "any"
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "follow_up",
+            "request": {
+              "body": {
+                "input": [
+                  {
+                    "type": "message",
+                    "role": "user",
+                    "content": "Call read_fixture exactly once with label sample. After receiving the result, reply with its value only."
+                  },
+                  {
+                    "$response": "initial",
+                    "pointer": "/output/0"
+                  },
+                  {
+                    "type": "function_call_output",
+                    "call_id": {
+                      "$response": "initial",
+                      "pointer": "/output/0/call_id"
+                    },
+                    "output": "TOOL_RESULT_731"
+                  }
+                ],
+                "max_output_tokens": 1024,
+                "reasoning": {
+                  "effort": "minimal"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Call read_fixture exactly once with label sample. After receiving the result, reply with its value only."
+            }
+          ],
+          "max_tokens": 1024,
+          "tools": [
+            {
+              "name": "read_fixture",
+              "description": "Return a synthetic fixture by label.",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "enum": [
+                      "sample"
+                    ]
+                  }
+                },
+                "required": [
+                  "label"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_reason",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "TOOL_RESULT_731",
+          "transform": "trim"
+        },
+        {
+          "id": "first_http",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "same_tool_id",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/1/request_body/messages/2/content/0/tool_use_id",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/content/0/id"
+          }
+        },
+        {
+          "id": "first_call_type",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/response/content/0/type",
+          "value": "tool_use"
+        },
+        {
+          "id": "tool_finish",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/response/stop_reason",
+          "value": "tool_use"
+        },
+        {
+          "id": "call",
+          "source": "requests",
+          "pointer": "/0/response/content",
+          "each": [
+            {
+              "id": "call_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "tool_use"
+            },
+            {
+              "id": "tool_id",
+              "source": "item",
+              "operator": "non_empty",
+              "pointer": "/id"
+            },
+            {
+              "id": "tool_name",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/name",
+              "value": "read_fixture"
+            },
+            {
+              "id": "tool_args",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/input",
+              "value": {
+                "label": "sample"
+              }
+            }
+          ],
+          "each_mode": "any"
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "follow_up",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Call read_fixture exactly once with label sample. After receiving the result, reply with its value only."
+                  },
+                  {
+                    "role": "assistant",
+                    "content": {
+                      "$response": "initial",
+                      "pointer": "/content"
+                    }
+                  },
+                  {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "tool_result",
+                        "tool_use_id": {
+                          "$response": "initial",
+                          "pointer": "/content/0/id"
+                        },
+                        "content": "TOOL_RESULT_731"
+                      }
+                    ]
+                  }
+                ],
+                "max_tokens": 1024,
+                "tools": [
+                  {
+                    "name": "read_fixture",
+                    "description": "Return a synthetic fixture by label.",
+                    "input_schema": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "enum": [
+                            "sample"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "label"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
     }
-  }
+  },
+  "description": "T1 · 检查首轮工具调用和匹配 ID，最终答案必须来自合成工具结果。 来源（2026-12-07）https://docs.bigmodel.cn/api-reference/模型-api/对话补全.md、https://docs.bigmodel.cn/cn/guide/develop/responses/introduction、https://docs.bigmodel.cn/cn/guide/develop/claude/introduction"
 }

@@ -1,0 +1,141 @@
+{
+  "schema_version": 3,
+  "id": "aff7d971-16a3-5a14-af75-2a11bf3f3e9d",
+  "key": "ds41.thinking.explicit_false",
+  "name": "DeepSeek V4.1 Flash · 显式思考模式优先",
+  "description": "T1 · 显式模式与 effort 表达相反意图，响应须服从 thinking.type。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/、https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/",
+  "dimension": "thinking",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "What is 37 + 5? Reply with the number only."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          },
+          "reasoning_effort": "high"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "42",
+          "transform": "trim"
+        },
+        {
+          "id": "mode",
+          "any": [
+            {
+              "id": "missing",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/choices/0/message/reasoning_content"
+            },
+            {
+              "id": "null",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/choices/0/message/reasoning_content",
+              "value": "null"
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "What is 37 + 5? Reply with the number only."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          },
+          "output_config": {
+            "effort": "high"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_reason",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "42",
+          "transform": "trim"
+        },
+        {
+          "id": "mode",
+          "source": "response",
+          "pointer": "/content",
+          "each": [
+            {
+              "id": "block",
+              "source": "item",
+              "operator": "not_equals",
+              "pointer": "/type",
+              "value": "thinking"
+            }
+          ],
+          "each_mode": "all"
+        }
+      ]
+    }
+  }
+}

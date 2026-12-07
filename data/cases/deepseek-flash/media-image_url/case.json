@@ -1,0 +1,202 @@
+{
+  "schema_version": 3,
+  "id": "06ab81a8-2026-5bab-80c4-288673838b52",
+  "key": "ds41.media.image_url",
+  "name": "DeepSeek V4.1 Flash · 图片 URL",
+  "description": "T1 · 各协议对公开的同一张合成红图执行内容检查。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/",
+  "dimension": "media",
+  "enabled": false,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "manual",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {
+        "asset_url": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Name the color in uppercase."
+                },
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": {
+                      "$input": "asset_url"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "RED",
+          "transform": "trim"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {
+        "asset_url": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "input_text",
+                  "text": "Name the color in uppercase."
+                },
+                {
+                  "type": "input_image",
+                  "image_url": {
+                    "$input": "asset_url"
+                  }
+                }
+              ]
+            }
+          ],
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "none"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "RED",
+          "transform": "trim"
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {
+        "asset_url": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Name the color in uppercase."
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "url",
+                    "url": {
+                      "$input": "asset_url"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_reason",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "RED",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

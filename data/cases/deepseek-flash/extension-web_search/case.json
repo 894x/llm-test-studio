@@ -1,0 +1,193 @@
+{
+  "schema_version": 3,
+  "id": "788581d4-6958-5dc2-91b6-f7a2de83552f",
+  "key": "ds41.extension.web_search",
+  "name": "DeepSeek V4.1 Flash · 联网工具",
+  "description": "T1 · 观察真实工具结果和引用，需预设可访问的外部资料和费用条件。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/、https://api-docs.deepseek.com/zh-cn/guides/build_a_chatbot/",
+  "dimension": "extension",
+  "enabled": false,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "manual",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Search for the official DeepSeek API documentation."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          },
+          "tools": [
+            {
+              "type": "deepseek_web_search"
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "non_empty",
+          "transform": "trim"
+        },
+        {
+          "id": "citations",
+          "source": "response",
+          "operator": "length_gte",
+          "pointer": "/choices/0/message/annotations",
+          "value": 1
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Search for the official DeepSeek API documentation.",
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "none"
+          },
+          "tools": [
+            {
+              "type": "deepseek_web_search"
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "non_empty",
+          "transform": "trim"
+        },
+        {
+          "id": "search",
+          "source": "response",
+          "pointer": "/output",
+          "each": [
+            {
+              "id": "type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "web_search_call"
+            }
+          ],
+          "each_mode": "any"
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Search for the official DeepSeek API documentation."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          },
+          "tools": [
+            {
+              "type": "deepseek_web_search"
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_reason",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "non_empty",
+          "transform": "trim"
+        },
+        {
+          "id": "citations",
+          "source": "response",
+          "pointer": "/content",
+          "each": [
+            {
+              "id": "references",
+              "source": "item",
+              "operator": "length_gte",
+              "pointer": "/citations",
+              "value": 1
+            }
+          ],
+          "each_mode": "any"
+        }
+      ]
+    }
+  }
+}

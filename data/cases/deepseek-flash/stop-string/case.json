@@ -1,0 +1,90 @@
+{
+  "schema_version": 3,
+  "id": "1c0c5ec5-a156-5dcc-9baa-afbc399393db",
+  "key": "ds41.stop.string",
+  "name": "DeepSeek V4.1 Flash · 停止词边界",
+  "description": "T1 · 验证 string 的停止词准入或真实截断。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/",
+  "dimension": "stop",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly LEFT_482 CUT_731 RIGHT_947 and no punctuation."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "LEFT_482",
+          "transform": "trim"
+        },
+        {
+          "id": "control",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/response/choices/0/message/content",
+          "value": "LEFT_482 CUT_731 RIGHT_947",
+          "transform": "trim"
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "follow_up",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly LEFT_482 CUT_731 RIGHT_947 and no punctuation."
+                  }
+                ],
+                "max_tokens": 1024,
+                "thinking": {
+                  "type": "disabled"
+                },
+                "stop": "CUT_731"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

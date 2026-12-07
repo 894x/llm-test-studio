@@ -1,0 +1,104 @@
+{
+  "schema_version": 3,
+  "id": "5eb538de-c695-5ff8-93bf-168c71306070",
+  "key": "glm53flash.tool_stream.observation",
+  "name": "GLM 5.3 Flash · 工具流式兼容观察",
+  "description": "T1 · 模型页与 Chat 参数支持列表有差异。观察流中工具参数的原生返回。 来源（2026-12-07）https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash、https://docs.bigmodel.cn/api-reference/模型-api/对话补全.md",
+  "dimension": "tool_stream",
+  "enabled": false,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "manual",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Call read_fixture exactly once with label sample. After receiving the result, reply with its value only."
+            }
+          ],
+          "max_tokens": 1024,
+          "reasoning_effort": "low",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "read_fixture",
+                "description": "Return a synthetic fixture by label.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "enum": [
+                        "sample"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ]
+                }
+              }
+            }
+          ],
+          "stream": true,
+          "tool_stream": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "done",
+          "source": "stream.completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "tool_finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "tool_calls"
+        },
+        {
+          "id": "tool_id",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/choices/0/message/tool_calls/0/id"
+        },
+        {
+          "id": "tool_name",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/tool_calls/0/function/name",
+          "value": "read_fixture"
+        },
+        {
+          "id": "tool_args",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/tool_calls/0/function/arguments",
+          "value": {
+            "label": "sample"
+          },
+          "transform": "json"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "key": "openai-responses.glm-5.3.basic",
+  "name": "GLM 5.3 基本功能套件（Responses）",
+  "protocol": "openai-responses",
+  "description": "GLM 5.3 基本功能。运行时绑定模型、渠道和凭据。",
+  "cases": [
+    {
+      "case_id": "c920e5f5-3c07-5639-aac2-1f1a9bebf965"
+    },
+    {
+      "case_id": "55d0ac3f-8ec4-5ed4-927f-14cde18150c2"
+    },
+    {
+      "case_id": "e21aa5da-58e4-5173-97eb-39db71e81e39"
+    },
+    {
+      "case_id": "2457775a-b2b1-502a-90bc-753ac46cba5e"
+    },
+    {
+      "case_id": "e52025ae-9bb3-5b85-9b13-7bd56f2523b3"
+    },
+    {
+      "case_id": "c3bd831b-5b2e-5d71-8bd4-b78f860b0cfa"
+    }
+  ],
+  "inputs": []
+}

@@ -1,0 +1,280 @@
+{
+  "schema_version": 1,
+  "key": "openai-chat.deepseek-flash.complete",
+  "name": "DeepSeek V4.1 Flash 完整设计套件",
+  "protocol": "openai-chat",
+  "description": "DeepSeek V4.1 Flash 完整设计。运行时绑定模型、渠道和凭据。",
+  "cases": [
+    {
+      "case_id": "b7175d3f-282e-577f-9104-5f05519a5fda"
+    },
+    {
+      "case_id": "c4080e10-7c90-5761-a1fc-80eefd404aa2"
+    },
+    {
+      "case_id": "42dbdf22-c779-5f5c-a57c-72bdd7f21db4"
+    },
+    {
+      "case_id": "a11a899a-cca8-5859-b47f-c0915fc018f4"
+    },
+    {
+      "case_id": "890fa3b4-c629-5eb9-8e70-43a46a297070"
+    },
+    {
+      "case_id": "9fec5006-ddc4-555b-af97-c8047aa43fab"
+    },
+    {
+      "case_id": "c2b6545f-6452-5e2b-9a07-8d301775e495"
+    },
+    {
+      "case_id": "e1fefa11-c8e4-533e-9d67-2a394dc3269d"
+    },
+    {
+      "case_id": "448bfca7-bf7e-509b-a168-5b12130bd223"
+    },
+    {
+      "case_id": "aeecdde3-6a77-52a3-9fcd-d4a52bfd8d58"
+    },
+    {
+      "case_id": "a4798899-39d4-5446-8b17-ef1a48fb1126"
+    },
+    {
+      "case_id": "08131556-523c-50e5-aecb-a197a14ac894"
+    },
+    {
+      "case_id": "6b5c7b2b-2566-5e70-b5fa-63d561862b4b"
+    },
+    {
+      "case_id": "e4831d90-9236-5629-b4c7-e588e0579e22"
+    },
+    {
+      "case_id": "dba7ca62-d224-5311-bbb7-bae6ed6407e9"
+    },
+    {
+      "case_id": "f84f2269-1f5c-5790-8c6d-90283eb1fb8a"
+    },
+    {
+      "case_id": "b0b3de7a-4dc0-53c9-8765-e522a50394d8"
+    },
+    {
+      "case_id": "b5d43de0-34e1-588e-95a6-54a83f00444b"
+    },
+    {
+      "case_id": "82883c5e-1e87-53f1-9826-848fc24c5f31"
+    },
+    {
+      "case_id": "4f30c188-aada-5b1d-8288-b783b149e6ff"
+    },
+    {
+      "case_id": "69086e00-d1e3-5d46-9fe5-4792039e42fa"
+    },
+    {
+      "case_id": "d06cd410-dc7a-5a2d-aa6d-27b61143e610"
+    },
+    {
+      "case_id": "0094e26d-95cc-5bca-92ba-dc216bbae658"
+    },
+    {
+      "case_id": "8e4365d8-2447-5ef4-b18a-4529123bd841"
+    },
+    {
+      "case_id": "aff7d971-16a3-5a14-af75-2a11bf3f3e9d"
+    },
+    {
+      "case_id": "57cd21b6-c8cc-55d0-b461-5652333f3e4f"
+    },
+    {
+      "case_id": "50a194b7-c9a7-5ddf-b5d1-f28f71de3de1"
+    },
+    {
+      "case_id": "2f715ab0-c185-5f7f-bb97-978ff6519fd2"
+    },
+    {
+      "case_id": "83f05acb-b836-56f2-a721-c0cd862b575f"
+    },
+    {
+      "case_id": "ea6b902c-8811-59eb-845d-9f7ab0234e9a"
+    },
+    {
+      "case_id": "8207f61f-4d9c-5fa3-9f2d-ff301fed12ec"
+    },
+    {
+      "case_id": "fdd63cd2-c918-5119-b375-797d3ce901d8"
+    },
+    {
+      "case_id": "468d87e8-8098-5d8b-8be9-c60af6b47663"
+    },
+    {
+      "case_id": "81d6e9d0-86cf-5350-b16a-ff6af0170535"
+    },
+    {
+      "case_id": "7b65860c-436c-5e0e-b84c-23a1aa27b951"
+    },
+    {
+      "case_id": "89fdbb05-f745-5660-90d5-6e0c5e0a9781"
+    },
+    {
+      "case_id": "216936cd-cc34-5c5d-b320-462d6898b9e6"
+    },
+    {
+      "case_id": "bed2185c-24f4-5bbe-888e-fc39f05e9824"
+    },
+    {
+      "case_id": "07e5f88f-eac2-5b44-b7db-0491497afef7"
+    },
+    {
+      "case_id": "2bf85ac5-0d3e-517c-b100-4560f9883464"
+    },
+    {
+      "case_id": "66b2a6ad-2356-5dbe-bfd2-6bdaaf43c848"
+    },
+    {
+      "case_id": "974d5170-a27f-5df5-a428-f0b7cbbac45e"
+    },
+    {
+      "case_id": "a3e32708-897b-5ac9-9517-dd97fa86f5f7"
+    },
+    {
+      "case_id": "71e2b04c-0647-5987-b7bb-637480ea496a"
+    },
+    {
+      "case_id": "32f144e5-e0d8-5943-b120-5192e1bb1829"
+    },
+    {
+      "case_id": "9d64c11c-9a8f-5977-9a8a-aebaa4c4b3e4"
+    },
+    {
+      "case_id": "360f9810-e0a8-5cd3-a962-378ff7a9220f"
+    },
+    {
+      "case_id": "1c0c5ec5-a156-5dcc-9baa-afbc399393db"
+    },
+    {
+      "case_id": "bd3e5864-c1b9-5e97-81a3-a295a7dc834a"
+    },
+    {
+      "case_id": "b9af4e7b-0b32-5fb0-b59f-c8dbff4f9063"
+    },
+    {
+      "case_id": "dcccee99-5234-5367-9ccc-bda5614ca1ee"
+    },
+    {
+      "case_id": "d465f4d7-a9f1-5a28-b6b1-91206d3eb18c"
+    },
+    {
+      "case_id": "92089bb0-aad6-5440-b67f-133f7c73eb78"
+    },
+    {
+      "case_id": "a838fc00-b450-5a37-ac42-aba555a5d888"
+    },
+    {
+      "case_id": "11dc85c8-eae3-5dec-9154-2fb8ca0eb680"
+    },
+    {
+      "case_id": "1c78f6c0-2d03-5aac-af63-9b30645c2083"
+    },
+    {
+      "case_id": "1f3cdfa2-b02e-5e84-93ad-8df86173c15e"
+    },
+    {
+      "case_id": "3122a62d-79d0-5f6e-8477-180dcbbca085"
+    },
+    {
+      "case_id": "5fb86172-aba5-5089-9f56-55abc1b47cf3"
+    },
+    {
+      "case_id": "3126fa73-c3cf-558d-91d5-aacd0a95e56d"
+    },
+    {
+      "case_id": "6b934a96-137f-5545-acb7-792708fd15a9"
+    },
+    {
+      "case_id": "3c82cd41-75d4-5294-9645-1df3bf0509d3"
+    },
+    {
+      "case_id": "eee262e0-8d37-5e68-967f-438728391f12"
+    },
+    {
+      "case_id": "afc4f2fa-4f61-54c5-8309-f214081e894a"
+    },
+    {
+      "case_id": "4d504c4e-c9b7-5397-8025-a71f18ec9880"
+    },
+    {
+      "case_id": "5912fa5f-f251-5148-bd42-3572bca7cd00"
+    },
+    {
+      "case_id": "18bd598d-d5ec-5fe2-ba09-181d9f370b20"
+    },
+    {
+      "case_id": "0f173700-d763-5f27-8605-ad2b75164b72"
+    },
+    {
+      "case_id": "fa5fe3b2-ad01-5192-a771-93f7342e0ca0"
+    },
+    {
+      "case_id": "c75b9cfa-517d-5770-844d-8f2d37f54b0b"
+    },
+    {
+      "case_id": "84dfe114-e51f-564c-93fb-9aeac6fb0406"
+    },
+    {
+      "case_id": "0850086e-ef0d-5711-ae3f-fe2c2e131fb6"
+    },
+    {
+      "case_id": "265679c9-b5cd-5cb2-beae-60c942d7ca6b"
+    },
+    {
+      "case_id": "3399fcb2-270c-5c6b-a45e-247ea9721780"
+    },
+    {
+      "case_id": "1ad9a658-fe56-5ebe-b71b-516543eaee55"
+    },
+    {
+      "case_id": "1a437c5a-13d7-59e8-aa97-5465f01ad665"
+    },
+    {
+      "case_id": "0abdbdae-4a06-5471-a7d9-e32e4a3ec29a"
+    },
+    {
+      "case_id": "c551bb31-b1f4-5d29-b661-370d35111301"
+    },
+    {
+      "case_id": "0bbddeb9-12da-5302-a107-764a7e596d98"
+    },
+    {
+      "case_id": "a80a9514-57c0-5dbf-9b39-7eff19a8a732"
+    },
+    {
+      "case_id": "341e3c37-cb7c-5986-8396-0ece8ca7112e"
+    },
+    {
+      "case_id": "3c80d270-69f7-5568-98ab-eb4d52ad0d2f"
+    },
+    {
+      "case_id": "0f04930b-2eb7-592f-bfea-1abe3c9b4726"
+    },
+    {
+      "case_id": "25804f86-5ad4-5833-a03c-ad4f302933e6"
+    },
+    {
+      "case_id": "b8bd9d9a-b2ad-515d-8f37-51e2713f9e33"
+    },
+    {
+      "case_id": "882a0823-813b-5b25-bd33-f1b070353ac1"
+    },
+    {
+      "case_id": "482fafe3-5ecd-53d7-a1a1-48f6e5a8c286"
+    },
+    {
+      "case_id": "cda3cc6f-1e3c-58f0-90db-a8bc11a2f4f2"
+    },
+    {
+      "case_id": "ba4586e7-e656-5db5-a9ca-ff63d8e426b9"
+    },
+    {
+      "case_id": "3093fda3-d2d8-5dde-b5d7-ae56c6fb45c8"
+    }
+  ],
+  "inputs": []
+}

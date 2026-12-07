@@ -1,0 +1,126 @@
+{
+  "schema_version": 3,
+  "id": "1a437c5a-13d7-59e8-aa97-5465f01ad665",
+  "key": "ds41.media.detail_original",
+  "name": "DeepSeek V4.1 Flash · 图片 detail",
+  "description": "T1 · 验证图片 detail 档位和模型读取结果。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/",
+  "dimension": "media",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Name the color in uppercase. Reply only with its name."
+                },
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAABDElEQVR4nO3OMQ0AMAzAsPIn3THoGx+TDMCzM9+hH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh+s7QFsGd4OjU3hIgAAAABJRU5ErkJggg==",
+                    "detail": "original"
+                  }
+                }
+              ]
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "RED",
+          "transform": "trim"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "input_text",
+                  "text": "Name the color in uppercase. Reply only with its name."
+                },
+                {
+                  "type": "input_image",
+                  "image_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAABDElEQVR4nO3OMQ0AMAzAsPIn3THoGx+TDMCzM9+hH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh+s7QFsGd4OjU3hIgAAAABJRU5ErkJggg==",
+                  "detail": "original"
+                }
+              ]
+            }
+          ],
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "none"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "RED",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

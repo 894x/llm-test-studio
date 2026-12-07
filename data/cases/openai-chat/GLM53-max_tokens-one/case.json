@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "id": "88bcd6f5-6dc2-523d-bc92-167222061164",
   "key": "glm53.max_tokens.one",
   "name": "GLM 5.3 · 1 token 截断",
@@ -45,6 +45,48 @@
           "value": 1
         }
       ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Output the ten words one two three four five six seven eight nine ten.",
+          "max_output_tokens": 1,
+          "reasoning": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "incomplete"
+        },
+        {
+          "id": "cutoff",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/incomplete_details/reason",
+          "value": "max_output_tokens"
+        },
+        {
+          "id": "budget",
+          "source": "usage",
+          "operator": "lte",
+          "pointer": "/output_tokens",
+          "value": 1
+        }
+      ]
     }
-  }
+  },
+  "description": "T2 · 核对相同数值场景的 Chat 与 Responses 原生参数。来源（2026-12-07）https://docs.bigmodel.cn/api-reference/模型-api/对话补全.md、https://docs.bigmodel.cn/cn/guide/develop/responses/introduction"
 }

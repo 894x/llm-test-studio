@@ -1,12 +1,18 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "glm-5.3",
   "display_name": "GLM 5.3",
   "model": "glm-5.3",
-  "protocol": "openai-chat",
+  "protocols": [
+    "openai-chat",
+    "openai-responses",
+    "anthropic-messages"
+  ],
   "endpoint": "",
   "suites": [
-    "openai-chat"
+    "openai-chat.glm-5.3.connectivity",
+    "openai-responses.glm-5.3.connectivity",
+    "anthropic-messages.glm-5.3.connectivity"
   ],
   "capabilities": [],
   "enabled": true

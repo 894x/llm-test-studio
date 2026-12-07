@@ -1,0 +1,68 @@
+{
+  "schema_version": 3,
+  "id": "b91f60f2-1047-54e0-92e4-1f71f364bd34",
+  "key": "glm53flash.media.image_1",
+  "name": "GLM 5.3 Flash · 图片数量",
+  "description": "T1 · 提交 1 张合成 PNG；核对识别结果或数量拒绝。 来源（2026-12-07）https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash、https://docs.bigmodel.cn/api-reference/模型-api/对话补全.md",
+  "dimension": "media",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "State the color of each image, in order, in uppercase. If all images have the same color, say it only once."
+                },
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAABDElEQVR4nO3OMQ0AMAzAsPIn3THoGx+TDMCzM9+hH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh+s7QFsGd4OjU3hIgAAAABJRU5ErkJggg=="
+                  }
+                }
+              ]
+            }
+          ],
+          "max_tokens": 1024,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "RED",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

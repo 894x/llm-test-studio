@@ -1,0 +1,207 @@
+{
+  "schema_version": 3,
+  "id": "b9af4e7b-0b32-5fb0-b59f-c8dbff4f9063",
+  "key": "ds41.stop.sixteen",
+  "name": "DeepSeek V4.1 Flash · 停止词边界",
+  "description": "T1 · 验证 sixteen 的停止词准入或真实截断。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/",
+  "dimension": "stop",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly LEFT_482 CUT_731 RIGHT_947 and no punctuation."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "LEFT_482",
+          "transform": "trim"
+        },
+        {
+          "id": "control",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/response/choices/0/message/content",
+          "value": "LEFT_482 CUT_731 RIGHT_947",
+          "transform": "trim"
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "follow_up",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly LEFT_482 CUT_731 RIGHT_947 and no punctuation."
+                  }
+                ],
+                "max_tokens": 1024,
+                "thinking": {
+                  "type": "disabled"
+                },
+                "stop": [
+                  "CUT_731",
+                  "UNUSED_0",
+                  "UNUSED_1",
+                  "UNUSED_2",
+                  "UNUSED_3",
+                  "UNUSED_4",
+                  "UNUSED_5",
+                  "UNUSED_6",
+                  "UNUSED_7",
+                  "UNUSED_8",
+                  "UNUSED_9",
+                  "UNUSED_10",
+                  "UNUSED_11",
+                  "UNUSED_12",
+                  "UNUSED_13",
+                  "UNUSED_14"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly LEFT_482 CUT_731 RIGHT_947 and no punctuation."
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_reason",
+          "value": "stop_sequence"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "LEFT_482",
+          "transform": "trim"
+        },
+        {
+          "id": "matched",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_sequence",
+          "value": "CUT_731"
+        },
+        {
+          "id": "control",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/response/content/0/text",
+          "value": "LEFT_482 CUT_731 RIGHT_947",
+          "transform": "trim"
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "follow_up",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly LEFT_482 CUT_731 RIGHT_947 and no punctuation."
+                  }
+                ],
+                "max_tokens": 1024,
+                "thinking": {
+                  "type": "disabled"
+                },
+                "stop_sequences": [
+                  "CUT_731",
+                  "UNUSED_0",
+                  "UNUSED_1",
+                  "UNUSED_2",
+                  "UNUSED_3",
+                  "UNUSED_4",
+                  "UNUSED_5",
+                  "UNUSED_6",
+                  "UNUSED_7",
+                  "UNUSED_8",
+                  "UNUSED_9",
+                  "UNUSED_10",
+                  "UNUSED_11",
+                  "UNUSED_12",
+                  "UNUSED_13",
+                  "UNUSED_14"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

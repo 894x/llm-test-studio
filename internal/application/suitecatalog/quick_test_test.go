@@ -13,7 +13,12 @@ import (
 func TestAllAuthoredSuitesUseCurrentReferenceContract(t *testing.T) {
 	_, source, _, _ := runtime.Caller(0)
 	root := filepath.Join(filepath.Dir(source), "..", "..", "..", "data", "suites")
-	service, err := New(Options{Builtin: os.DirFS(root), UserRoot: t.TempDir()})
+	catalog := os.DirFS(root)
+	want, err := fs.Glob(catalog, "*/*/suite.json")
+	if err != nil || len(want) == 0 {
+		t.Fatalf("discover authored suites: %v", err)
+	}
+	service, err := New(Options{Builtin: catalog, UserRoot: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,8 +26,8 @@ func TestAllAuthoredSuitesUseCurrentReferenceContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 134 {
-		t.Fatalf("suite count %d", len(entries))
+	if len(entries) != len(want) {
+		t.Fatalf("suite count %d, want %d", len(entries), len(want))
 	}
 	for _, entry := range entries {
 		if err := entry.Suite.Validate(); err != nil {
@@ -43,5 +48,4 @@ func TestSuiteRejectsDuplicateIdentities(t *testing.T) {
 	if _, err := service.Find(context.Background(), "not-uuid"); err == nil {
 		t.Fatal("accepted invalid id")
 	}
-	_ = fs.ErrNotExist
 }

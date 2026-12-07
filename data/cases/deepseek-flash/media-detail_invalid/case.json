@@ -1,0 +1,104 @@
+{
+  "schema_version": 3,
+  "id": "c551bb31-b1f4-5d29-b661-370d35111301",
+  "key": "ds41.media.detail_invalid",
+  "name": "DeepSeek V4.1 Flash · 图片 detail",
+  "description": "T2 · 验证图片 detail 档位和模型读取结果。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/",
+  "dimension": "media",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Name the color in uppercase. Reply only with its name."
+                },
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAABDElEQVR4nO3OMQ0AMAzAsPIn3THoGx+TDMCzM9+hH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh+s7QFsGd4OjU3hIgAAAABJRU5ErkJggg==",
+                    "detail": "invalid"
+                  }
+                }
+              ]
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "error",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/error/message"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "input_text",
+                  "text": "Name the color in uppercase. Reply only with its name."
+                },
+                {
+                  "type": "input_image",
+                  "image_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAABDElEQVR4nO3OMQ0AMAzAsPIn3THoGx+TDMCzM9+hH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh+s7QFsGd4OjU3hIgAAAABJRU5ErkJggg==",
+                  "detail": "invalid"
+                }
+              ]
+            }
+          ],
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "none"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "error",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/error/message"
+        }
+      ]
+    }
+  }
+}

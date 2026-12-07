@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "key": "anthropic-messages.deepseek-flash.connectivity",
+  "name": "DeepSeek V4.1 Flash 连通性套件（Messages）",
+  "protocol": "anthropic-messages",
+  "description": "DeepSeek V4.1 Flash 连通性。运行时绑定模型、渠道和凭据。",
+  "cases": [
+    {
+      "case_id": "b7175d3f-282e-577f-9104-5f05519a5fda"
+    }
+  ],
+  "inputs": [
+    {
+      "key": "prompt",
+      "label": "提示词",
+      "type": "string",
+      "default": "Reply with exactly CONTRACT_482.",
+      "bindings": [
+        {
+          "case_id": "b7175d3f-282e-577f-9104-5f05519a5fda",
+          "input": "prompt"
+        }
+      ]
+    }
+  ]
+}

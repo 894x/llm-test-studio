@@ -1,0 +1,200 @@
+{
+  "schema_version": 3,
+  "id": "265679c9-b5cd-5cb2-beae-60c942d7ca6b",
+  "key": "ds41.media.two_images",
+  "name": "DeepSeek V4.1 Flash · 图片识别",
+  "description": "T1 · 使用合成纯色图，核对图片内容和顺序。 来源（2026-12-07）https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/、https://api-docs.deepseek.com/zh-cn/api/create-response/、https://api-docs.deepseek.com/zh-cn/api/create-message/",
+  "dimension": "media",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Reply with image colors in their given order, uppercase and space-separated. No punctuation."
+                },
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAABDElEQVR4nO3OMQ0AMAzAsPIn3THoGx+TDMCzM9+hH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh+s7QFsGd4OjU3hIgAAAABJRU5ErkJggg=="
+                  }
+                },
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAABDElEQVR4nO3OMQ0AMAzAsPIn3THoGx+TDMAzs9+pH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh+s7AGv4d4Oh/DONAAAAABJRU5ErkJggg=="
+                  }
+                }
+              ]
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "RED BLUE",
+          "transform": "trim"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "input_text",
+                  "text": "Reply with image colors in their given order, uppercase and space-separated. No punctuation."
+                },
+                {
+                  "type": "input_image",
+                  "image_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAABDElEQVR4nO3OMQ0AMAzAsPIn3THoGx+TDMCzM9+hH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh+s7QFsGd4OjU3hIgAAAABJRU5ErkJggg=="
+                },
+                {
+                  "type": "input_image",
+                  "image_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAABDElEQVR4nO3OMQ0AMAzAsPIn3THoGx+TDMAzs9+pH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh+s7AGv4d4Oh/DONAAAAABJRU5ErkJggg=="
+                }
+              ]
+            }
+          ],
+          "max_output_tokens": 1024,
+          "reasoning": {
+            "effort": "none"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "RED BLUE",
+          "transform": "trim"
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Reply with image colors in their given order, uppercase and space-separated. No punctuation."
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "media_type": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAABDElEQVR4nO3OMQ0AMAzAsPIn3THoGx+TDMCzM9+hH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh+s7QFsGd4OjU3hIgAAAABJRU5ErkJggg=="
+                  }
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "media_type": "image/png",
+                    "data": "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAABDElEQVR4nO3OMQ0AMAzAsPIn3THoGx+TDMAzs9+pH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh/g+gGuH+D6Aa4f4PoBrh+s7AGv4d4Oh/DONAAAAABJRU5ErkJggg=="
+                  }
+                }
+              ]
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/stop_reason",
+          "value": "end_turn"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "RED BLUE",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}
