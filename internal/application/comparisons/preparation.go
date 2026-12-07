@@ -264,7 +264,7 @@ func (preparer *Preparer) buildProtocols(
 	if err != nil {
 		return PreparedComparison{}, nil, err
 	}
-	if len(inputs) != 3 {
+	if len(inputs) < 2 || len(inputs) > len(domain.ComparisonProtocols()) {
 		closePreparedLeases(leases)
 		return PreparedComparison{}, nil, ErrNotReady
 	}

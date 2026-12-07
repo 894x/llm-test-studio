@@ -72,11 +72,69 @@ func (app *DesktopApp) CompareReports(reportIDs []string, baselineID string) (re
 		}
 		details = append(details, detail)
 	}
-	comparison, err := reporting.Compare(details, baselineID)
+	skipped, err := skippedProtocolForReports(lease, details)
+	if err != nil {
+		return reporting.Comparison{}, app.safeBindingError(fmt.Errorf("read protocol comparison: %w", err))
+	}
+	var comparison reporting.Comparison
+	if skipped != "" {
+		comparison, err = reporting.ComparePartialProtocol(details, baselineID, skipped)
+	} else {
+		comparison, err = reporting.Compare(details, baselineID)
+	}
 	if err != nil {
 		return reporting.Comparison{}, app.safeBindingError(fmt.Errorf("compare reports: %w", err))
 	}
 	return comparison, nil
+}
+
+func skippedProtocolForReports(lease desktopLease, details []reporting.Detail) (domain.Protocol, error) {
+	if len(details) != 2 || isNilInterface(lease.runHistory) || isNilInterface(lease.comparisonHistory) {
+		return "", nil
+	}
+	protocolsByRun := map[string]domain.Protocol{}
+	runIDs := make([]string, 0, len(details))
+	for _, detail := range details {
+		if detail.Source != reporting.SourceRun || !domain.IsComparisonProtocol(detail.Report.Protocol) {
+			return "", nil
+		}
+		protocolsByRun[detail.Report.RunID] = detail.Report.Protocol
+		runIDs = append(runIDs, detail.Report.RunID)
+	}
+	if protocolsByRun[runIDs[0]] == protocolsByRun[runIDs[1]] {
+		return "", nil
+	}
+	history, err := lease.runHistory.Refresh(lease.ctx, runIDs)
+	if err != nil {
+		return "", err
+	}
+	if len(history.Runs) != len(runIDs) {
+		return "", nil
+	}
+	batchID := history.Runs[0].ProtocolComparisonID
+	if batchID == "" || history.Runs[1].ProtocolComparisonID != batchID {
+		return "", nil
+	}
+	page, err := lease.comparisonHistory.ComparisonHistory(lease.ctx, "", []string{batchID})
+	if err != nil {
+		return "", err
+	}
+	if len(page.Comparisons) != 1 || len(page.Comparisons[0].Channels) != len(runIDs) {
+		return "", nil
+	}
+	used := map[domain.Protocol]bool{}
+	for _, channel := range page.Comparisons[0].Channels {
+		if protocol, exists := protocolsByRun[channel.RunID]; !exists || protocol != channel.Protocol || used[protocol] {
+			return "", reporting.ErrInconsistent
+		}
+		used[channel.Protocol] = true
+	}
+	for _, protocol := range domain.ComparisonProtocols() {
+		if !used[protocol] {
+			return protocol, nil
+		}
+	}
+	return "", reporting.ErrInconsistent
 }
 
 func (app *DesktopApp) GetReportGeneration() (reporting.GenerationSnapshot, error) {

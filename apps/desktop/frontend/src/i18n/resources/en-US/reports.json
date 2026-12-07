@@ -85,6 +85,7 @@
   },
   "protocolComparison": {
     "title": "Protocol comparison",
+    "skipped": "Skipped",
     "description": "Compare outcomes across three protocols by plan item and case.",
     "counts": "Passed {{passed}} · Failed {{failed}} · Not run {{not_run}}",
     "otherCounts": "Unverified {{indeterminate}} · Not applicable {{not_applicable}}",

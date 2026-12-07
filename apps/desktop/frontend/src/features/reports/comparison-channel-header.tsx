@@ -24,8 +24,8 @@ export function ComparisonTableColumns({ channels, collapsed = [], sharedSeverit
   return <colgroup ref={columns}><col style={{ width: caseWidth }} />{sharedSeverity ? <col style={{ width: 64 }} /> : null}{Array.from({ length: channels }, (_, index) => <col key={index} style={collapsed[index] ? { width: 32 } : undefined} />)}</colgroup>
 }
 
-export function ProtocolComparisonColumns() {
-  return <colgroup><col style={{ width: "34%" }} /><col style={{ width: "22%" }} /><col style={{ width: "22%" }} /><col style={{ width: "22%" }} /></colgroup>
+export function ProtocolComparisonColumns({ count = 3 }: { count?: number }) {
+  return <colgroup><col style={{ width: "34%" }} />{Array.from({ length: count }, (_, index) => <col key={index} style={{ width: `${66 / count}%` }} />)}</colgroup>
 }
 
 export function ProtocolComparisonHeader({ label, baseline = false }: { label: string; baseline?: boolean }) {

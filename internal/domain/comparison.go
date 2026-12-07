@@ -73,6 +73,10 @@ func IsComparisonProtocol(protocol Protocol) bool {
 		protocol == ProtocolAnthropicMessages
 }
 
+func ComparisonProtocols() [3]Protocol {
+	return [3]Protocol{ProtocolOpenAIChat, ProtocolOpenAIResponses, ProtocolAnthropicMessages}
+}
+
 func (comparison Comparison) Validate() error {
 	if err := comparison.meta.Validate(); err != nil {
 		return fmt.Errorf("invalid comparison metadata: %w", err)
@@ -87,8 +91,8 @@ func (comparison Comparison) Validate() error {
 		return errors.New("comparison requires at least two channel runs")
 	}
 	byProtocol := comparison.IsProtocolComparison()
-	if byProtocol && len(comparison.runs) != 3 {
-		return errors.New("protocol comparison requires three runs")
+	if byProtocol && len(comparison.runs) > len(ComparisonProtocols()) {
+		return errors.New("protocol comparison supports at most three runs")
 	}
 	targets := make(map[string]struct{}, len(comparison.runs))
 	runIDs := make(map[string]struct{}, len(comparison.runs))

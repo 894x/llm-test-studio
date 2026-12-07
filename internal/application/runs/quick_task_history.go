@@ -34,7 +34,7 @@ func (service *Preparer) QuickTaskPerformancePath(ctx context.Context, command Q
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	suite, cases, err := service.quickTaskDefinitions(ctx, command)
+	suite, cases, err := service.quickTaskDefinitions(ctx, command, nil)
 	if err != nil {
 		return "", err
 	}

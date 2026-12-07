@@ -11,27 +11,19 @@ import (
 
 // resolveEntries reads each current reference once and freezes those same values.
 // No provider request or credential access occurs during resolution.
-func (service *Preparer) resolveEntries(ctx context.Context, plan domain.Plan) ([]domain.RunEntrySnapshot, error) {
-	testCases, err := service.repository.ListTestCases(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("load Case catalog: %w", err)
-	}
-	cases, err := indexTestCases(testCases)
-	if err != nil {
-		return nil, err
-	}
-
-	suites := map[string]domain.Suite{}
-	if planContainsSuites(plan) {
-		catalogSuites, listErr := service.repository.ListSuites(ctx)
-		if listErr != nil {
-			return nil, fmt.Errorf("load Suite catalog: %w", listErr)
-		}
-		suites, err = indexSuites(catalogSuites)
+func (service *Preparer) resolveEntries(
+	ctx context.Context,
+	plan domain.Plan,
+	projected *protocolComparisonCatalog,
+) ([]domain.RunEntrySnapshot, error) {
+	if projected == nil {
+		catalog, err := service.readPreparationCatalog(ctx, planContainsSuites(plan))
 		if err != nil {
 			return nil, err
 		}
+		projected = &catalog
 	}
+	cases, suites := projected.cases, projected.suites
 	entries := make([]domain.RunEntrySnapshot, 0, len(plan.Entries))
 	for _, item := range plan.Entries {
 		entry := domain.RunEntrySnapshot{
@@ -148,6 +140,30 @@ func (service *Preparer) resolveEntries(ctx context.Context, plan domain.Plan) (
 		entries = append(entries, entry)
 	}
 	return entries, nil
+}
+
+func (service *Preparer) readPreparationCatalog(
+	ctx context.Context,
+	includeSuites bool,
+) (protocolComparisonCatalog, error) {
+	allCases, err := service.repository.ListTestCases(ctx)
+	if err != nil {
+		return protocolComparisonCatalog{}, fmt.Errorf("load Case catalog: %w", err)
+	}
+	cases, err := indexTestCases(allCases)
+	if err != nil {
+		return protocolComparisonCatalog{}, err
+	}
+	catalog := protocolComparisonCatalog{cases: cases, suites: map[string]domain.Suite{}}
+	if !includeSuites {
+		return catalog, nil
+	}
+	allSuites, err := service.repository.ListSuites(ctx)
+	if err != nil {
+		return protocolComparisonCatalog{}, fmt.Errorf("load Suite catalog: %w", err)
+	}
+	catalog.suites, err = indexSuites(allSuites)
+	return catalog, err
 }
 
 func (service *Preparer) resolveCase(

@@ -5,14 +5,18 @@
     "previewFailed": "Could not load the protocol preview",
     "requests_one": "{{count}} request",
     "requests_other": "{{count}} requests",
+    "skippedCases_one": "{{count}} case skipped",
+    "skippedCases_other": "{{count}} cases skipped",
     "missingItem": "No runnable definition for {{name}}",
     "unavailable": "No runnable definition",
+    "skipped": "Skipped",
+    "minimum": "Comparison requires at least two protocols with runnable cases.",
     "unsupportedModel": "This channel and model are missing {{protocols}}",
     "enterKey": "Enter an API key or select a saved channel",
     "start": "Start protocol comparison",
     "more": "Load more comparison batches",
     "caseProgress": "{{completed}} of {{total}} cases run",
-    "endpointHint": "All three protocols use this address with their own request paths."
+    "endpointHint": "Each participating protocol uses this address with its own request path."
   },
   "catalog": {
     "connectionsLoading": "Loading channels and models…",

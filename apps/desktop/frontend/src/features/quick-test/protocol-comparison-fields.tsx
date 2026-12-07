@@ -28,15 +28,21 @@ export function ProtocolComparisonPreviewFields({ preview }: {
     {t("protocolComparison.previewFailed")}<Button type="button" variant="ghost" size="xs" onClick={preview.retry}>{t("historyPage.retry")}</Button>
   </div>
   if (!preview.data) return null
-  return <ul aria-label={t("protocolComparison.title")} className="space-y-1 text-xs">
+  return <><ul aria-label={t("protocolComparison.title")} className="space-y-1 text-xs">
     {preview.data.targets.map(target => <li key={target.protocol} className="flex flex-wrap items-baseline justify-between gap-x-2">
       <span>{PROTOCOL_LABELS[target.protocol]}</span>
-      {target.available ? <span className="tabular-nums text-muted-foreground">
+      {target.skipped ? <span className="tabular-nums text-muted-foreground">
+        {t("protocolComparison.skipped")}
+        {target.skipped_cases ? ` · ${t("protocolComparison.skippedCases", { count: target.skipped_cases })}` : ""}
+      </span> : target.available ? <span className="tabular-nums text-muted-foreground">
         {t("task.caseCount", { count: target.cases })}
         {target.requests !== null ? ` · ${t("protocolComparison.requests", { count: target.requests })}` : ""}
+        {target.skipped_cases ? ` · ${t("protocolComparison.skippedCases", { count: target.skipped_cases })}` : ""}
       </span> : <span className="text-destructive [overflow-wrap:anywhere]">
         {target.missing_item ? t("protocolComparison.missingItem", { name: target.missing_item }) : t("protocolComparison.unavailable")}
+        {target.skipped_cases ? ` · ${t("protocolComparison.skippedCases", { count: target.skipped_cases })}` : ""}
       </span>}
     </li>)}
-  </ul>
+  </ul>{preview.data.targets.every(target => target.available || target.skipped) && preview.data.targets.filter(target => target.available).length < 2
+    ? <p className="text-xs text-muted-foreground">{t("protocolComparison.minimum")}</p> : null}</>
 }

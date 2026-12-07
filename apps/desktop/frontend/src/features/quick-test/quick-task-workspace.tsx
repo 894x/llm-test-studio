@@ -60,7 +60,7 @@ import { QuickTestModeSwitch, type QuickTestMode } from "./quick-test-mode-switc
 import { BenchmarkWorkspace } from "@/features/benchmarks/benchmark-workspace"
 import type { BenchmarkClient } from "@/features/benchmarks/data"
 import type { ComparisonSummary } from "@/features/comparisons/data"
-import { canCompareProtocols, COMPARISON_PROTOCOLS } from "./protocol-comparison-data"
+import { canCompareProtocols, canStartProtocolComparison, runnableComparisonProtocols } from "./protocol-comparison-data"
 import { ProtocolComparisonPreviewFields, ProtocolComparisonSwitch } from "./protocol-comparison-fields"
 import { useProtocolComparisonPreview } from "./use-protocol-comparison-preview"
 import { protocolBatchItems } from "./protocol-batch-history"
@@ -380,7 +380,7 @@ function QuickTaskContent({
   const comparisonEnabled = mode === "functional" && Boolean(actions.previewProtocolComparison) && canCompareProtocols(protocol)
   const comparing = comparisonEnabled && compareProtocols
   const preview = useProtocolComparisonPreview(actions.previewProtocolComparison, "", comparing ? task?.id ?? "" : "")
-  const comparisonReady = preview.data?.targets.every(target => target.available) ?? false
+  const comparisonReady = canStartProtocolComparison(preview.data)
   const protocolItems = protocolBatchItems(protocolComparisons, "functional")
   const historyItems: QuickTestHistoryItem[] = [
     ...protocolItems,
@@ -568,7 +568,7 @@ function QuickTaskContent({
     )
     if (missingChannel) checked.errors.channel_id = t("task.missingChannel")
     const configuredMappings = catalog.channel_models.filter(mapping => mapping.channel_id === form.channel_id && mapping.upstream_model_name === form.model.trim())
-    const missingProtocols = (comparing ? COMPARISON_PROTOCOLS : [protocol])
+    const missingProtocols = (comparing ? runnableComparisonProtocols(preview.data) : [protocol])
       .filter(candidate => configuredMappings.length > 0 && !configuredMappings.some(mapping => mapping.protocols.includes(candidate)))
     if (missingProtocols.length) checked.errors.model = comparing
       ? t("protocolComparison.unsupportedModel", { protocols: missingProtocols.map(item => PROTOCOL_LABELS[item]).join(", ") })

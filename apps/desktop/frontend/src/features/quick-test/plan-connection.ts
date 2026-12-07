@@ -3,7 +3,7 @@ import type { PlanRunConnection } from "@/features/runs/data"
 import { connectionURLHint } from "./connection-url"
 import { translateDesktop as tx } from "@/i18n/runtime"
 
-export function planConnectionCommand(connection: PlanRunConnection, catalog: CatalogSnapshot) {
+export function planConnectionCommand(connection: PlanRunConnection, catalog: CatalogSnapshot, protocols = [connection.protocol]) {
   const errors: Record<string, string> = {}
   const channel = catalog.channels.find(item => item.id === connection.channel_id && item.enabled && item.credential_configured)
   if (connection.channel_id && !channel) errors.channel_id = tx("quickTest:task.missingChannel")
@@ -18,12 +18,13 @@ export function planConnectionCommand(connection: PlanRunConnection, catalog: Ca
   const model = connection.model.trim()
   if (!model || model.length > 256 || /\p{Cc}/u.test(model)) errors.model = tx("desktop:quick-test_enter_a_model_id")
   const mappings = catalog.channel_models.filter(item => item.channel_id === connection.channel_id && item.upstream_model_name === model)
-  if (mappings.length && !mappings.some(item => item.protocols.includes(connection.protocol))) errors.model = tx("quickTest:task.unsupportedModelProtocol")
+  const missingProtocols = mappings.length ? protocols.filter(protocol => !mappings.some(item => item.protocols.includes(protocol))) : []
+  if (missingProtocols.length) errors.model = tx("quickTest:task.unsupportedModelProtocol")
   const command: PlanRunConnection = { protocol: connection.protocol, model,
     ...(connection.channel_id ? { channel_id: connection.channel_id } : {
       base_url: connection.base_url?.trim(),
       ...(connection.credential_run_id ? { credential_run_id: connection.credential_run_id } : { api_key: connection.api_key?.trim() }),
     }),
   }
-  return { errors, command }
+  return { errors, command, missingProtocols }
 }

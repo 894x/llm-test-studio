@@ -30,6 +30,7 @@ func CoreCapabilities() jobcontract.RunnerCapabilities {
 			jobcontract.FeatureAssertionFailureStatus,
 			jobcontract.FeatureHTTPHeaderEvidence,
 			jobcontract.FeatureProtocolComparison,
+			jobcontract.FeaturePartialProtocolComparison,
 		},
 	}
 }

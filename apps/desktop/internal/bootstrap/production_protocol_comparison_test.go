@@ -40,7 +40,7 @@ func TestProductionKimiTTLProtocolComparison(t *testing.T) {
 	const suiteID = "cd08ae25-639c-5d5e-b139-a7c787189c78"
 	const model = "kimi-k3.1-pro"
 	fixture := &protocolCacheFixture{
-		seen: map[protocolCacheRequest]int{}, routes: map[string]int{}, started: make(chan struct{}),
+		seen: map[protocolCacheRequest]int{}, routes: map[string]int{}, started: make(chan struct{}), expectedRoutes: 3,
 	}
 	provider := httptest.NewServer(http.HandlerFunc(fixture.respond))
 	defer provider.Close()
@@ -117,6 +117,12 @@ func TestProductionKimiTTLProtocolComparison(t *testing.T) {
 				t.Fatal("local host rejected protocol comparison capability")
 			}
 			capabilities.Features = slices.DeleteFunc(capabilities.Features, func(feature string) bool {
+				return feature == jobcontract.FeaturePartialProtocolComparison
+			})
+			if !capabilities.SupportsJob(accepted.Prepared.Spec) {
+				t.Fatal("three-protocol batch requires the partial comparison capability")
+			}
+			capabilities.Features = slices.DeleteFunc(capabilities.Features, func(feature string) bool {
 				return feature == jobcontract.FeatureProtocolComparison
 			})
 			if capabilities.SupportsJob(accepted.Prepared.Spec) {
@@ -141,7 +147,7 @@ func TestProductionKimiTTLProtocolComparison(t *testing.T) {
 			t.Fatal("single-protocol fixture suite is missing")
 		}
 		preview, err := launcher.PreviewProtocolComparison(ctx, "", missingSuiteID)
-		if err != nil || len(preview.Targets) != 3 || !preview.Targets[0].Available || preview.Targets[1].Available {
+		if err != nil || len(preview.Targets) != 3 || !preview.Targets[0].Available || !preview.Targets[1].Skipped || !preview.Targets[2].Skipped {
 			t.Fatalf("missing-protocol preview: %+v, %v", preview, err)
 		}
 		_, err = dependencies.Launcher.Launch(ctx, jobs.LaunchCommand{
@@ -177,6 +183,102 @@ func TestProductionKimiTTLProtocolComparison(t *testing.T) {
 		}
 	}
 	checkProtocolCacheRequests(t, fixture.seen)
+}
+
+func TestProductionProtocolComparisonSkipsEmptyLane(t *testing.T) {
+	ctx := t.Context()
+	fixture := &protocolCacheFixture{
+		seen: map[protocolCacheRequest]int{}, routes: map[string]int{}, started: make(chan struct{}), expectedRoutes: 2,
+	}
+	provider := httptest.NewServer(http.HandlerFunc(fixture.respond))
+	defer provider.Close()
+	root, executableRoot := t.TempDir(), t.TempDir()
+	dependencies, err := NewInitializer(Options{
+		UserConfigDir: func() (string, error) { return root, nil }, AppVersion: "partial-protocol-comparison-test",
+		ExecutablePath:  func() (string, error) { return filepath.Join(executableRoot, "desktop.exe"), nil },
+		CredentialStore: credentials.NewMemoryStore(), ProtocolTransport: provider.Client().Transport,
+	})(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := bridge.New(func(context.Context) (bridge.Dependencies, error) { return dependencies, nil })
+	bridge.Startup(app, ctx)
+	defer bridge.Shutdown(app)
+	item, err := dependencies.CatalogCommands.CreateTestCase(ctx, catalog.CreateTestCaseCommand{
+		Key: "local-two-protocols", Name: "Local two-protocol Case", Dimension: "compatibility",
+		Enabled: true, Severity: domain.CaseSeverityNormal, ExecutionMode: domain.CaseExecutionAutomatic,
+		Definitions: domain.ProtocolDefinitions{
+			domain.ProtocolOpenAIChat:      json.RawMessage(`{"inputs":{},"request":{"body":{"messages":[{"role":"user","content":"hi"}]}},"assertions":[{"id":"http","source":"http.status","operator":"equals","value":200}]}`),
+			domain.ProtocolOpenAIResponses: json.RawMessage(`{"inputs":{},"request":{"body":{"input":"hi"}},"assertions":[{"id":"http","source":"http.status","operator":"equals","value":200}]}`),
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	suite, err := dependencies.CatalogCommands.CreateSuite(ctx, catalog.CreateSuiteCommand{
+		Key: "local-two-protocols", Name: "Local two-protocol Suite", Protocol: domain.ProtocolOpenAIChat,
+		Cases: []catalog.CaseInput{{CaseID: item.ID}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	accepted, err := dependencies.Launcher.Launch(ctx, jobs.LaunchCommand{
+		Location: jobs.Location{Kind: jobcontract.TargetLocal}, Kind: jobs.LaunchComparison,
+		Comparison: &comparisons.StartCommand{Protocols: &runs.ProtocolComparisonCommand{Suite: &runs.QuickTaskCommand{
+			SuiteID: suite.ID, Model: "local-model", BaseURL: provider.URL, APIKey: "local-key", RequestTimeoutSeconds: 3,
+		}}},
+	})
+	if err != nil || accepted.State != jobs.SubmissionAccepted || len(accepted.Receipt.RunIDs) != 2 {
+		t.Fatalf("submit: %s, runs=%d, %v", accepted.State, len(accepted.Receipt.RunIDs), err)
+	}
+	capabilities := jobhost.CoreCapabilities()
+	if !capabilities.SupportsJob(accepted.Prepared.Spec) {
+		t.Fatal("local host rejected a two-protocol batch")
+	}
+	capabilities.Features = slices.DeleteFunc(capabilities.Features, func(feature string) bool {
+		return feature == jobcontract.FeaturePartialProtocolComparison
+	})
+	if capabilities.SupportsJob(accepted.Prepared.Spec) {
+		t.Fatal("runner without partial protocol support accepted the batch")
+	}
+	repository, err := sqlite.OpenRepository(ctx, filepath.Join(root, "llm-test-studio", "llm-test-studio.db"), sqlite.RepositoryOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repository.Close()
+	var reports []domain.Report
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		job, err := repository.GetJob(ctx, accepted.Prepared.Spec.JobID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		reports, err = repository.ListReportsForRuns(ctx, accepted.Receipt.RunIDs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if job.Receipt.Status == domain.RunCompleted && len(reports) == 2 {
+			break
+		}
+		if job.Receipt.Status == domain.RunFailed || time.Now().After(deadline) {
+			t.Fatalf("batch did not settle: %s %+v, reports=%d", job.Receipt.Status, job.Failure, len(reports))
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	comparison, err := app.CompareReports([]string{reports[0].ID, reports[1].ID}, reports[0].ID)
+	if err != nil || comparison.SkippedProtocol != domain.ProtocolAnthropicMessages || len(comparison.ProtocolSummary) != 2 || len(comparison.Rows) != 1 {
+		t.Fatalf("desktop comparison: skipped=%s, protocols=%d, rows=%d, %v", comparison.SkippedProtocol, len(comparison.ProtocolSummary), len(comparison.Rows), err)
+	}
+	for _, cell := range comparison.Rows[0].Cells {
+		if cell.CaseID != item.ID || cell.Status != "passed" {
+			t.Errorf("unexpected comparison cell: %+v", cell)
+		}
+	}
+	fixture.mu.Lock()
+	defer fixture.mu.Unlock()
+	if len(fixture.routes) != 2 || fixture.routes["/v1/chat/completions"] != 1 || fixture.routes["/v1/responses"] != 1 {
+		t.Fatalf("local request routes: %+v", fixture.routes)
+	}
 }
 
 func checkProtocolCacheRequests(t *testing.T, requests map[protocolCacheRequest]int) {
@@ -354,10 +456,11 @@ type protocolCacheRequest struct {
 }
 
 type protocolCacheFixture struct {
-	mu      sync.Mutex
-	seen    map[protocolCacheRequest]int
-	routes  map[string]int
-	started chan struct{}
+	mu             sync.Mutex
+	seen           map[protocolCacheRequest]int
+	routes         map[string]int
+	started        chan struct{}
+	expectedRoutes int
 }
 
 func (fixture *protocolCacheFixture) respond(w http.ResponseWriter, request *http.Request) {
@@ -373,7 +476,7 @@ func (fixture *protocolCacheFixture) respond(w http.ResponseWriter, request *htt
 	attempt := fixture.seen[key]
 	first := fixture.routes[path] == 0
 	fixture.routes[path]++
-	if first && len(fixture.routes) == 3 {
+	if first && len(fixture.routes) == fixture.expectedRoutes {
 		close(fixture.started)
 	}
 	fixture.mu.Unlock()

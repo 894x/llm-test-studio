@@ -17,6 +17,7 @@ const MaxComparisonReports = 16
 
 type Comparison struct {
 	ProtocolSummary []ProtocolComparisonSummary `json:"protocol_summary,omitempty"`
+	SkippedProtocol domain.Protocol             `json:"skipped_protocol,omitempty"`
 	SchemaVersion   int                         `json:"schema_version"`
 	BaselineID      string                      `json:"baseline_id"`
 	Reports         []Detail                    `json:"reports"`
@@ -66,13 +67,30 @@ type comparisonObservation struct {
 // Compare projects sealed reports without rewriting history or evaluating old
 // assertions with current rules. Model and channel are comparison dimensions.
 func Compare(details []Detail, baselineID string) (Comparison, error) {
+	return compare(details, baselineID, "")
+}
+
+// ComparePartialProtocol compares the two reports from one protocol batch.
+// The caller must resolve the skipped protocol from the persisted batch.
+func ComparePartialProtocol(details []Detail, baselineID string, skipped domain.Protocol) (Comparison, error) {
+	if !domain.IsComparisonProtocol(skipped) || len(details) != 2 {
+		return Comparison{}, fmt.Errorf("invalid partial protocol comparison")
+	}
+	return compare(details, baselineID, skipped)
+}
+
+func compare(details []Detail, baselineID string, skipped domain.Protocol) (Comparison, error) {
 	if len(details) < 2 || len(details) > MaxComparisonReports {
 		return Comparison{}, fmt.Errorf("comparison requires 2 to %d reports", MaxComparisonReports)
 	}
 	result := Comparison{SchemaVersion: 1, BaselineID: baselineID, Reports: details, Rows: []ComparisonRow{}}
-	byProtocol := isProtocolComparison(details)
+	byProtocol := isProtocolComparison(details, skipped)
+	if skipped != "" && !byProtocol {
+		return Comparison{}, fmt.Errorf("invalid partial protocol reports")
+	}
 	if byProtocol {
 		result.ProtocolSummary = summarizeComparisonProtocols(details)
+		result.SkippedProtocol = skipped
 	}
 	seen := make(map[string]bool, len(details))
 	observations := make(map[string]map[string]comparisonObservation)
@@ -137,8 +155,12 @@ func Compare(details []Detail, baselineID string) (Comparison, error) {
 	return result, nil
 }
 
-func isProtocolComparison(details []Detail) bool {
-	if len(details) != 3 || details[0].Source != SourceRun {
+func isProtocolComparison(details []Detail, skipped domain.Protocol) bool {
+	want := len(domain.ComparisonProtocols())
+	if skipped != "" {
+		want--
+	}
+	if len(details) != want || details[0].Source != SourceRun {
 		return false
 	}
 	anchor := details[0].Report.PlanSnapshot
@@ -148,7 +170,8 @@ func isProtocolComparison(details []Detail) bool {
 		protocol := detail.Report.Protocol
 		sameTarget := snapshot.Plan == anchor.Plan && snapshot.Model.EntityRevisionRef == anchor.Model.EntityRevisionRef &&
 			snapshot.Channel.BaseURL == anchor.Channel.BaseURL && snapshot.Channel.UpstreamModelName == anchor.Channel.UpstreamModelName
-		if detail.Source != SourceRun || !sameTarget || seen[protocol] || !domain.IsComparisonProtocol(protocol) {
+		validProtocol := domain.IsComparisonProtocol(protocol) && protocol != skipped && !seen[protocol]
+		if detail.Source != SourceRun || !sameTarget || !validProtocol {
 			return false
 		}
 		for index, entry := range snapshot.Entries {

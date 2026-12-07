@@ -175,7 +175,7 @@ export function QuickTestHistory({ items, selectedID, busy, onSelect, onRestore,
                     <span className="text-muted-foreground">
                       {lane.progress && lane.progress.total > 0 ? <span className="mr-1 tabular-nums"
                         aria-label={t("protocolComparison.caseProgress", { ...lane.progress })}>{lane.progress.completed}/{lane.progress.total}</span> : null}
-                      {t(`common:status.${lane.status}`)}
+                      {lane.status === "skipped" ? t("protocolComparison.skipped") : t(`common:status.${lane.status}`)}
                     </span>
                   </li>)}
                 </ul> : null}

@@ -109,13 +109,14 @@ func (service *Preparer) BuildTarget(
 	if invalid {
 		return PreparedRun{}, nil, ErrInvalid
 	}
-	return service.buildTarget(ctx, command, nil)
+	return service.buildTarget(ctx, command, nil, nil)
 }
 
 func (service *Preparer) buildTarget(
 	ctx context.Context,
 	command StartCommand,
 	projectedPlan *domain.Plan,
+	projectedCatalog *protocolComparisonCatalog,
 ) (PreparedRun, *credentials.Lease, error) {
 	if err := ctx.Err(); err != nil {
 		return PreparedRun{}, nil, err
@@ -179,7 +180,7 @@ func (service *Preparer) buildTarget(
 		operation: "start_run_resolve_binding", duration: time.Since(phaseStartedAt),
 	})
 	phaseStartedAt = time.Now()
-	entries, err := service.resolveEntries(ctx, plan)
+	entries, err := service.resolveEntries(ctx, plan, projectedCatalog)
 	if err != nil {
 		return PreparedRun{}, nil, err
 	}

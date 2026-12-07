@@ -6,13 +6,17 @@
     "requests_one": "{{count}} 次请求",
     "requests_other": "{{count}} 次请求",
     "missingItem": "缺少 {{name}} 的可执行定义",
+    "skippedCases_one": "跳过 {{count}} 个用例",
+    "skippedCases_other": "跳过 {{count}} 个用例",
     "unavailable": "缺少可执行定义",
+    "skipped": "已跳过",
+    "minimum": "至少需要两个协议有可运行用例才能开始对比。",
     "unsupportedModel": "当前渠道和模型未配置 {{protocols}}",
     "enterKey": "请输入 API Key，或选择已保存的渠道",
     "start": "启动三协议对比",
     "more": "加载更多对比批次",
     "caseProgress": "已执行 {{completed}} / {{total}} 条用例",
-    "endpointHint": "三种协议共用此地址，各自使用对应的请求路径。"
+    "endpointHint": "参与对比的协议共用此地址，各自使用对应的请求路径。"
   },
   "catalog": {
     "connectionsLoading": "正在加载渠道和模型…",

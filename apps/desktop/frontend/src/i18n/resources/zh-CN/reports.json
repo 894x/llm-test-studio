@@ -84,6 +84,7 @@
     }
   },
   "protocolComparison": {
+    "skipped": "已跳过",
     "title": "协议对比",
     "description": "按计划条目和用例对比三种协议的结果。",
     "counts": "通过 {{passed}} · 失败 {{failed}} · 未执行 {{not_run}}",

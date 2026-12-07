@@ -18,6 +18,14 @@ func (service *Preparer) BuildQuickTask(
 	ctx context.Context,
 	command QuickTaskCommand,
 ) (PreparedRun, *credentials.Lease, error) {
+	return service.buildQuickTask(ctx, command, nil)
+}
+
+func (service *Preparer) buildQuickTask(
+	ctx context.Context,
+	command QuickTaskCommand,
+	selection *protocolSelection,
+) (PreparedRun, *credentials.Lease, error) {
 	if service == nil || ctx == nil {
 		return PreparedRun{}, nil, ErrInvalid
 	}
@@ -50,7 +58,7 @@ func (service *Preparer) BuildQuickTask(
 	if command.CredentialRunID != "" && (!domain.IsUUID(command.CredentialRunID) || command.APIKey != "") {
 		return PreparedRun{}, nil, ErrInvalid
 	}
-	suite, cases, err := service.quickTaskDefinitions(ctx, command)
+	suite, cases, err := service.quickTaskDefinitions(ctx, command, selection)
 	if err != nil {
 		return PreparedRun{}, nil, fmt.Errorf("load quick task: %w", err)
 	}
@@ -164,6 +172,7 @@ func (service *Preparer) isMissingRun(err error) bool {
 func (service *Preparer) quickTaskDefinitions(
 	ctx context.Context,
 	command QuickTaskCommand,
+	selection *protocolSelection,
 ) (domain.Suite, []domain.TestCase, error) {
 	if command.SourceRunID != "" {
 		snapshot, err := service.quickTaskSnapshot(ctx, command.SourceRunID)
@@ -179,6 +188,9 @@ func (service *Preparer) quickTaskDefinitions(
 		default:
 			return domain.Suite{}, nil, err
 		}
+	}
+	if selection != nil {
+		return *selection.suite, selection.cases, nil
 	}
 	suite, err := service.quickTasks.GetSuite(ctx, command.SuiteID)
 	if err != nil {

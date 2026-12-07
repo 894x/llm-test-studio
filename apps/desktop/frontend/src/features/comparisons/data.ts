@@ -1,7 +1,7 @@
 import { DesktopDataError } from "@/app/data-error"
 import { translateDesktop as tx } from "@/i18n/runtime"
 import type { CoreRunStatus, StartQuickTaskCommand, StartRunTargetCommand } from "@/features/runs/data"
-import { isComparisonProtocol, isCount, type ComparisonProtocol } from "@/features/quick-test/protocol-comparison-data"
+import { COMPARISON_PROTOCOLS, isComparisonProtocol, isCount, type ComparisonProtocol } from "@/features/quick-test/protocol-comparison-data"
 
 export interface ComparisonMetric {
   value: number
@@ -41,6 +41,11 @@ export interface ComparisonSnapshot {
   comparisons: ComparisonSummary[]
 }
 
+export function skippedComparisonProtocol(comparison: ComparisonSummary): ComparisonProtocol | undefined {
+  if (comparison.channels.length !== COMPARISON_PROTOCOLS.length - 1 || !comparison.channels.every(channel => channel.protocol)) return
+  return COMPARISON_PROTOCOLS.find(protocol => !comparison.channels.some(channel => channel.protocol === protocol))
+}
+
 export interface StartComparisonCommand {
   plan_id: string
   model_id: string
@@ -77,7 +82,7 @@ function parseComparison(value: unknown): ComparisonSummary {
   const protocolComparison = channels[0].protocol !== undefined
   const targets = protocolComparison ? channels.map(item => item.protocol) : channels.map(item => item.channel_id)
   if (
-    (protocolComparison && (channels.length !== 3 || channels.some(item => item.suite !== channels[0].suite))) ||
+    (protocolComparison && (channels.length > COMPARISON_PROTOCOLS.length || channels.some(item => item.suite !== channels[0].suite))) ||
     channels.some(item => Boolean(item.protocol) !== protocolComparison) ||
     new Set(targets).size !== channels.length ||
     new Set(channels.map((item) => item.run_id)).size !== channels.length

@@ -20,7 +20,7 @@ export function ProtocolCaseComparisonTable({ lanes, rows, exporting = false }: 
 }) {
   const { t } = useTranslation("reports")
   return <Table aria-label={t("compare.table")} className="table-fixed text-xs">
-    <ProtocolComparisonColumns />
+    <ProtocolComparisonColumns count={lanes.length} />
     <TableHeader><TableRow>
       <TableHead scope="col" className="h-8">{t("protocolDesign.caseName")}</TableHead>
       {lanes.map(lane => <ProtocolComparisonHeader key={lane.id} label={lane.label} baseline={lane.baseline} />)}

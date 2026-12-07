@@ -18,6 +18,28 @@ function fixture() {
 }
 
 describe("report comparison", () => {
+  it("renders a skipped protocol without a report or case detail action", async () => {
+    const left = reportComparisonFixture().reports[0]
+    const right = structuredClone(left)
+    if (left.source !== "run" || right.source !== "run") throw new Error("Expected run reports")
+    right.report.protocol = "openai-responses"
+    right.entries[0].protocol = "openai-responses"
+    right.entries[0].cases[0].protocol = "openai-responses"
+    const comparison = reportComparisonFixture(left, right)
+    comparison.skipped_protocol = "anthropic-messages"
+    comparison.protocol_summary = (["openai-chat", "openai-responses"] as const).map(protocol => ({
+      protocol, passed: 1, failed: 0, not_run: 0, indeterminate: 0, not_applicable: 0,
+    }))
+    const data = parseReportComparison(comparison)
+    expect(() => parseReportComparison({ ...comparison, skipped_protocol: "openai-chat" })).toThrow()
+    render(<I18nextProvider i18n={createAppI18n("zh-CN")}><ReportComparisonView reportIDs={data.reports.map(comparisonReportID)}
+      compareReports={async () => data} saveReportExport={vi.fn()} copyReportPNG={vi.fn()} /></I18nextProvider>)
+    const table = await screen.findByRole("table", { name: "报告对比结果" })
+    expect(within(table).getByRole("columnheader", { name: "Anthropic Messages" })).toBeVisible()
+    expect(within(table).getAllByText("已跳过")).toHaveLength(data.rows.length)
+    expect(within(table).queryByRole("button", { name: /Anthropic Messages/ })).toBeNull()
+  })
+
   it("shows one verdict per protocol and keeps request metrics inside the expanded case", async () => {
     const { comparison } = fixture()
     const protocols = ["openai-chat", "openai-responses", "anthropic-messages"] as const

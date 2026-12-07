@@ -24,7 +24,7 @@ import { useRunHistory, type RunHistoryClient } from "@/features/runs/use-run-hi
 import { PerformanceProfileSummary } from "./performance-profile-summary"
 import { PlanOptionPreview } from "./task-option-preview"
 import type { ComparisonSummary } from "@/features/comparisons/data"
-import { canCompareProtocols, COMPARISON_PROTOCOLS } from "./protocol-comparison-data"
+import { canCompareProtocols, canStartProtocolComparison, runnableComparisonProtocols } from "./protocol-comparison-data"
 import { ProtocolComparisonPreviewFields, ProtocolComparisonSwitch } from "./protocol-comparison-fields"
 import { useProtocolComparisonPreview } from "./use-protocol-comparison-preview"
 import { protocolBatchItems } from "./protocol-batch-history"
@@ -97,7 +97,7 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
   const plan = availablePlans.find(item => item.id === selection.plan_id)
   const channel = catalog.channels.find(item => item.id === connection.channel_id)
   const preview = useProtocolComparisonPreview(actions.previewProtocolComparison, comparing ? plan?.id ?? "" : "", "")
-  const comparisonReady = preview.data?.targets.every(target => target.available) ?? false
+  const comparisonReady = canStartProtocolComparison(preview.data)
   const protocolItems = protocolBatchItems(protocolComparisons, "plan")
   const hasSinglePass = plan?.entries.some(entry => entry.load_mode === "single") ?? false
 
@@ -214,11 +214,10 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (inFlight.current || !plansReady || !connectionsReady || !plan || (comparing && !comparisonReady)) return
-    const checked = planConnectionCommand(connection, catalog)
+    const protocols = comparing ? runnableComparisonProtocols(preview.data) : [connection.protocol]
+    const checked = planConnectionCommand(connection, catalog, protocols)
     if (comparing) {
-      const mappings = catalog.channel_models.filter(item => item.channel_id === connection.channel_id && item.upstream_model_name === checked.command.model)
-      const missingProtocols = COMPARISON_PROTOCOLS.filter(candidate => mappings.length && !mappings.some(mapping => mapping.protocols.includes(candidate)))
-      if (missingProtocols.length) checked.errors.model = t("protocolComparison.unsupportedModel", { protocols: missingProtocols.map(item => PROTOCOL_LABELS[item]).join(", ") })
+      if (checked.missingProtocols.length) checked.errors.model = t("protocolComparison.unsupportedModel", { protocols: checked.missingProtocols.map(item => PROTOCOL_LABELS[item]).join(", ") })
       if (connection.credential_run_id && !connection.channel_id) checked.errors.api_key = t("protocolComparison.enterKey")
     }
     setConnectionErrors(checked.errors)

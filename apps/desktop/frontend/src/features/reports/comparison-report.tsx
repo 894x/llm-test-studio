@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import type { ComparisonChannelResult, ComparisonSummary } from "@/features/comparisons/data"
+import { PROTOCOL_LABELS } from "@/features/catalog/protocols"
+import { skippedComparisonProtocol, type ComparisonChannelResult, type ComparisonSummary } from "@/features/comparisons/data"
 import { ProtocolCaseComparisonTable } from "./protocol-case-comparison-table"
 import { comparisonTargetKey, comparisonTargetLabel } from "./report-list-items"
 import type { FormalReportDetail, ReportCaseDetail, ReportEntryDetail, ReportSnapshot } from "./data"
@@ -33,10 +34,12 @@ export function ComparisonReportBody({ comparison, channels, loaded, reports, on
     if (!entries.has(entry.entry_id)) entries.set(entry.entry_id, entry)
   }
   const pendingChannels = channels.filter(channel => !loaded[comparisonTargetKey(channel)]?.detail || loaded[comparisonTargetKey(channel)]?.error)
+  const skipped = skippedComparisonProtocol(comparison)
   return <section aria-label={t(comparison.channels[0]?.protocol ? "protocolComparison.title" : "comparison.title")} className="min-w-0 space-y-4">
     <header><h2 className="text-sm font-semibold">{t(comparison.channels[0]?.protocol ? "protocolComparison.title" : "comparison.title")}</h2>
       <p className="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">{comparison.plan_name} · {comparison.model_name}</p>
     </header>
+    {skipped ? <p className="text-xs text-muted-foreground">{PROTOCOL_LABELS[skipped]} · {t("protocolComparison.skipped")}</p> : null}
     {pendingChannels.length ? <div className="flex flex-wrap gap-x-6 gap-y-2">
       {pendingChannels.map(channel => {
         const detail = loaded[comparisonTargetKey(channel)]?.detail

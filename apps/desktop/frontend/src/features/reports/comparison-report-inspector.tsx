@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { InspectorHeader, InspectorRow } from "@/features/shell/page-frame"
-import type { ComparisonSummary } from "@/features/comparisons/data"
+import { PROTOCOL_LABELS } from "@/features/catalog/protocols"
+import { skippedComparisonProtocol, type ComparisonSummary } from "@/features/comparisons/data"
 import type { ReportSnapshot } from "./data"
 import { channelVerdict, comparisonTargetKey, comparisonTargetLabel } from "./report-list-items"
 
@@ -35,6 +36,7 @@ export function ComparisonReportInspector({ comparison, snapshot, onOpen, onReru
     finally { inFlight.current = false; setPending(false) }
   }
   const rerunLabel = tr(pending ? "shortcuts.starting" : "shortcuts.rerun")
+  const skipped = skippedComparisonProtocol(comparison)
   return <>
     <InspectorHeader title={t(comparison.channels[0]?.protocol ? "protocolComparison.title" : "comparison.title")} subtitle={comparison.model_name}
       trailing={<Badge variant="secondary">{t(`status.${comparison.status}`)}</Badge>} />
@@ -52,6 +54,7 @@ export function ComparisonReportInspector({ comparison, snapshot, onOpen, onReru
       <InspectorRow label={t("inspector.plan")} value={comparison.plan_name} />
       {comparison.channels.map(channel => <InspectorRow key={comparisonTargetKey(channel)} label={comparisonTargetLabel(channel)}
         value={channelVerdict(channel, t, snapshot.reports.find(report => report.run_id === channel.run_id))} />)}
+      {skipped ? <InspectorRow label={PROTOCOL_LABELS[skipped]} value={t("protocolComparison.skipped")} /> : null}
     </dl>
     <Separator />
     {exportControls}

@@ -11,11 +11,13 @@ type ProtocolComparisonPreview struct {
 }
 
 type ProtocolComparisonTarget struct {
-	Protocol    domain.Protocol `json:"protocol"`
-	Cases       int             `json:"cases"`
-	Requests    *int            `json:"requests"`
-	Available   bool            `json:"available"`
-	MissingItem string          `json:"missing_item,omitempty"`
+	Protocol     domain.Protocol `json:"protocol"`
+	Cases        int             `json:"cases"`
+	SkippedCases int             `json:"skipped_cases,omitempty"`
+	Skipped      bool            `json:"skipped,omitempty"`
+	Requests     *int            `json:"requests"`
+	Available    bool            `json:"available"`
+	MissingItem  string          `json:"missing_item,omitempty"`
 }
 
 func (service *Preparer) PreviewProtocolComparison(
@@ -27,11 +29,7 @@ func (service *Preparer) PreviewProtocolComparison(
 	if service == nil || ctx == nil || (!isPlan && !isSuite) {
 		return ProtocolComparisonPreview{}, ErrInvalid
 	}
-	allSuites, err := service.repository.ListSuites(ctx)
-	if err != nil {
-		return ProtocolComparisonPreview{}, err
-	}
-	suites, err := indexSuites(allSuites)
+	catalog, err := service.readPreparationCatalog(ctx, true)
 	if err != nil {
 		return ProtocolComparisonPreview{}, err
 	}
@@ -43,7 +41,7 @@ func (service *Preparer) PreviewProtocolComparison(
 			return ProtocolComparisonPreview{}, err
 		}
 	} else {
-		suite, exists := suites[suiteID]
+		suite, exists := catalog.suites[suiteID]
 		if !exists {
 			return ProtocolComparisonPreview{}, ErrNotRunnable
 		}
@@ -59,32 +57,34 @@ func (service *Preparer) PreviewProtocolComparison(
 		return ProtocolComparisonPreview{}, ErrNotRunnable
 	}
 
-	allCases, err := service.repository.ListTestCases(ctx)
-	if err != nil {
-		return ProtocolComparisonPreview{}, err
-	}
-	cases, err := indexTestCases(allCases)
-	if err != nil {
-		return ProtocolComparisonPreview{}, err
-	}
-
 	preview := ProtocolComparisonPreview{Targets: make([]ProtocolComparisonTarget, 0, 3)}
-	for _, protocol := range comparisonProtocols() {
-		target := ProtocolComparisonTarget{Protocol: protocol, Available: true}
+	for _, protocol := range domain.ComparisonProtocols() {
+		target := ProtocolComparisonTarget{Protocol: protocol}
 		requests, countKnown := 0, true
+		hasRunnable, hasEmpty, invalid := false, false, false
 		for _, entry := range plan.Entries {
-			members, name, ok := protocolPreviewMembers(entry, protocol, suites, cases)
-			if !ok {
-				target.Available, target.MissingItem = false, name
-				break
+			selection, err := catalog.selectEntry(entry, protocol)
+			target.SkippedCases += selection.skipped
+			if err != nil || selection.noCases() {
+				hasEmpty = true
+				target.MissingItem = entry.Name
+				if suite, exists := catalog.suites[entry.TargetID]; exists {
+					target.MissingItem = suite.Name
+				}
+				if err != nil {
+					invalid = true
+					break
+				}
+				continue
 			}
+			hasRunnable = true
 			if entry.TargetKind == domain.PlanTargetPerformance || entry.Load.Mode != domain.LoadSingle || entry.WarmupCount != 0 {
 				countKnown = false
 			}
-			for _, testCase := range members {
+			for _, testCase := range selection.cases {
 				definition, err := testCase.SpecFor(protocol)
 				if err != nil {
-					target.Available, target.MissingItem = false, testCase.Name
+					invalid, target.MissingItem = true, testCase.Name
 					break
 				}
 				target.Cases++
@@ -93,9 +93,14 @@ func (service *Preparer) PreviewProtocolComparison(
 					requests += len(definition.Workflow.Steps)
 				}
 			}
-			if !target.Available {
+			if invalid {
 				break
 			}
+		}
+		target.Available = hasRunnable && !hasEmpty && !invalid
+		target.Skipped = hasEmpty && !hasRunnable && !invalid
+		if target.Skipped {
+			target.MissingItem = ""
 		}
 		if countKnown && target.Available {
 			target.Requests = &requests
@@ -103,39 +108,4 @@ func (service *Preparer) PreviewProtocolComparison(
 		preview.Targets = append(preview.Targets, target)
 	}
 	return preview, nil
-}
-
-func protocolPreviewMembers(
-	entry domain.PlanEntry,
-	protocol domain.Protocol,
-	suites map[string]domain.Suite,
-	cases map[string]domain.TestCase,
-) ([]domain.TestCase, string, bool) {
-	switch entry.TargetKind {
-	case domain.PlanTargetPerformance:
-		return nil, entry.Name, true
-	case domain.PlanTargetCase:
-		testCase, exists := cases[entry.TargetID]
-		valid := exists && testCase.Enabled && testCase.ExecutionMode == domain.CaseExecutionAutomatic
-		return []domain.TestCase{testCase}, entry.Name, valid && testCase.SupportsProtocol(protocol)
-	case domain.PlanTargetSuite:
-		source, exists := suites[entry.TargetID]
-		if !exists {
-			return nil, entry.Name, false
-		}
-		target, err := protocolSuite(source, protocol, suites)
-		if err != nil || target.HasFileInputs() {
-			return nil, source.Name, false
-		}
-		members := make([]domain.TestCase, 0, len(target.Cases))
-		for _, ref := range target.Cases {
-			testCase, exists := cases[ref.CaseID]
-			if !exists || !testCase.Enabled || testCase.ExecutionMode != domain.CaseExecutionAutomatic {
-				return nil, source.Name, false
-			}
-			members = append(members, testCase)
-		}
-		return members, source.Name, target.ValidateCases(members) == nil
-	}
-	return nil, entry.Name, false
 }

@@ -22,6 +22,7 @@ export interface ProtocolComparisonSummary {
 }
 export interface ReportComparison {
   protocol_summary?: ProtocolComparisonSummary[]
+  skipped_protocol?: ComparisonProtocol
   schema_version: 1; baseline_id: string; reports: ReportDetail[]; rows: ReportComparisonRow[]
 }
 export type CompareReports = (reportIDs: string[], baselineID: string) => Promise<ReportComparison>
@@ -36,7 +37,10 @@ export function parseReportComparison(value: unknown): ReportComparison {
     value.reports.length < 2 || value.reports.length > MAX_COMPARISON_REPORTS || !Array.isArray(value.rows)) throw invalid()
   const reports = value.reports.map(parseReportDetail)
   const protocolSummary = value.protocol_summary
-  if (protocolSummary !== undefined && (!Array.isArray(protocolSummary) || protocolSummary.length !== 3 || reports.length !== 3)) throw invalid()
+  const skipped = value.skipped_protocol
+  if (skipped !== undefined && (!isComparisonProtocol(skipped) || protocolSummary === undefined)) throw invalid()
+  if (protocolSummary !== undefined && (!Array.isArray(protocolSummary) || protocolSummary.length !== reports.length ||
+    reports.length !== (skipped === undefined ? 3 : 2))) throw invalid()
   const summary = Array.isArray(protocolSummary) ? protocolSummary.map((item, index): ProtocolComparisonSummary => {
     const report = reports[index]
     if (!record(item) || report.source !== "run" || !isComparisonProtocol(item.protocol) || item.protocol !== report.report.protocol ||
@@ -45,7 +49,7 @@ export function parseReportComparison(value: unknown): ReportComparison {
     return { protocol: item.protocol, passed: item.passed, failed: item.failed, not_run: item.not_run,
       indeterminate: item.indeterminate, not_applicable: item.not_applicable }
   }) : undefined
-  if (summary && new Set(summary.map(item => item.protocol)).size !== 3) throw invalid()
+  if (summary && (new Set(summary.map(item => item.protocol)).size !== reports.length || summary.some(item => item.protocol === skipped))) throw invalid()
   const ids = reports.map(comparisonReportID)
   if (new Set(ids).size !== ids.length || !ids.includes(value.baseline_id)) throw invalid()
   const rows = value.rows.map((row): ReportComparisonRow => {
@@ -78,7 +82,8 @@ export function parseReportComparison(value: unknown): ReportComparison {
     return { key: row.key, name: row.name, entry_name: row.entry_name, different: row.different, cells }
   })
   if (new Set(rows.map(row => row.key)).size !== rows.length) throw invalid()
-  return { schema_version: 1, baseline_id: value.baseline_id, reports, rows, ...(summary ? { protocol_summary: summary } : {}) }
+  return { schema_version: 1, baseline_id: value.baseline_id, reports, rows,
+    ...(summary ? { protocol_summary: summary } : {}), ...(skipped ? { skipped_protocol: skipped } : {}) }
 }
 
 function record(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null && !Array.isArray(value) }

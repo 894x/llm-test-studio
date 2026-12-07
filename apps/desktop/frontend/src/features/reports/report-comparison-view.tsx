@@ -159,6 +159,10 @@ function ReportComparisonBody({ data, hiddenReports, onlyDifferences, expanded, 
         {onOpenReport ? <Button size="xs" variant="ghost" className="px-0" disabled={disabled}
           onClick={() => onOpenReport(comparisonReportID(reports[index]))}>{t("protocolComparison.openReport")}</Button> : null}
       </li>)}
+      {data.skipped_protocol ? <li className="min-w-0 space-y-1">
+        <div className="font-medium">{PROTOCOL_LABELS[data.skipped_protocol]}</div>
+        <p className="text-muted-foreground">{t("protocolComparison.skipped")}</p>
+      </li> : null}
     </ul> : null}
     {sections.map(section => <section key={section.key} aria-label={section.name || t("system.quickPerformance")} className="min-w-0 space-y-2">
       <h2 className="text-xs font-semibold [overflow-wrap:anywhere]">{section.name || t("system.quickPerformance")}</h2>
@@ -196,10 +200,10 @@ function ComparisonSuiteTable({ data, reports, rows, expanded, onExpandedChange,
   const activeReportID = reportIDs.includes(detailReportID) ? detailReportID : reportIDs.includes(data.baseline_id) ? data.baseline_id : reportIDs[0]
   const protocolCases = data.protocol_summary && rows.some(row => row.cells.some(cell => cell.case_id))
   const matrix = protocolCases ? <ProtocolCaseComparisonTable exporting={exporting}
-    lanes={data.protocol_summary!.map((lane, index) => {
+    lanes={[...data.protocol_summary!.map((lane, index) => {
       const id = comparisonReportID(reports[index])
       return { id, label: PROTOCOL_LABELS[lane.protocol], baseline: id === data.baseline_id }
-    })}
+    }), ...(data.skipped_protocol ? [{ id: data.skipped_protocol, label: PROTOCOL_LABELS[data.skipped_protocol] }] : [])]}
     rows={visible.map(row => {
       const detailID = `${detailsID}-${encodeURIComponent(row.key)}`
       const open = expanded === row.key
@@ -210,7 +214,7 @@ function ComparisonSuiteTable({ data, reports, rows, expanded, onExpandedChange,
         detail: open ? <ComparisonChannelDetails reports={visibleReports} row={row} baselineID={data.baseline_id}
           selectedReportID={detailReportID} onSelectedReportChange={onDetailReportChange}
           exporting={exporting} disabled={disabled} byProtocol /> : undefined,
-        cells: row.cells.map((cell, index) => {
+        cells: [...row.cells.map((cell, index) => {
           const detail = reports[index]
           const item = detail.source === "run" && cell.status !== "not_run"
             ? detail.entries.find(entry => entry.entry_id === cell.entry_id)?.cases.find(c => c.case_id === cell.case_id) : undefined
@@ -221,7 +225,7 @@ function ComparisonSuiteTable({ data, reports, rows, expanded, onExpandedChange,
             selected: open && cell.report_id === activeReportID,
             onOpen: !disabled && item ? () => { onDetailReportChange?.(cell.report_id); onExpandedChange?.(row.key) } : undefined,
           }
-        }),
+        }), ...(data.skipped_protocol ? [{ empty: t("protocolComparison.skipped") }] : [])],
       }
     })} /> : null
   const table = matrix ?? <Table aria-label={t("compare.table")} className="table-fixed text-xs"
@@ -239,6 +243,7 @@ function ComparisonSuiteTable({ data, reports, rows, expanded, onExpandedChange,
           return <ComparisonChannelHeader key={id} channel={info.channel} baseline={id === data.baseline_id} exporting={exporting}
             collapsed={collapsed} onToggle={() => onToggleReport?.(id)} disabled={disabled || (!collapsed && visibleReports.length < 2)} />
         })}
+        {data.skipped_protocol ? <ProtocolComparisonHeader label={PROTOCOL_LABELS[data.skipped_protocol]} /> : null}
       </TableRow></TableHeader>
       <TableBody>{visible.map(row => <Fragment key={row.key}>
         <TableRow>
@@ -274,8 +279,9 @@ function ComparisonSuiteTable({ data, reports, rows, expanded, onExpandedChange,
                   onClick={() => { onDetailReportChange?.(cell.report_id); onExpandedChange?.(row.key) }}>{result}</Button>}
             </TableCell>
           })}
+          {data.skipped_protocol ? <TableCell className="align-top text-muted-foreground">{t("protocolComparison.skipped")}</TableCell> : null}
         </TableRow>
-        {expanded === row.key ? <TableRow id={`${detailsID}-${encodeURIComponent(row.key)}`}><TableCell colSpan={reports.length + (sharedSeverity ? 2 : 1)} className="whitespace-normal py-3">
+        {expanded === row.key ? <TableRow id={`${detailsID}-${encodeURIComponent(row.key)}`}><TableCell colSpan={reports.length + (sharedSeverity ? 2 : 1) + (data.skipped_protocol ? 1 : 0)} className="whitespace-normal py-3">
           <ComparisonChannelDetails reports={visibleReports} row={row} baselineID={data.baseline_id} selectedReportID={detailReportID}
             onSelectedReportChange={onDetailReportChange} exporting={exporting} disabled={disabled} byProtocol={Boolean(data.protocol_summary)} />
         </TableCell></TableRow> : null}
