@@ -1,0 +1,92 @@
+import { useState } from "react"
+import { useTranslation } from "react-i18next"
+import { Badge } from "@/components/ui/badge"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { formatReportTimestamp } from "@/features/reports/report-timestamp"
+import { cn } from "@/lib/utils"
+import type { FingerprintCandidate, FingerprintInspection, FingerprintSnapshot } from "./data"
+import { FingerprintComparisonChart } from "./fingerprint-comparison"
+import type { FingerprintMatrixRow } from "./fingerprint-matrix-data"
+import { FingerprintMatrixScoreCell } from "./fingerprint-matrix-score-cell"
+
+type MatrixCell = { reportID?: string; model?: string }
+export type FingerprintReportComparison = {
+  report: FingerprintMatrixRow["report"]
+  inspection: FingerprintInspection
+  reference: FingerprintSnapshot
+  candidate: FingerprintCandidate
+}
+
+export function FingerprintMatrixTable({ rows, references, loading, onOpen }: {
+  rows: FingerprintMatrixRow[]
+  references: FingerprintSnapshot[]
+  loading?: boolean
+  onOpen?: (comparison: FingerprintReportComparison, trigger: HTMLButtonElement) => void
+}) {
+  const { t, i18n } = useTranslation("shell", { keyPrefix: "fingerprint" })
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const [hovered, setHovered] = useState<MatrixCell>()
+  const [focused, setFocused] = useState<MatrixCell>()
+  const highlighted = hovered ?? focused
+  function highlightCell({ reportID, model }: MatrixCell) {
+    if (!onOpen) return {}
+    const sameRow = reportID !== undefined && reportID === highlighted?.reportID
+    const sameColumn = model !== undefined && model === highlighted?.model
+    return {
+      "data-crosshair": sameRow || sameColumn || undefined,
+      "data-intersection": (sameRow && sameColumn) || undefined,
+      onMouseEnter: () => setHovered({ reportID, model }),
+    }
+  }
+
+  return <Table aria-label={t("matrix.title")} aria-busy={loading}
+    className={cn("w-max min-w-full text-xs", onOpen && "fingerprint-matrix")}
+    onMouseLeave={() => setHovered(undefined)}
+    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(undefined) }}>
+    <TableHeader className={onOpen ? undefined : "static"}><TableRow>
+      <TableHead scope="col" onMouseEnter={() => setHovered(undefined)}
+        className={cn("w-56 min-w-56", onOpen && "sticky left-0 z-10")}>{t("matrix.channelTest")}</TableHead>
+      {references.map(reference => <TableHead key={reference.model} scope="col" {...highlightCell({ model: reference.model })}
+        className="w-40 min-w-40 max-w-40 text-center">
+        {reference.model}
+        <span className="block font-normal text-muted-foreground">{reference.documented_version}</span>
+      </TableHead>)}
+    </TableRow></TableHeader>
+    <TableBody>{rows.map(({ report, inspection }) => {
+      const rowStatus = loading ? undefined : !inspection ? t(onOpen ? "matrix.readError" : "matrix.export.unavailable")
+        : !inspection.compatible ? t("incompatible")
+          : !inspection.valid_samples ? t("noValidResponses") : undefined
+      return <TableRow key={report.id}>
+        <TableHead scope="row" {...highlightCell({ reportID: report.id })}
+          className={cn("h-auto bg-background py-2 text-xs", onOpen && "sticky left-0 z-10")}>
+          <span className="block max-w-52">{report.channel_name}</span>
+          <span className="block max-w-52 font-normal text-muted-foreground">{report.model_name}</span>
+          <time dateTime={report.generated_at} className="block font-normal tabular-nums text-muted-foreground">
+            {onOpen ? new Date(report.generated_at).toLocaleString(locale) : formatReportTimestamp(report.generated_at, locale)}
+          </time>
+          {rowStatus ? <p className="max-w-52 font-normal text-muted-foreground">{rowStatus}</p>
+            : inspection && !inspection.complete ? <Badge className="mt-1" variant="secondary">{t("partialSample")}</Badge> : null}
+        </TableHead>
+        {references.map(reference => {
+          const cell = { reportID: report.id, model: reference.model }
+          const candidate = inspection?.candidates.find(item => item.model === reference.model)
+          if (!inspection || !candidate) return <TableCell key={reference.model} {...highlightCell(cell)}
+            className="h-40 text-center text-muted-foreground">
+            {rowStatus || loading ? "—" : inspection?.recorded && inspection.reference.model === reference.model
+              ? t("recorded") : t("referenceUnavailable")}
+          </TableCell>
+          const score = `${candidate.similarity.toLocaleString(locale, { maximumFractionDigits: 1 })} / 100`
+          const closest = inspection.candidates.length > 1 && candidate.rank === 1
+          return <TableCell key={reference.model} {...highlightCell(cell)} className="h-40 p-0">
+            <FingerprintMatrixScoreCell score={score} highlighted={closest}
+              label={t("matrix.openComparison", { model: reference.model, score, channel: report.channel_name })}
+              onFocus={() => setFocused(cell)}
+              onOpen={onOpen ? trigger => onOpen({ report, inspection, reference, candidate }, trigger) : undefined}>
+              <FingerprintComparisonChart snapshot={reference} inspection={inspection} candidate={candidate} compact />
+            </FingerprintMatrixScoreCell>
+          </TableCell>
+        })}
+      </TableRow>
+    })}</TableBody>
+  </Table>
+}

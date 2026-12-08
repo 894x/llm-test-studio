@@ -82,12 +82,20 @@ type Snapshot struct {
 
 type Library struct {
 	Snapshot
-	References []Snapshot `json:"references"`
+	References   []Snapshot    `json:"references"`
+	BuiltinPairs []BuiltinPair `json:"builtin_pairs,omitempty"`
 }
 
 type CategoryScore struct {
 	Category string  `json:"category"`
 	Score    float64 `json:"score"`
+}
+
+type BuiltinPair struct {
+	LeftModel          string          `json:"left_model"`
+	RightModel         string          `json:"right_model"`
+	Similarity         float64         `json:"similarity"`
+	CategorySimilarity []CategoryScore `json:"category_similarity"`
 }
 
 type CandidateScore struct {
@@ -354,7 +362,12 @@ func (service *referenceLibrary) Snapshot() (Library, error) {
 	if err != nil {
 		return Library{}, err
 	}
-	return service.library(stored), nil
+	library := service.library(stored)
+	library.BuiltinPairs, err = service.builtinPairs()
+	if err != nil {
+		return Library{}, err
+	}
+	return library, nil
 }
 
 func (service *Service) Inspect(ctx context.Context, detail reporting.Detail, record bool) (Inspection, error) {
@@ -595,11 +608,7 @@ func visibleAnswer(result domain.Result) (int, bool) {
 func (service *referenceLibrary) read() (state, error) {
 	file, err := os.Open(service.path)
 	if errors.Is(err, os.ErrNotExist) {
-		seed := bytes.TrimSpace(service.seedReference)
-		if len(seed) > 0 && !bytes.Equal(seed, []byte("null")) {
-			return decodeState(seed, service.profileDigest, service.profile, service.probes)
-		}
-		return state{SchemaVersion: stateSchema, ProfileDigest: service.profileDigest, Batches: []batch{}}, nil
+		return service.readBundledSeed()
 	}
 	if err != nil {
 		return state{}, err
@@ -614,6 +623,14 @@ func (service *referenceLibrary) read() (state, error) {
 		return state{}, errors.New("fingerprint reference exceeds its size limit")
 	}
 	return decodeState(raw, service.profileDigest, service.profile, service.probes)
+}
+
+func (service *referenceLibrary) readBundledSeed() (state, error) {
+	seed := bytes.TrimSpace(service.seedReference)
+	if len(seed) > 0 && !bytes.Equal(seed, []byte("null")) {
+		return decodeState(seed, service.profileDigest, service.profile, service.probes)
+	}
+	return state{SchemaVersion: stateSchema, ProfileDigest: service.profileDigest, Batches: []batch{}}, nil
 }
 
 func decodeState(raw []byte, digest string, profile Profile, probes []Probe) (state, error) {

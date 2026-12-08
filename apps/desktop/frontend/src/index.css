@@ -348,17 +348,17 @@
 }
 
 /* Matrix axes use an opaque fill so fixed labels also cover scrolled cells. */
-.catalog-matrix tbody > tr:hover > * {
+:is(.catalog-matrix, .fingerprint-matrix) tbody > tr:hover > * {
   background: var(--background);
 }
 
-.catalog-matrix [data-crosshair="true"],
-.catalog-matrix tbody > tr:hover > [data-crosshair="true"] {
+:is(.catalog-matrix, .fingerprint-matrix) [data-crosshair="true"],
+:is(.catalog-matrix, .fingerprint-matrix) tbody > tr:hover > [data-crosshair="true"] {
   background: color-mix(in srgb, var(--foreground) 8%, var(--background));
 }
 
-.catalog-matrix [data-intersection="true"],
-.catalog-matrix tbody > tr:hover > [data-intersection="true"] {
+:is(.catalog-matrix, .fingerprint-matrix) [data-intersection="true"],
+:is(.catalog-matrix, .fingerprint-matrix) tbody > tr:hover > [data-intersection="true"] {
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--primary) 24%, var(--background));
 }

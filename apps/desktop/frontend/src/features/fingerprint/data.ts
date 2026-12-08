@@ -71,7 +71,17 @@ export type FingerprintSnapshot = {
   probes: FingerprintProbe[]
 }
 
-export type FingerprintLibrary = FingerprintSnapshot & { references: FingerprintSnapshot[] }
+export type FingerprintLibrary = FingerprintSnapshot & {
+  references: FingerprintSnapshot[]
+  builtin_pairs?: FingerprintBuiltinPair[]
+}
+
+export type FingerprintBuiltinPair = {
+  left_model: string
+  right_model: string
+  similarity: number
+  category_similarity: CategoryScore[]
+}
 
 export type FingerprintInspection = {
   report_id: string
@@ -172,7 +182,31 @@ export function parseFingerprintLibrary(value: unknown): FingerprintLibrary {
   if (!sameProbes || models.size !== references.length || references[0].model !== primary.model) {
     throw new DesktopDataError("invalid fingerprint references")
   }
-  return { ...primary, references }
+  const builtinPairs = value.builtin_pairs
+  if (builtinPairs === undefined) return { ...primary, references }
+  if (!Array.isArray(builtinPairs)) throw new DesktopDataError("invalid built-in fingerprint pairs")
+
+  const modelOrder = new Map(references.map((reference, index) => [reference.model, index]))
+  const categories = new Set(primary.probes.map(probe => probe.category))
+  const seen = new Set<string>()
+  const parsed = builtinPairs.map((pair: unknown): FingerprintBuiltinPair => {
+    if (!object(pair) || !label(pair.left_model) || !label(pair.right_model) || !score(pair.similarity) ||
+        !Array.isArray(pair.category_similarity)) {
+      throw new DesktopDataError("invalid built-in fingerprint pair")
+    }
+    const left = modelOrder.get(pair.left_model)
+    const right = modelOrder.get(pair.right_model)
+    const key = `${left}:${right}`
+    if (left === undefined || right === undefined || left >= right || seen.has(key)) {
+      throw new DesktopDataError("invalid built-in fingerprint pair models")
+    }
+    seen.add(key)
+    return {
+      left_model: pair.left_model, right_model: pair.right_model, similarity: pair.similarity,
+      category_similarity: categoryScores(pair.category_similarity, categories),
+    }
+  })
+  return { ...primary, references, builtin_pairs: parsed }
 }
 
 export function parseFingerprintInspection(value: unknown): FingerprintInspection {

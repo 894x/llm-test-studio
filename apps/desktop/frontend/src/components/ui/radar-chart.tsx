@@ -9,7 +9,7 @@ type RadarAxis = {
   description: string
 }
 
-export function RadarChart({ title, ariaLabel, scaleLabel, scaleSuffix = "", scope, axes, chartClassName }: {
+export function RadarChart({ title, ariaLabel, scaleLabel, scaleSuffix = "", scope, axes, chartClassName, compact = false }: {
   title: string
   ariaLabel: string
   scaleLabel: string
@@ -17,10 +17,12 @@ export function RadarChart({ title, ariaLabel, scaleLabel, scaleSuffix = "", sco
   scope: string
   axes: RadarAxis[]
   chartClassName?: string
+  compact?: boolean
 }) {
   if (!axes.length) return null
   const radius = Math.max(102, axes.length * 6)
-  const center = { x: radius + 140, y: radius + 52 }
+  const center = compact ? { x: radius + 8, y: radius + 8 } : { x: radius + 140, y: radius + 52 }
+  const height = compact ? center.y * 2 : radius * 2 + 116
   const point = (index: number, distance: number) => {
     const angle = -Math.PI / 2 + index * Math.PI * 2 / axes.length
     return { x: center.x + Math.cos(angle) * distance, y: center.y + Math.sin(angle) * distance }
@@ -32,14 +34,14 @@ export function RadarChart({ title, ariaLabel, scaleLabel, scaleSuffix = "", sco
   const values = axes.map((item, index) => item.value === null ? null : point(index, radius * item.value / 100))
   const complete = axes.length >= 3 && values.every(value => value !== null)
   return <figure aria-label={title} className="min-w-0">
-    <figcaption className="flex flex-wrap items-center justify-between gap-2">
+    {compact ? null : <figcaption className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="text-xs font-semibold">{title}</h3>
       <span className="text-[10px] text-muted-foreground">{scaleLabel}</span>
-    </figcaption>
+    </figcaption>}
     <TooltipProvider delayDuration={150}>
-      <svg role="group" aria-label={ariaLabel} viewBox={`0 0 ${center.x * 2} ${radius * 2 + 116}`}
+      <svg role={compact ? "img" : "group"} aria-label={ariaLabel} viewBox={`0 0 ${center.x * 2} ${height}`}
         className={cn("mx-auto block w-full", chartClassName ?? "max-h-[360px]")}>
-        <desc>{scope}</desc>
+        <desc>{compact ? `${scope} ${axes.map(axis => axis.description).join(". ")}` : scope}</desc>
         {[25, 50, 75, 100].map(rate => axes.length >= 3
           ? <polygon key={rate} points={coordinates(radius * rate / 100)} fill="none" stroke="var(--border-strong)" strokeWidth="0.7" />
           : <circle key={rate} cx={center.x} cy={center.y} r={radius * rate / 100} fill="none" stroke="var(--border-strong)" strokeWidth="0.7" />)}
@@ -54,13 +56,15 @@ export function RadarChart({ title, ariaLabel, scaleLabel, scaleSuffix = "", sco
             if (!value || !next || values.length < 2 || (values.length === 2 && index === 1)) return null
             return <line key={index} x1={value.x} y1={value.y} x2={next.x} y2={next.y} stroke="var(--primary)" strokeWidth="1.8" />
           })}
-        {[25, 50, 75, 100].map(rate => <text key={rate} x={center.x + 4} y={center.y - radius * rate / 100 + 10}
+        {compact ? null : [25, 50, 75, 100].map(rate => <text key={rate} x={center.x + 4} y={center.y - radius * rate / 100 + 10}
           fontSize="8" fill="var(--muted-foreground)">{rate}{scaleSuffix}</text>)}
         {axes.map((item, index) => {
+          const value = values[index]
+          if (compact) return value ? <circle key={item.id} data-radar-point cx={value.x} cy={value.y} r="4.5"
+            fill="var(--primary)" stroke="var(--background)" strokeWidth="1.3" /> : null
           const label = point(index, radius + 30)
           const lines = dimensionLabelLines(item.name)
           const anchor = Math.abs(label.x - center.x) < 1 ? "middle" : label.x > center.x ? "start" : "end"
-          const value = values[index]
           return <Tooltip key={item.id}>
             <TooltipTrigger asChild>
               <g tabIndex={0} role="img" aria-label={item.description} className="group outline-none">

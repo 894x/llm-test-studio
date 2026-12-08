@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"reflect"
 	"testing"
 	"time"
 
@@ -13,6 +14,30 @@ import (
 	"github.com/894x/llm-test-studio/internal/domain"
 	"github.com/894x/llm-test-studio/internal/testspec"
 )
+
+func TestBuiltinPairsIgnoreWorkspaceOverrides(t *testing.T) {
+	service, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	bundled, err := service.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	modelCount := len(bundled.References)
+	if modelCount < 2 || len(bundled.BuiltinPairs) != modelCount*(modelCount-1)/2 {
+		t.Fatalf("unexpected number of built-in pairs: %d for %d models", len(bundled.BuiltinPairs), modelCount)
+	}
+
+	writeEmptyReference(t, service.path, service)
+	workspace, err := service.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if workspace.ReferenceSamples != 0 || !reflect.DeepEqual(workspace.BuiltinPairs, bundled.BuiltinPairs) {
+		t.Fatal("the built-in comparison changed with the workspace reference")
+	}
+}
 
 func TestCandidateRanksShareTheDisplayedScore(t *testing.T) {
 	candidates := []CandidateScore{

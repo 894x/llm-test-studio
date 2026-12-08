@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { type DesktopClient } from "@/app/desktop-client"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -11,8 +11,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { ReportSummary } from "@/features/reports/data"
 import { isFingerprintReport, type FingerprintInspection, type FingerprintLibrary } from "./data"
 import { FingerprintComparisonChart, FingerprintComparisonSummary } from "./fingerprint-comparison"
+import { FingerprintMatrix } from "./fingerprint-matrix"
 
-type FingerprintClient = Pick<DesktopClient, "getModelFingerprint" | "getReports" | "inspectFingerprintReport">
+type FingerprintClient = Pick<DesktopClient, "getModelFingerprint" | "getReports" | "inspectFingerprintReport"> &
+  Partial<Pick<DesktopClient, "saveReportExport" | "copyReportPNG">>
 
 export function FingerprintWorkspace({ client, onOpenPlans }: {
   client: FingerprintClient
@@ -20,7 +22,9 @@ export function FingerprintWorkspace({ client, onOpenPlans }: {
 }) {
   const { t } = useTranslation("shell", { keyPrefix: "fingerprint" })
   const reportInput = useId()
+  const matrixToggle = useRef<HTMLButtonElement>(null)
   const [library, setLibrary] = useState<FingerprintLibrary>()
+  const [showMatrix, setShowMatrix] = useState(false)
   const [selectedModel, setSelectedModel] = useState("")
   const [reports, setReports] = useState<ReportSummary[]>([])
   const [selected, setSelected] = useState("")
@@ -54,7 +58,10 @@ export function FingerprintWorkspace({ client, onOpenPlans }: {
     try {
       const value = await client.inspectFingerprintReport(selected, record)
       setInspection(value)
-      setLibrary(value.reference)
+      if (record) {
+        setLibrary(current => current?.library_version === value.reference.library_version
+          ? { ...value.reference, builtin_pairs: current.builtin_pairs } : current)
+      }
       if (!record) setSelectedModel(value.candidates[0]?.model ?? "")
     } catch {
       setError("inspectError")
@@ -63,7 +70,8 @@ export function FingerprintWorkspace({ client, onOpenPlans }: {
     }
   }
 
-  const snapshot = library?.references.find(reference => reference.model === selectedModel) ?? library
+  const displayLibrary = inspection?.reference ?? library
+  const snapshot = displayLibrary?.references.find(reference => reference.model === selectedModel) ?? displayLibrary
   const target = snapshot ? snapshot.probes.length * snapshot.reference_samples_per_probe : 0
   const status = !snapshot?.reference_samples ? "pending" : snapshot.reference_samples >= target ? "ready" : "collecting"
   const candidate = inspection?.candidates.find(item => item.model === snapshot?.model)
@@ -75,7 +83,9 @@ export function FingerprintWorkspace({ client, onOpenPlans }: {
   return <section aria-label={t("title")} className="flex h-full min-h-0 min-w-0 flex-col gap-3 px-4 py-3">
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
       <h1 className="text-base font-semibold">{t("title")}</h1>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" ref={matrixToggle} aria-pressed={showMatrix} disabled={working}
+          className="aria-pressed:bg-surface-active" onClick={() => setShowMatrix(value => !value)}>{t("matrix.title")}</Button>
         <Button variant="ghost" size="sm" disabled={loading || working} onClick={() => {
           setLoading(true)
           setInspection(undefined)
@@ -86,12 +96,23 @@ export function FingerprintWorkspace({ client, onOpenPlans }: {
     </div>
     {error ? <Alert variant="destructive"><AlertDescription>{t(error)}</AlertDescription></Alert> : null}
     {!snapshot && loading ? <Spinner /> : null}
-    {snapshot && library ? <>
+    {library ? <div hidden={!showMatrix} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+      <FingerprintMatrix active={showMatrix && !loading} library={library} reports={reports}
+        inspect={client.inspectFingerprintReport} saveReportExport={client.saveReportExport} copyReportPNG={client.copyReportPNG}
+        onOpen={(result, model) => {
+          setSelected(result.report_id)
+          setInspection(result)
+          setSelectedModel(model)
+          setShowMatrix(false)
+          matrixToggle.current?.focus()
+        }} />
+    </div> : null}
+    {snapshot && displayLibrary ? <div hidden={showMatrix} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       <div className="shrink-0 space-y-1.5 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <SearchableSelect className="w-full max-w-60" aria-label={t("referenceModel")}
             value={snapshot.model} onValueChange={setSelectedModel}
-            options={library.references.map(reference => ({ value: reference.model, label: reference.model }))} />
+            options={displayLibrary.references.map(reference => ({ value: reference.model, label: reference.model }))} />
           <span className="text-muted-foreground">{snapshot.documented_version}</span>
           <Badge variant="secondary">{t(status)}</Badge>
           <span className="tabular-nums text-muted-foreground">{t("reference", { count: snapshot.reference_samples, target })}</span>
@@ -148,7 +169,7 @@ export function FingerprintWorkspace({ client, onOpenPlans }: {
         </Table>
         </ScrollArea>
       </div>
-    </> : null}
+    </div> : null}
   </section>
 }
 

@@ -12,6 +12,36 @@
   },
   "fingerprint": {
     "title": "模型指纹",
+    "matrix": {
+      "title": "对比矩阵",
+      "mode": "对比模式",
+      "reportMode": "渠道报告",
+      "builtinMode": "内置指纹对比",
+      "noBuiltinPairs": "当前题集需要至少两份完整的内置指纹才能对比。",
+      "rowHighest": "本行最高分",
+      "mirroredHighest": "{{model}} 所在行最高分的镜像",
+      "pairTitle": "{{left}} 与 {{right}}",
+      "pairRadar": "分项相似度",
+      "dimensionMeanings": "雷达图维度说明",
+      "openProbeDetails": "查看探针明细",
+      "pairScope": "按探针类别比较两份内置基线的答案分布。",
+      "openPair": "{{left}} 与 {{right}}，相似度 {{score}} 分。查看雷达图",
+      "version": "探针题集版本",
+      "channelTest": "渠道指纹测试",
+      "openComparison": "{{channel}} 与 {{model}}，{{score}}。查看对比详情",
+      "readError": "无法读取对比结果，请刷新重试。",
+      "export": {
+        "title": "指纹对比矩阵报告",
+        "working": "正在导出指纹对比矩阵",
+        "saved": "指纹对比矩阵报告已保存",
+        "copied": "指纹对比矩阵已复制到剪贴板",
+        "unavailable": "对比结果不可读取",
+        "error": "无法导出指纹对比矩阵，请重试。"
+      },
+      "page": "第 {{page}} / {{count}} 页",
+      "previous": "上一页",
+      "next": "下一页"
+    },
     "openPlans": "打开采样计划",
     "refresh": "刷新",
     "loadError": "无法读取指纹库或报告列表。",
@@ -74,6 +104,15 @@
     "question": "题目与选项",
     "counts": "官方计数",
     "reportCounts": "报告计数",
+    "categoryMeanings": {
+      "preferences": "多个选项都合理时，模型更常选择哪一个。",
+      "wording": "同一场景下，模型倾向采用的语气、措辞和表达方式。",
+      "instructions": "遇到格式、顺序或多步限制时，模型如何执行明确指令。",
+      "code": "模型如何理解代码行为、运算规则和执行结果。",
+      "boundaries": "模型如何处理空值、重复值、日期截止和精度等边界情况。",
+      "decision_strategy": "条件不足或信息冲突时，模型倾向追问、说明假设还是直接作答。",
+      "reasoning": "模型如何处理简短的逻辑、数量或顺序关系。"
+    },
     "categories": {
       "preferences": "偏好选择",
       "wording": "措辞判断",

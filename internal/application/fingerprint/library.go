@@ -16,6 +16,39 @@ func (service *referenceLibrary) library(stored state) Library {
 	return Library{Snapshot: primary, References: references}
 }
 
+func (service *referenceLibrary) builtinPairs() ([]BuiltinPair, error) {
+	stored, err := service.readBundledSeed()
+	if err != nil {
+		return nil, err
+	}
+	primary := snapshot(service.profile, service.probes, stored)
+	references := make([]Snapshot, 0, 1+len(service.bundled))
+	if primary.ready() {
+		references = append(references, primary)
+	}
+	for _, reference := range service.bundled {
+		if reference.ready() {
+			references = append(references, reference)
+		}
+	}
+
+	pairs := make([]BuiltinPair, 0, len(references)*(len(references)-1)/2)
+	for leftIndex, left := range references {
+		for _, right := range references[leftIndex+1:] {
+			counts := make(map[string]Counts, len(right.Probes))
+			for _, probe := range right.Probes {
+				counts[probe.ID] = probe.Counts
+			}
+			score, categories := similarity(left.Probes, counts)
+			pairs = append(pairs, BuiltinPair{
+				LeftModel: left.Model, RightModel: right.Model,
+				Similarity: score, CategorySimilarity: categories,
+			})
+		}
+	}
+	return pairs, nil
+}
+
 func (service *referenceLibrary) loadBundledReferences() ([]Snapshot, error) {
 	files, err := fs.Glob(service.profileFiles, "*-reference.json")
 	if err != nil {

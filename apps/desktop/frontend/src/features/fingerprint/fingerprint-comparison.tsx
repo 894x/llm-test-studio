@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { RadarChart } from "@/components/ui/radar-chart"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { FingerprintCandidate, FingerprintInspection, FingerprintSnapshot } from "./data"
+import { fingerprintMatrixRadarSize } from "./fingerprint-matrix-score-cell"
 
 export function FingerprintComparisonSummary({ inspection }: { inspection: FingerprintInspection }) {
   const { t, i18n } = useTranslation("shell", { keyPrefix: "fingerprint" })
@@ -61,11 +62,12 @@ export function FingerprintComparisonSummary({ inspection }: { inspection: Finge
   </section>
 }
 
-export function FingerprintComparisonChart({ snapshot, inspection, candidate, ranked = false }: {
+export function FingerprintComparisonChart({ snapshot, inspection, candidate, ranked = false, compact = false }: {
   snapshot: FingerprintSnapshot
   inspection?: FingerprintInspection
   candidate?: FingerprintCandidate
   ranked?: boolean
+  compact?: boolean
 }) {
   const { t, i18n } = useTranslation("shell", { keyPrefix: "fingerprint" })
   const scores = inspection ? candidate?.category_similarity ?? [] : snapshot.reference_consistency
@@ -76,7 +78,7 @@ export function FingerprintComparisonChart({ snapshot, inspection, candidate, ra
   const scope = t(inspection ? inspection.complete ? "channelRadarScope" : "partialRadarScope" : "referenceRadarScope")
   const categories = [...new Set(snapshot.probes.map(probe => probe.category))]
   const scored = new Map(scores.map(axis => [axis.category, axis.score]))
-  const axes = (ranked ? categories : scores.map(axis => axis.category)).map(category => {
+  const axes = (ranked || compact ? categories : scores.map(axis => axis.category)).map(category => {
     const name = t(`categories.${category}`)
     const value = scored.get(category) ?? null
     const valueLabel = value === null ? "—" : value.toLocaleString(i18n.resolvedLanguage, { maximumFractionDigits: 1 })
@@ -86,7 +88,8 @@ export function FingerprintComparisonChart({ snapshot, inspection, candidate, ra
 
   return <div className="max-w-lg">
     {axes.length === categories.length
-      ? <RadarChart title={title} ariaLabel={title} scope={scope} scaleLabel={t("radarScale")} chartClassName="max-h-72" axes={axes} />
+      ? <RadarChart title={title} ariaLabel={title} scope={scope} scaleLabel={t("radarScale")}
+          chartClassName={compact ? fingerprintMatrixRadarSize : "max-h-72"} compact={compact} axes={axes} />
       : <section aria-label={title} className="mb-2 space-y-2 text-xs">
         <h2 className="font-semibold">{title}</h2>
         <dl className="max-w-xs space-y-1">
@@ -96,6 +99,6 @@ export function FingerprintComparisonChart({ snapshot, inspection, candidate, ra
           </div>)}
         </dl>
       </section>}
-    {ranked ? null : <p className="text-xs text-muted-foreground">{scope}</p>}
+    {ranked || compact ? null : <p className="text-xs text-muted-foreground">{scope}</p>}
   </div>
 }

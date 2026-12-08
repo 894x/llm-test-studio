@@ -12,6 +12,36 @@
   },
   "fingerprint": {
     "title": "Model fingerprints",
+    "matrix": {
+      "title": "Comparison matrix",
+      "mode": "Comparison mode",
+      "reportMode": "Channel reports",
+      "builtinMode": "Built-in fingerprints",
+      "noBuiltinPairs": "At least two complete built-in fingerprints are needed for this probe set.",
+      "rowHighest": "Highest score in this row",
+      "mirroredHighest": "Mirror of the highest score in the {{model}} row",
+      "pairTitle": "{{left}} vs {{right}}",
+      "pairRadar": "Similarity by category",
+      "dimensionMeanings": "Radar chart dimensions",
+      "openProbeDetails": "View probe details",
+      "pairScope": "Compares the two built-in response distributions by probe category.",
+      "openPair": "{{left}} vs {{right}}, similarity {{score}}. Open radar chart",
+      "version": "Probe set version",
+      "channelTest": "Channel fingerprint test",
+      "openComparison": "{{channel}} vs {{model}}, {{score}}. Open comparison",
+      "readError": "Could not read the comparison. Refresh to retry.",
+      "export": {
+        "title": "Fingerprint matrix report",
+        "working": "Exporting the fingerprint matrix",
+        "saved": "Fingerprint matrix report saved",
+        "copied": "Fingerprint matrix copied to the clipboard",
+        "unavailable": "Comparison unavailable",
+        "error": "Could not export the fingerprint matrix. Please try again."
+      },
+      "page": "Page {{page}} of {{count}}",
+      "previous": "Previous",
+      "next": "Next"
+    },
     "openPlans": "Open sampling plan",
     "refresh": "Refresh",
     "loadError": "The fingerprint library or report list could not be read.",
@@ -74,6 +104,15 @@
     "question": "Question and options",
     "counts": "Official counts",
     "reportCounts": "Report counts",
+    "categoryMeanings": {
+      "preferences": "Which option the model tends to pick when several are reasonable.",
+      "wording": "The tone, phrasing, and style the model tends to use in the same situation.",
+      "instructions": "How the model follows explicit format, order, or multi-step constraints.",
+      "code": "How the model interprets code behavior, operations, and execution results.",
+      "boundaries": "How the model handles edge cases such as missing values, duplicates, date cutoffs, and precision.",
+      "decision_strategy": "Whether the model asks for clarification, states an assumption, or answers directly when information is missing or conflicting.",
+      "reasoning": "How the model resolves short logic, quantity, and ordering problems."
+    },
     "categories": {
       "preferences": "Preferences",
       "wording": "Wording",
