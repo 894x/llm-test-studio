@@ -869,7 +869,7 @@ func waitLiveK3Report(t *testing.T, ctx context.Context, app *bridge.DesktopApp,
 				}
 				detail, detailErr := app.GetReportDetail(item.ID)
 				if detailErr == nil && detail.Source == reporting.SourceRun && detail.Report.Validate() == nil {
-					return detail
+					return detail.Detail
 				}
 			}
 		}

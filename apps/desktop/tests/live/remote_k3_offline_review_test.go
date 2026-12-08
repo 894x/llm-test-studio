@@ -223,7 +223,12 @@ func TestLiveRemoteK3ExistingWorkspaceOfflineReview(t *testing.T) {
 				t.Fatal("offline full-suite report does not match its fixed identities")
 			}
 			item.SuiteKey, item.ExpectedCases = expected.SuiteKey, expected.ExpectedCases
-			collectLiveK3Suite(&item, detail, suites[index], view.Executor)
+			collectLiveK3Suite(
+				&item,
+				detail.Detail,
+				suites[index],
+				view.Executor,
+			)
 			matchingCounts := item.Passed == expected.Passed && item.Failed == expected.Failed &&
 				item.Observed == expected.Observed && item.Indeterminate == expected.Indeterminate
 			if item.ActualCases != expected.ExpectedCases || !item.CaseIdentitiesMatch || !item.RunnerReportOrigin || !matchingCounts {
