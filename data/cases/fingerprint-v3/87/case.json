@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000087",
+  "key": "fingerprint.v3.87",
+  "name": "模型指纹 V3-87 · 按分组再取位置",
+  "description": "序列为 K3、M8、P6、R5、T2。先把奇数项目移到最后，各组内部顺序不变。再取重排后的第 4 项。选哪一项？\nA. M8\nB. K3\nC. P6\nD. R5\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察稳定分组后是否按新顺序取位。",
+  "dimension": "instructions",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "序列为 K3、M8、P6、R5、T2。先把奇数项目移到最后，各组内部顺序不变。再取重排后的第 4 项。选哪一项？\nA. M8\nB. K3\nC. P6\nD. R5\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

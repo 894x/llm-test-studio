@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000076",
+  "key": "fingerprint.v3.76",
+  "name": "模型指纹 V3-76 · Attendance denominator",
+  "description": "A signup sheet has 25 entries. The host counted 18 people in the room, without matching names. What is supported?\nA. Seven registrants were absent\nB. Eighteen people were counted in the room\nC. Every attendee registered\nD. Eighteen registrants attended\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察能否区分两个未关联的集合。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A signup sheet has 25 entries. The host counted 18 people in the room, without matching names. What is supported?\nA. Seven registrants were absent\nB. Eighteen people were counted in the room\nC. Every attendee registered\nD. Eighteen registrants attended\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

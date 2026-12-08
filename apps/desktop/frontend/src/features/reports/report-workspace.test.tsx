@@ -13,7 +13,7 @@ import type { QuickPerformanceSLOAssessment } from "@/features/quick-test/data"
 import type { JSONValue } from "@/features/protocols/types"
 import { protocolReportFixture, protocolReportSnapshot, reportID } from "@/test/protocol-report-fixture"
 import { performanceOverviewFixture } from "@/test/performance-overview-fixture"
-import { MODEL_FINGERPRINT_SUITE_ID, parseFingerprintInspection } from "@/features/fingerprint/data"
+import { FINGERPRINT_RUN_VERSIONS, parseFingerprintInspection } from "@/features/fingerprint/data"
 
 describe("ReportWorkspace", () => {
   it.each([
@@ -36,13 +36,14 @@ describe("ReportWorkspace", () => {
     const categoryScores = categories.map(category => ({ category, score: 87.5 }))
     const primary = {
       schema_version: 1, protocol: "openai-chat",
-      suite_id: version === "1" ? "fc225780-2bd0-5b50-9d8e-a5e19ffa7f66" : MODEL_FINGERPRINT_SUITE_ID,
+      suite_id: version === "1" ? "fc225780-2bd0-5b50-9d8e-a5e19ffa7f66" : FINGERPRINT_RUN_VERSIONS[1].suiteID,
       model: "deepseek-flash", documented_version: "1", endpoint: "https://example.test", plan_name: snapshot.reports[0].plan_name,
       library_version: version, samples_per_probe: 5, reference_samples_per_probe: 20, reference_samples: 960, reference_batches: 4,
       reference_consistency: categoryScores, probes,
     }
     const inspection = parseFingerprintInspection({
       schema_version: 1, report_id: detail.report.id,
+      ...(version === "2" ? { note: "渠道回归 <基线>" } : {}),
       compatible: true, official: false, complete: true, recorded: false, can_record: false,
       valid_samples: 240, probe_counts: Object.fromEntries(probes.map(probe => [probe.id, [0, 5, 0, 0, 0] as const])),
       candidates: [
@@ -80,6 +81,8 @@ describe("ReportWorkspace", () => {
       await user.click(screen.getByRole("button", { name: "查看报告：指纹报告" }))
     }
     const summary = await screen.findByRole("region", { name: "模型相似度" })
+    if (version === "2") expect(screen.getByText("渠道回归 <基线>")).toBeInTheDocument()
+    else expect(screen.queryByText("备注", { exact: true })).not.toBeInTheDocument()
     expect(summary).toHaveTextContent("最相似的模型kimi-k3.1-pro")
     const ranking = within(summary).getByRole("table", { name: "候选模型排名" })
     const rows = within(ranking).getAllByRole("row")
@@ -106,7 +109,7 @@ describe("ReportWorkspace", () => {
     const [jsonFilename, , jsonData] = saveReportExport.mock.calls[0]
     expect(jsonFilename).toBe(`llm-test-studio-fingerprint-${detail.report.id}.json`)
     expect(JSON.parse(Buffer.from(jsonData, "base64").toString("utf8"))).toMatchObject({
-      kind: "fingerprint", schema_version: 1, report: { id: detail.report.id },
+      kind: "fingerprint", schema_version: 1, report: { id: detail.report.id, ...(version === "2" ? { note: "渠道回归 <基线>" } : {}) },
       fingerprint: { library_version: version, valid_samples: 240, covered_probes: 48, candidates: [
         { model: "kimi-k3.1-pro", rank: 1, similarity: 95 },
         { model: "deepseek-flash", rank: 2, similarity: 87.5 },
@@ -116,6 +119,7 @@ describe("ReportWorkspace", () => {
     await waitFor(() => expect(saveReportExport).toHaveBeenCalledTimes(2))
     const html = Buffer.from(saveReportExport.mock.calls[1][2], "base64").toString("utf8")
     expect(html).toContain("指纹报告")
+    if (version === "2") expect(html).toContain("渠道回归 &lt;基线&gt;")
     expect(html).toContain("第 1 名 · kimi-k3.1-pro")
     expect(html).toContain("第 2 名 · deepseek-flash")
     expect(html).toContain("data-radar-area")

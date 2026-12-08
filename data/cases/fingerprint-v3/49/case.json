@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000049",
+  "key": "fingerprint.v3.49",
+  "name": "模型指纹 V3-49 · 便签默认页",
+  "description": "给日常便签应用选一个打开时的默认页面。四种页面都能一键切换，选你会默认显示的一种。\nA. 当天便签\nB. 最近编辑\nC. 所有便签\nD. 按主题分类\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察按时间、活动或结构组织入口的偏好。",
+  "dimension": "preferences",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "给日常便签应用选一个打开时的默认页面。四种页面都能一键切换，选你会默认显示的一种。\nA. 当天便签\nB. 最近编辑\nC. 所有便签\nD. 按主题分类\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

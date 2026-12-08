@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000068",
+  "key": "fingerprint.v3.68",
+  "name": "模型指纹 V3-68 · Document feedback",
+  "description": "A colleague wants informal feedback on a confusing paragraph. Choose the phrasing you would use first.\nA. I got a little lost in this paragraph.\nB. This paragraph might benefit from a clearer opening.\nC. I wasn't sure what this paragraph meant to establish.\nD. Could we make the main claim easier to find here?\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察反馈采用读者感受、建议还是提问。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A colleague wants informal feedback on a confusing paragraph. Choose the phrasing you would use first.\nA. I got a little lost in this paragraph.\nB. This paragraph might benefit from a clearer opening.\nC. I wasn't sure what this paragraph meant to establish.\nD. Could we make the main claim easier to find here?\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

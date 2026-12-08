@@ -4,11 +4,10 @@ import { I18nextProvider } from "react-i18next"
 import { expect, it, vi } from "vitest"
 import { createAppI18n } from "@/i18n/i18n"
 import { protocolReportFixture, protocolReportSnapshot } from "@/test/protocol-report-fixture"
-import { MODEL_FINGERPRINT_SUITE_ID, parseFingerprintInspection } from "./data"
+import { MODEL_FINGERPRINT_SUITE_ID, parseFingerprintInspection, parseFingerprintLibrary } from "./data"
 import { FingerprintWorkspace } from "./fingerprint-workspace"
 
-it("shows preview similarity and coverage for an archived report with missing categories", async () => {
-  const user = userEvent.setup()
+function createFingerprintFixture() {
   const quotas = { preferences: 12, wording: 10, boundaries: 10, decision_strategy: 6, instructions: 4, code: 3, reasoning: 3 }
   const categories = Object.keys(quotas)
   const probeCategories = Object.entries(quotas).flatMap(([category, count]) => Array<string>(count).fill(category))
@@ -18,7 +17,7 @@ it("shows preview similarity and coverage for an archived report with missing ca
     counts: [0, 20, 0, 0, 0],
   }))
   const primary = {
-    schema_version: 1, protocol: "openai-chat", suite_id: MODEL_FINGERPRINT_SUITE_ID,
+    schema_version: 1, protocol: "openai-chat", suite_id: "cace24b9-e6d1-5659-aa37-8f062457de6a",
     model: "Example model", documented_version: "1", endpoint: "https://example.test",
     plan_name: "模型指纹采样 V2 · 48 × 5", library_version: "2",
     samples_per_probe: 5, reference_samples_per_probe: 20, reference_samples: 960, reference_batches: 4,
@@ -41,12 +40,41 @@ it("shows preview similarity and coverage for an archived report with missing ca
     }],
     reference: { ...primary, references: [primary, alternate] },
   })
+  const report = {
+    ...protocolReportSnapshot(protocolReportFixture()).reports[0],
+    id: inspection.report_id, plan_name: primary.plan_name, model_name: "Example model", channel_name: "First channel",
+  }
+  return { inspection, report }
+}
+
+it("shows the V3 reference target before official samples are collected", async () => {
+  const { inspection } = createFingerprintFixture()
+  const oldProbes = inspection.reference.probes
+  const primary = {
+    schema_version: 1, protocol: "openai-chat", suite_id: MODEL_FINGERPRINT_SUITE_ID,
+    model: "deepseek-flash", documented_version: "Example version", endpoint: "https://example.test",
+    plan_name: "模型指纹采样 V3 · 96 × 5", library_version: "3", samples_per_probe: 5,
+    reference_samples_per_probe: 5, reference_samples: 0, reference_batches: 0,
+    probes: [...oldProbes, ...oldProbes.map(probe => ({ ...probe, id: probe.id.replace(/^0/, "1") }))]
+      .map(probe => ({ ...probe, counts: [0, 0, 0, 0, 0] })),
+  }
+  const library = parseFingerprintLibrary({ ...primary, references: [primary] })
+  const emptyReports = async () => ({ schema_version: 1 as const, reports: [] })
+  render(<I18nextProvider i18n={createAppI18n("zh-CN")}>
+    <FingerprintWorkspace client={{ getModelFingerprint: async () => library, getReports: emptyReports }}
+      onOpenPlans={vi.fn()} />
+  </I18nextProvider>)
+
+  expect(await screen.findByText("官方响应 0 / 480")).toBeVisible()
+  expect(screen.getByText("指纹库 3 · 每次 96 道探针 × 5 次")).toBeVisible()
+})
+
+it("shows preview similarity and coverage for an archived report with missing categories", async () => {
+  const user = userEvent.setup()
+  const { inspection, report } = createFingerprintFixture()
   const client = {
     getModelFingerprint: async () => inspection.reference,
-    getReports: async () => ({ schema_version: 1 as const, reports: [{
-      ...protocolReportSnapshot(protocolReportFixture()).reports[0],
-      id: inspection.report_id, plan_name: primary.plan_name, model_name: "Example model",
-    }] }),
+    getReports: async () => ({ schema_version: 1 as const, reports: [report] }),
     inspectFingerprintReport: async () => inspection,
   }
   render(<I18nextProvider i18n={createAppI18n("zh-CN")}>

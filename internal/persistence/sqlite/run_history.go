@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"strings"
 
+	fingerprintbundle "github.com/894x/llm-test-studio/data/fingerprints"
 	"github.com/894x/llm-test-studio/internal/application/quickhistory"
 	"github.com/894x/llm-test-studio/internal/application/workspace"
 )
@@ -13,6 +14,21 @@ import (
 // ListRunHistory pages standalone runs. Managed children are fetched only for
 // the jobs the user has loaded, through ReadRunSummaries.
 func (repository *Repository) ListRunHistory(ctx context.Context, after string) ([]workspace.RunProjection, string, error) {
+	return repository.listRunHistory(ctx, after, runHistoryIDsQuery)
+}
+
+func (repository *Repository) ListFingerprintRunHistory(ctx context.Context, after string) ([]workspace.RunProjection, string, error) {
+	return repository.listRunHistory(
+		ctx,
+		after,
+		fingerprintRunHistoryIDsQuery,
+		fingerprintbundle.ArchivedPlanID,
+		fingerprintbundle.PlanID,
+		fingerprintbundle.V3PlanID,
+	)
+}
+
+func (repository *Repository) listRunHistory(ctx context.Context, after, query string, filters ...any) ([]workspace.RunProjection, string, error) {
 	cursor, err := quickhistory.ParseCursor(after)
 	if err != nil || cursor.Kind != "" && cursor.Kind != "run" {
 		return nil, "", quickhistory.ErrInvalid
@@ -22,12 +38,12 @@ func (repository *Repository) ListRunHistory(ctx context.Context, after string) 
 		return nil, "", err
 	}
 	defer tx.Rollback()
-	query := runHistoryIDsQuery
 	if repository.hideRecycled {
 		query = strings.Replace(query, " ORDER BY stamp", " AND "+
 			repository.historyVisibleSQL("run", "root.id")+"\n ORDER BY stamp", 1)
 	}
-	rows, err := tx.QueryContext(ctx, query, cursor.Time, cursor.ID, workspace.HistoryPageSize+1)
+	args := append([]any{cursor.Time, cursor.ID, workspace.HistoryPageSize + 1}, filters...)
+	rows, err := tx.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, "", err
 	}
@@ -96,12 +112,20 @@ func (repository *Repository) runSummaries(
 	return readWorkspaceProjections(ctx, tx, query, string(document))
 }
 
-var runHistoryIDsQuery = `SELECT root.id, ` + historyTimeKey("root.created_at") + ` AS stamp
+var historyIDsWindow = `SELECT root.id, ` + historyTimeKey("root.created_at") + ` AS stamp
  FROM execution_runs root
  WHERE (` + historyTimeKey("root.created_at") + `) <= CASE WHEN ?1='' THEN '9999-12-31T23:59:59.999999999Z' ELSE ?1 END
- AND (?1='' OR (` + historyTimeKey("root.created_at") + `,root.id) < (?1,?2))
+ AND (?1='' OR (` + historyTimeKey("root.created_at") + `,root.id) < (?1,?2))`
+
+var runHistoryIDsQuery = historyIDsWindow + `
  AND NOT EXISTS (SELECT 1 FROM execution_job_runs WHERE run_id=root.id)
  AND NOT EXISTS (SELECT 1 FROM remote_job_runs WHERE run_id=root.id)
+ ORDER BY stamp DESC, root.id DESC LIMIT ?3`
+
+var fingerprintRunHistoryIDsQuery = historyIDsWindow + `
+ AND EXISTS (SELECT 1 FROM execution_run_revisions current_run
+   WHERE current_run.run_id=root.id AND current_run.revision=root.current_revision
+     AND current_run.plan_id IN (?4,?5,?6))
  ORDER BY stamp DESC, root.id DESC LIMIT ?3`
 
 // AvailableReports checks local archive existence without decoding report bodies.

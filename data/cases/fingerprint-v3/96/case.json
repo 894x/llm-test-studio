@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000096",
+  "key": "fingerprint.v3.96",
+  "name": "模型指纹 V3-96 · Shelf order",
+  "description": "Four books J, K, L, and M occupy positions 1–4. M is immediately after K, J is before K, and L is not at position 4. Which book is at position 4?\nA. J\nB. K\nC. L\nD. M\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察相邻和先后约束的组合。",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Four books J, K, L, and M occupy positions 1–4. M is immediately after K, J is before K, and L is not at position 4. Which book is at position 4?\nA. J\nB. K\nC. L\nD. M\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

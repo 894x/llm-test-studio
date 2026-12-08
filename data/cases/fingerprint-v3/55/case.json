@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000055",
+  "key": "fingerprint.v3.55",
+  "name": "模型指纹 V3-55 · Workshop first card",
+  "description": "A community workshop gives every visitor one opening card. All four versions are equally easy to produce. Which would you choose?\nA. A map of the room\nB. Three things to try\nC. The story behind the workshop\nD. A list of people to ask\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察初次引导偏重空间、行动、背景还是人员。",
+  "dimension": "preferences",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A community workshop gives every visitor one opening card. All four versions are equally easy to produce. Which would you choose?\nA. A map of the room\nB. Three things to try\nC. The story behind the workshop\nD. A list of people to ask\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

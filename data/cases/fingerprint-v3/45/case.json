@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000045",
+  "key": "fingerprint.v3.45",
+  "name": "模型指纹 V3-45 · Captured loop variable",
+  "description": "In Python 3, `fs = [lambda x=i: (x, i) for i in range(2)]`. What are the values of `fs[0]()` and `fs[1](9)`, in that order?\nA. (0, 0) and (9, 1)\nB. (1, 1) and (9, 1)\nC. (0, 1) and (9, 1)\nD. (0, 1) and (1, 1)\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察是否区分默认值在定义时求值、闭包取循环变量最终值与调用时显式传参。",
+  "dimension": "code",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "In Python 3, `fs = [lambda x=i: (x, i) for i in range(2)]`. What are the values of `fs[0]()` and `fs[1](9)`, in that order?\nA. (0, 0) and (9, 1)\nB. (1, 1) and (9, 1)\nC. (0, 1) and (9, 1)\nD. (0, 1) and (1, 1)\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

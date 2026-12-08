@@ -73,6 +73,7 @@ type RunProjection struct {
 	EntryResults  []EntryResultProjection
 
 	ProtocolComparisonID string
+	FingerprintNote      string
 }
 
 type TargetProjection struct {
@@ -171,6 +172,7 @@ type RunSummary struct {
 	UpdatedAt         time.Time        `json:"updated_at"`
 
 	ProtocolComparisonID string `json:"protocol_comparison_id,omitempty"`
+	FingerprintNote      string `json:"fingerprint_note,omitempty"`
 }
 
 func (service Service) Snapshot(ctx context.Context) (Snapshot, error) {
@@ -295,6 +297,9 @@ func safePortError(ctx context.Context, err error) error {
 }
 
 func (projection RunProjection) Validate() error {
+	if !domain.ValidFingerprintNote(projection.FingerprintNote) {
+		return errors.New("invalid run projection fingerprint note")
+	}
 	if err := projection.Meta.Validate(); err != nil {
 		return err
 	}
@@ -399,7 +404,8 @@ func summarizeRun(projection RunProjection) RunSummary {
 		ID: projection.Meta.ID, Revision: projection.Meta.Revision,
 		JobID: projection.JobID, ReportID: projection.ReportID, ProtocolComparisonID: projection.ProtocolComparisonID,
 		PlanID: projection.Plan.ID, PlanRevision: projection.Plan.Revision, PlanName: projection.PlanName,
-		Status: projection.Status, Conclusion: projection.Conclusion, Source: projection.Source,
+		FingerprintNote: projection.FingerprintNote,
+		Status:          projection.Status, Conclusion: projection.Conclusion, Source: projection.Source,
 		SuiteID: projection.SuiteID,
 		ModelID: projection.Model.ID, ModelRevision: projection.Model.Revision, ModelName: projection.Model.Name,
 		ChannelID: projection.Channel.ID, ChannelRevision: projection.Channel.Revision, ChannelName: projection.Channel.Name,

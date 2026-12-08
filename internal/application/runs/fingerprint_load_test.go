@@ -2,6 +2,7 @@ package runs_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	fingerprintbundle "github.com/894x/llm-test-studio/data/fingerprints"
@@ -17,7 +18,9 @@ func TestFingerprintRunFreezesParallelismAndTimeout(t *testing.T) {
 		otherPlan bool
 		wantError bool
 	}{
-		{name: "valid", load: runs.FingerprintLoad{Concurrency: 12, RequestTimeoutSeconds: 45}},
+		{name: "valid", load: runs.FingerprintLoad{Concurrency: 12, RequestTimeoutSeconds: 45, Note: " 比较基线\n第二行 "}},
+		{name: "note too long", load: runs.FingerprintLoad{Concurrency: 8, RequestTimeoutSeconds: 30,
+			Note: strings.Repeat("注", domain.MaxFingerprintNoteLength+1)}, wantError: true},
 		{name: "concurrency too high", load: runs.FingerprintLoad{Concurrency: 49, RequestTimeoutSeconds: 30}, wantError: true},
 		{name: "timeout too low", load: runs.FingerprintLoad{Concurrency: 8, RequestTimeoutSeconds: 0}, wantError: true},
 		{name: "timeout too high", load: runs.FingerprintLoad{Concurrency: 8, RequestTimeoutSeconds: 601}, wantError: true},
@@ -68,6 +71,9 @@ func TestFingerprintRunFreezesParallelismAndTimeout(t *testing.T) {
 				t.Fatal(err)
 			}
 			snapshot := repository.run.Snapshot()
+			if snapshot.FingerprintNote != strings.TrimSpace(test.load.Note) {
+				t.Fatalf("fingerprint note was not frozen: %q", snapshot.FingerprintNote)
+			}
 			effective := snapshot.Entries[0].Load
 			if effective.RequestCount != 240 || effective.Concurrency != 12 || effective.RequestTimeoutMS != 45_000 {
 				t.Fatalf("unexpected effective fingerprint load: %+v", effective)

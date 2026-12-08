@@ -18,6 +18,7 @@ type HistoryPage struct {
 type HistoryRepository interface {
 	AvailableReports(context.Context, []string) ([]string, error)
 	ListRunHistory(context.Context, string) ([]RunProjection, string, error)
+	ListFingerprintRunHistory(context.Context, string) ([]RunProjection, string, error)
 	ReadRunSummaries(context.Context, []string) ([]RunProjection, error)
 }
 
@@ -27,6 +28,14 @@ func NewHistory(repository HistoryRepository) History { return History{repositor
 
 func (history History) Page(ctx context.Context, after string) (HistoryPage, error) {
 	projections, cursor, err := history.repository.ListRunHistory(ctx, after)
+	if err != nil {
+		return HistoryPage{}, err
+	}
+	return historyPage(projections, cursor)
+}
+
+func (history History) FingerprintPage(ctx context.Context, after string) (HistoryPage, error) {
+	projections, cursor, err := history.repository.ListFingerprintRunHistory(ctx, after)
 	if err != nil {
 		return HistoryPage{}, err
 	}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000063",
+  "key": "fingerprint.v3.63",
+  "name": "模型指纹 V3-63 · 暂未同步",
+  "description": "离线页面仍可正常编辑，最新变更暂时没同步。选最适合状态标签的一句。\nA. 本地修改待同步\nB. 同步未完成\nC. 有更新未上传\nD. 等待网络同步\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察技术状态提示选词。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "离线页面仍可正常编辑，最新变更暂时没同步。选最适合状态标签的一句。\nA. 本地修改待同步\nB. 同步未完成\nC. 有更新未上传\nD. 等待网络同步\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

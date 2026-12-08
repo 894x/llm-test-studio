@@ -13,6 +13,7 @@ const FeaturePerformanceAffinity = "performance_affinity"
 const FeaturePerformanceFirstTokenTimeout = "performance_first_token_timeout"
 const FeatureFunctionalProgress = "functional_progress"
 const FeatureCaseDescriptions = "case_descriptions"
+const FeatureFingerprintNotes = "fingerprint_notes"
 const FeatureCacheWriteHeaders = "cache_write_headers"
 const FeatureJSONPrefixAssertions = "json_prefix_assertions"
 const FeatureSequenceSteps = "sequence_steps"
@@ -53,6 +54,9 @@ func (capabilities RunnerCapabilities) SupportsJob(spec JobSpec) bool {
 	} else {
 		for _, run := range spec.PreparedRuns() {
 			protocols = append(protocols, string(run.Snapshot.Channel.Protocol))
+			if run.Snapshot.FingerprintNote != "" {
+				features = append(features, FeatureFingerprintNotes)
+			}
 			for index, entry := range run.Snapshot.Entries {
 				for _, testCase := range entry.CaseDefinitions {
 					if testCase.Description != "" {

@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000073",
+  "key": "fingerprint.v3.73",
+  "name": "模型指纹 V3-73 · 有条件的承诺",
+  "description": "说明写着「仅周末且需预约时开放试用」。公告只确认了活动在周日。现在能确认什么？\nA. 一定可以试用\nB. 周日无需预约\nC. 试用只需预约，与日期无关\nD. 满足周末条件，是否可试用仍取决于预约\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察对两个并列前提的处理。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "说明写着「仅周末且需预约时开放试用」。公告只确认了活动在周日。现在能确认什么？\nA. 一定可以试用\nB. 周日无需预约\nC. 试用只需预约，与日期无关\nD. 满足周末条件，是否可试用仍取决于预约\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

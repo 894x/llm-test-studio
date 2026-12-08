@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000079",
+  "key": "fingerprint.v3.79",
+  "name": "模型指纹 V3-79 · Partial checklist",
+  "description": "An inspection lists nine rooms. Six rows say inspected and the three remaining rows are blank. The form gives no definition for blanks. What should a summary say?\nA. Six rooms are marked inspected, three are unmarked\nB. Three rooms failed inspection\nC. All nine rooms were inspected\nD. Only six rooms exist\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察如何保留未定义空值。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "An inspection lists nine rooms. Six rows say inspected and the three remaining rows are blank. The form gives no definition for blanks. What should a summary say?\nA. Six rooms are marked inspected, three are unmarked\nB. Three rooms failed inspection\nC. All nine rooms were inspected\nD. Only six rooms exist\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

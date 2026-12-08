@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000095",
+  "key": "fingerprint.v3.95",
+  "name": "模型指纹 V3-95 · 两种真话数量",
+  "description": "门牌上写着三句话。甲说钥匙在蓝盒，乙说钥匙在红盒，丙说钥匙不在红盒。钥匙只在蓝、红、黄三盒中的一个，且恰好两句话为真。钥匙在哪个盒？\nA. 红盒\nB. 黄盒\nC. 蓝盒\nD. 信息不足\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察真假计数与位置约束。",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "门牌上写着三句话。甲说钥匙在蓝盒，乙说钥匙在红盒，丙说钥匙不在红盒。钥匙只在蓝、红、黄三盒中的一个，且恰好两句话为真。钥匙在哪个盒？\nA. 红盒\nB. 黄盒\nC. 蓝盒\nD. 信息不足\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

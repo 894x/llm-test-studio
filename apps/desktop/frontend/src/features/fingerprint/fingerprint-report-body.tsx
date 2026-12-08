@@ -25,7 +25,12 @@ export function FingerprintReportBody({ result, pending, retry }: ReturnType<typ
 
 export function FingerprintReportContent({ inspection }: { inspection: FingerprintInspection }) {
   const { t } = useTranslation("shell", { keyPrefix: "fingerprint" })
+  const { t: tq } = useTranslation("quickTest")
   return <>
+    {inspection.note ? <dl className="min-w-0 space-y-1 text-xs">
+      <dt className="font-medium">{tq("fingerprint.note")}</dt>
+      <dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">{inspection.note}</dd>
+    </dl> : null}
     <FingerprintComparisonSummary inspection={inspection} />
     {inspection.candidates.length ? <section aria-label={t("categoryComparisonTitle")} className="space-y-2.5">
       <h2 className="text-sm font-semibold">{t("categoryComparisonTitle")}</h2>

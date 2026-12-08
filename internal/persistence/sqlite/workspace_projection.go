@@ -249,6 +249,7 @@ SELECT json_object(
         WHERE child.run_id=run.id AND child.protocol<>'' ORDER BY child.comparison_revision DESC LIMIT 1),''),
     'Plan',json_object('id',run.plan_id,'revision',run.plan_revision),
     'PlanName',json_extract(run.snapshot,'$.plan_document.name'),
+    'FingerprintNote',json_extract(run.snapshot,'$.fingerprint_note'),
     'Model',json_object('id',json_extract(run.snapshot,'$.model.id'),'revision',json_extract(run.snapshot,'$.model.revision'),
       'Name',json_extract(run.snapshot,'$.model.name')),
     'Channel',json_object('id',json_extract(run.snapshot,'$.channel.id'),'revision',json_extract(run.snapshot,'$.channel.revision'),

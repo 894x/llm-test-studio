@@ -22,6 +22,7 @@ import (
 
 	casebundle "github.com/894x/llm-test-studio/data/cases"
 	fingerprintbundle "github.com/894x/llm-test-studio/data/fingerprints"
+	suitebundle "github.com/894x/llm-test-studio/data/suites"
 	"github.com/894x/llm-test-studio/internal/application/reporting"
 	"github.com/894x/llm-test-studio/internal/canonicaljson"
 	"github.com/894x/llm-test-studio/internal/casecodec"
@@ -46,11 +47,7 @@ type Profile struct {
 	SamplingRequest          *SamplingRequest `json:"sampling_request,omitempty"`
 }
 
-type SamplingRequest struct {
-	ReasoningEffort     string `json:"reasoning_effort"`
-	MaxCompletionTokens int    `json:"max_completion_tokens"`
-	Stream              bool   `json:"stream"`
-}
+type SamplingRequest = fingerprintbundle.SamplingRequest
 
 // Counts is ordered A, B, C, D, OTHER.
 type Counts [5]int
@@ -105,6 +102,7 @@ type CandidateScore struct {
 type Inspection struct {
 	SchemaVersion      int               `json:"schema_version"`
 	ReportID           string            `json:"report_id"`
+	Note               string            `json:"note,omitempty"`
 	Compatible         bool              `json:"compatible"`
 	Official           bool              `json:"official"`
 	Complete           bool              `json:"complete"`
@@ -133,14 +131,16 @@ type state struct {
 
 type Service struct {
 	*referenceLibrary
-	archived *referenceLibrary
+	historical map[string]*referenceLibrary
 }
 
 type libraryDefinition struct {
-	version  string
-	suiteID  string
-	planName string
-	readOnly bool
+	version         string
+	suiteID         string
+	planName        string
+	probeCount      int
+	catalogVersions []string
+	readOnly        bool
 }
 
 type referenceLibrary struct {
@@ -158,19 +158,30 @@ type referenceLibrary struct {
 
 func New(directory string) (*Service, error) {
 	active, err := newReferenceLibrary(directory, libraryDefinition{
-		version: "2", suiteID: fingerprintbundle.SuiteID, planName: fingerprintbundle.PlanName,
+		version: "3", suiteID: fingerprintbundle.V3SuiteID, planName: fingerprintbundle.V3PlanName,
+		probeCount: fingerprintbundle.V3ProbeCount, catalogVersions: []string{"2", "3"},
 	})
 	if err != nil {
-		return nil, fmt.Errorf("load V2 fingerprint: %w", err)
+		return nil, fmt.Errorf("load V3 fingerprint: %w", err)
 	}
-	archived, err := newReferenceLibrary(directory, libraryDefinition{
-		version: "1", suiteID: fingerprintbundle.ArchivedSuiteID, planName: fingerprintbundle.ArchivedPlanName,
-		readOnly: true,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("load V1 fingerprint: %w", err)
+	historical := map[string]*referenceLibrary{}
+	for _, definition := range []libraryDefinition{
+		{
+			version: "1", suiteID: fingerprintbundle.ArchivedSuiteID, planName: fingerprintbundle.ArchivedPlanName,
+			probeCount: fingerprintbundle.ProbeCount, readOnly: true,
+		},
+		{
+			version: "2", suiteID: fingerprintbundle.SuiteID, planName: fingerprintbundle.PlanName,
+			probeCount: fingerprintbundle.ProbeCount, catalogVersions: []string{"2"},
+		},
+	} {
+		library, err := newReferenceLibrary(directory, definition)
+		if err != nil {
+			return nil, fmt.Errorf("load V%s fingerprint: %w", definition.version, err)
+		}
+		historical[definition.suiteID] = library
 	}
-	return &Service{referenceLibrary: active, archived: archived}, nil
+	return &Service{referenceLibrary: active, historical: historical}, nil
 }
 
 func newReferenceLibrary(directory string, definition libraryDefinition) (*referenceLibrary, error) {
@@ -193,18 +204,11 @@ func newReferenceLibrary(directory string, definition libraryDefinition) (*refer
 	if !service.validProfile(profile) {
 		return nil, errors.New("invalid bundled fingerprint profile")
 	}
-	probes, err := service.probeDocuments()
-	if err != nil {
+	if err := service.loadProbes(); err != nil {
 		return nil, err
 	}
-	if len(probes) != fingerprintbundle.ProbeCount {
-		return nil, errors.New("model fingerprint requires 48 bundled probes")
-	}
-	for index, raw := range probes {
-		path := fmt.Sprintf("fingerprint-v%s/%02d/case.json", definition.version, index+1)
-		if err := service.loadProbe(path, raw); err != nil {
-			return nil, err
-		}
+	if len(service.probes) != definition.probeCount {
+		return nil, fmt.Errorf("model fingerprint requires %d bundled probes", definition.probeCount)
 	}
 	service.profileDigest, err = service.digest(rawProfile)
 	if err != nil {
@@ -226,29 +230,70 @@ func newReferenceLibrary(directory string, definition libraryDefinition) (*refer
 	return service, nil
 }
 
-func (service *referenceLibrary) probeDocuments() ([]json.RawMessage, error) {
+func (service *referenceLibrary) loadProbes() error {
 	if service.definition.readOnly {
 		raw, err := fs.ReadFile(service.profileFiles, "probes.json")
 		if err != nil {
-			return nil, err
+			return err
 		}
 		var probes []json.RawMessage
-		err = json.Unmarshal(raw, &probes)
-		return probes, err
-	}
-	paths, err := fs.Glob(casebundle.Bundle, "fingerprint-v"+service.definition.version+"/*/case.json")
-	if err != nil {
-		return nil, err
-	}
-	probes := make([]json.RawMessage, 0, len(paths))
-	for _, path := range paths {
-		raw, err := casebundle.Bundle.ReadFile(path)
-		if err != nil {
-			return nil, err
+		if err := json.Unmarshal(raw, &probes); err != nil {
+			return err
 		}
-		probes = append(probes, raw)
+		for index, raw := range probes {
+			path := fmt.Sprintf("fingerprint-v%s/%02d/case.json", service.definition.version, index+1)
+			testCase, err := casecodec.DecodeFilesystemCase(path, raw)
+			if err != nil {
+				return err
+			}
+			if err := service.loadProbe(testCase); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
-	return probes, nil
+	suitePath := "openai-chat/model-fingerprint-v" + service.definition.version + "/suite.json"
+	raw, err := suitebundle.Bundle.ReadFile(suitePath)
+	if err != nil {
+		return err
+	}
+	var suite struct {
+		Cases []domain.CaseRef `json:"cases"`
+	}
+	if err := json.Unmarshal(raw, &suite); err != nil {
+		return fmt.Errorf("read probe order from %s: %w", suitePath, err)
+	}
+	catalog := make(map[string]domain.TestCase, len(suite.Cases))
+	for _, version := range service.definition.catalogVersions {
+		paths, err := fs.Glob(casebundle.Bundle, "fingerprint-v"+version+"/*/case.json")
+		if err != nil {
+			return err
+		}
+		for _, path := range paths {
+			raw, err := casebundle.Bundle.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			testCase, err := casecodec.DecodeFilesystemCase(path, raw)
+			if err != nil {
+				return err
+			}
+			if _, duplicate := catalog[testCase.ID]; duplicate {
+				return fmt.Errorf("duplicate fingerprint case %q in %s", testCase.ID, path)
+			}
+			catalog[testCase.ID] = testCase
+		}
+	}
+	for _, member := range suite.Cases {
+		testCase, exists := catalog[member.CaseID]
+		if !exists {
+			return fmt.Errorf("fingerprint suite %s references unknown case %q", suitePath, member.CaseID)
+		}
+		if err := service.loadProbe(testCase); err != nil {
+			return fmt.Errorf("load fingerprint case %q: %w", member.CaseID, err)
+		}
+	}
+	return nil
 }
 
 func (service *referenceLibrary) validProfile(profile Profile) bool {
@@ -274,11 +319,7 @@ func (service *referenceLibrary) digest(profile []byte) (string, error) {
 	return fmt.Sprintf("%x", digest.Sum(nil)), nil
 }
 
-func (service *referenceLibrary) loadProbe(path string, raw []byte) error {
-	testCase, err := casecodec.DecodeFilesystemCase(path, raw)
-	if err != nil {
-		return err
-	}
+func (service *referenceLibrary) loadProbe(testCase domain.TestCase) error {
 	definition, err := canonicaljson.Normalize(testCase.Definitions[service.profile.Protocol])
 	if err != nil {
 		return err
@@ -319,8 +360,10 @@ func (service *referenceLibrary) Snapshot() (Library, error) {
 func (service *Service) Inspect(ctx context.Context, detail reporting.Detail, record bool) (Inspection, error) {
 	library := service.referenceLibrary
 	entries := detail.Report.PlanSnapshot.Entries
-	if len(entries) == 1 && entries[0].TargetID == service.archived.profile.SuiteID {
-		library = service.archived
+	if len(entries) == 1 {
+		if historical, exists := service.historical[entries[0].TargetID]; exists {
+			library = historical
+		}
 	}
 	return library.inspectReport(ctx, detail, record)
 }
@@ -357,6 +400,7 @@ func (service *referenceLibrary) inspectReport(ctx context.Context, detail repor
 func (service *referenceLibrary) inspect(detail reporting.Detail, stored state) Inspection {
 	result := Inspection{
 		SchemaVersion: stateSchema, ReportID: detail.Report.ID,
+		Note:        detail.Report.PlanSnapshot.FingerprintNote,
 		ProbeCounts: map[string]Counts{}, Reference: service.library(stored),
 		Candidates: []CandidateScore{},
 	}
@@ -434,13 +478,18 @@ func (service *referenceLibrary) compatibleEntry(detail reporting.Detail) (domai
 		return domain.RunEntrySnapshot{}, false
 	}
 	entry := snapshot.Entries[0]
-	boundedConcurrency := entry.Load.Concurrency >= 1 && entry.Load.Concurrency <= fingerprintbundle.ProbeCount
+	boundedConcurrency := entry.Load.Concurrency >= 1 && entry.Load.Concurrency <= uint32(len(service.probes))
 	validLoad := entry.Load.Mode == domain.LoadFixedConcurrency && boundedConcurrency &&
 		entry.Load.RequestCount == uint64(len(service.probes)*service.profile.SamplesPerProbe) &&
 		entry.Load.RatePerSecond == 0 && entry.Load.DurationMS == 0 && entry.WarmupCount == 0
 	if !validLoad || entry.TargetID != service.profile.SuiteID || len(entry.CaseDefinitions) != len(service.probes) {
 		return domain.RunEntrySnapshot{}, false
 	}
+	sampling, err := fingerprintbundle.ModelSampling(entry.TargetID, snapshot.Channel.UpstreamModelName)
+	if err != nil {
+		return domain.RunEntrySnapshot{}, false
+	}
+	matchesOriginal, matchesAligned := true, sampling.Enabled()
 	seen := make(map[string]bool, len(service.probes))
 	for _, testCase := range entry.CaseDefinitions {
 		expected, exists := service.specs[testCase.ID]
@@ -448,10 +497,22 @@ func (service *referenceLibrary) compatibleEntry(detail reporting.Detail) (domai
 			return domain.RunEntrySnapshot{}, false
 		}
 		definition, err := canonicaljson.Normalize(testCase.Definitions[service.profile.Protocol])
-		if err != nil || !bytes.Equal(expected, definition) {
+		if err != nil {
 			return domain.RunEntrySnapshot{}, false
 		}
 		seen[testCase.ID] = true
+		if bytes.Equal(expected, definition) {
+			matchesAligned = false
+		} else {
+			matchesOriginal = false
+			if matchesAligned {
+				aligned, err := sampling.Apply(expected)
+				matchesAligned = err == nil && bytes.Equal(aligned, definition)
+			}
+		}
+		if !matchesOriginal && !matchesAligned {
+			return domain.RunEntrySnapshot{}, false
+		}
 	}
 	return entry, true
 }

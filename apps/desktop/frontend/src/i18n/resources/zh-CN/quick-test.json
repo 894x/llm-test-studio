@@ -282,8 +282,10 @@
   },
   "fingerprint": {
     "title": "指纹测试",
+    "version": "题集版本",
+    "note": "备注",
     "start": "开始指纹测试",
-    "budget": "48 道探针 · 每道 5 次 · 共 240 次请求",
+    "budget": "{{probes}} 道探针 · 每道 {{repeats}} 次 · 共 {{requests}} 次请求",
     "concurrency": "并发数",
     "concurrencyRange": "并发数应为 1–{{max}} 的整数。",
     "timeoutRange": "单请求超时应为 1–{{max}} 秒的整数。",

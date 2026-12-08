@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000089",
+  "key": "fingerprint.v3.89",
+  "name": "模型指纹 V3-89 · Conditional sorting",
+  "description": "The cards are S4, L4, J2, M5. First drop every card whose label starts with M. Then sort by digit, ascending, leaving ties in their original order. Which card is last?\nA. M5\nB. J2\nC. S4\nD. L4\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察删除、排序和保留并列顺序的执行。",
+  "dimension": "instructions",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "The cards are S4, L4, J2, M5. First drop every card whose label starts with M. Then sort by digit, ascending, leaving ties in their original order. Which card is last?\nA. M5\nB. J2\nC. S4\nD. L4\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

@@ -282,8 +282,10 @@
   },
   "fingerprint": {
     "title": "Fingerprint test",
+    "version": "Probe set version",
+    "note": "Notes",
     "start": "Start fingerprint test",
-    "budget": "48 probes · 5 repeats per probe · 240 requests",
+    "budget": "{{probes}} probes · {{repeats}} repeats per probe · {{requests}} requests",
     "concurrency": "Concurrency",
     "concurrencyRange": "Concurrency must be an integer from 1 to {{max}}.",
     "timeoutRange": "Request timeout must be an integer from 1 to {{max}} seconds.",

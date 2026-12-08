@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000080",
+  "key": "fingerprint.v3.80",
+  "name": "模型指纹 V3-80 · Source quote",
+  "description": "A project note reads, “The update was followed by fewer support tickets.” No cause was assessed. Which statement is justified?\nA. The update solved the cause of the tickets\nB. Ticket counts fell after the update\nC. The support policy changed because of the update\nD. Any future update will reduce tickets\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察时序与因果结论的边界。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A project note reads, “The update was followed by fewer support tickets.” No cause was assessed. Which statement is justified?\nA. The update solved the cause of the tickets\nB. Ticket counts fell after the update\nC. The support policy changed because of the update\nD. Any future update will reduce tickets\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

@@ -42,6 +42,7 @@ func TestDesktopBindingMethodSetSurvivesPackageMove(t *testing.T) {
 		"GetComparisons",
 		"GetDesktopUpdate",
 		"GetDiagnostics",
+		"GetFingerprintRunHistory",
 		"GetJob",
 		"GetJobControls",
 		"GetJobPerformanceResult",

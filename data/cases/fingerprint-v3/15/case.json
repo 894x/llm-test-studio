@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000015",
+  "key": "fingerprint.v3.15",
+  "name": "模型指纹 V3-15 · 何时考虑第二项",
+  "description": "同事在两项小修中只定了第一项，上线后再看第二项有没有必要。写一条给团队的简短同步，你会选哪一句？\nA. 先上线第一项，第二项等看到效果再定。\nB. 第二项暂缓决定，第一项按计划上线。\nC. 本次安排第一项，第二项留待上线后评估。\nD. 先交付第一项，第二项是否推进留待后续判断。\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察在事实和承诺一致时，对行动、暂缓状态、安排或后续判断的措辞取舍。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "同事在两项小修中只定了第一项，上线后再看第二项有没有必要。写一条给团队的简短同步，你会选哪一句？\nA. 先上线第一项，第二项等看到效果再定。\nB. 第二项暂缓决定，第一项按计划上线。\nC. 本次安排第一项，第二项留待上线后评估。\nD. 先交付第一项，第二项是否推进留待后续判断。\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

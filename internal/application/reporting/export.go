@@ -170,6 +170,7 @@ type htmlLabels struct {
 	Suite, Entry, Cases, Case, Type, Revision, Severity, Unassigned                           string
 	PerformanceSummary, PerformanceSummaryScope                                               string
 	DimensionStatistics, DimensionScope, Dimension, PassRate, Observed, Indeterminate, NotRun string
+	Notes                                                                                     string
 }
 
 type namedMetric struct {
@@ -313,6 +314,7 @@ func exportHTMLLabels(locale string) htmlLabels {
 			Request:                 "Request", Status: "Status", Input: "Input", Output: "Output", Error: "Error", Queue: "Queue", Metric: "Metric", Average: "Average", StreamingTiming: "Streaming timing distributions", TTFTAny: "TTFT Any (includes reasoning)", TTFTVisible: "TTFT Visible (visible content)", TTST: "TTST (second semantic chunk)", ObservedICL: "Observed ICL (semantic inter-chunk latency, not Token ITL)", SemanticChunks: "Semantic chunks",
 			Title: "LLM Test Studio Test Report", QuickTitle: "LLM Test Studio Quick Performance Test Report", Conclusion: "Conclusion",
 			Plan: "Plan", Run: "Run", Report: "Report", Phase: "Phase", CoreMetrics: "Core metrics", RequestDetails: "Request details",
+			Notes:          "Notes",
 			RequestSamples: "Request samples", SuccessRate: "Success rate", RequestRate: "Request rate", Passed: "All requests passed", Failed: "Performance test failed", StatusPassed: "passed", StatusFailed: "failed",
 			Samples: "samples", Footer: "All values are derived from the sealed Go Core report document.", QuickFooter: "Generated from the archived Go Core quick performance report.",
 			Suite: "Suite", Entry: "Entry", Cases: "Cases", Case: "Case", Type: "Type", Revision: "Revision", Severity: "Severity", Unassigned: "Unassigned request results",
@@ -327,6 +329,7 @@ func exportHTMLLabels(locale string) htmlLabels {
 		Request:                 "请求", Status: "状态", Input: "输入", Output: "输出", Error: "错误", Queue: "排队", Metric: "指标", Average: "平均", StreamingTiming: "流式时序分布", TTFTAny: "TTFT（含推理）", TTFTVisible: "TTFT（可见内容）", TTST: "TTST（第二语义块）", ObservedICL: "Observed ICL（语义块间隔，非 Token ITL）", SemanticChunks: "语义块数",
 		Title: "LLM Test Studio 测试报告", QuickTitle: "LLM Test Studio 快速性能测试报告", Conclusion: "结论",
 		Plan: "计划", Run: "运行", Report: "报告", Phase: "阶段", CoreMetrics: "核心指标", RequestDetails: "请求明细",
+		Notes:          "备注",
 		RequestSamples: "请求样本", SuccessRate: "成功率", RequestRate: "请求速率", Passed: "全部请求成功", Failed: "性能测试未通过", StatusPassed: "通过", StatusFailed: "失败",
 		Samples: "个样本", Footer: "所有数值均来自 Go Core 封存的报告文档。", QuickFooter: "由 Go Core 归档的快速性能报告生成。",
 		Suite: "Suite", Entry: "执行项", Cases: "用例", Case: "用例", Type: "类型", Revision: "版本", Severity: "等级", Unassigned: "未归属的请求结果",
@@ -517,6 +520,7 @@ var reportHTMLTemplate = template.Must(template.New("report").Funcs(template.Fun
 <h1>{{.Labels.Title}}</h1><p class="muted">{{.Detail.Report.Model.Name}} · {{.Detail.Report.Channel.Name}} · {{.GeneratedUTC}}</p>
 <h2 class="{{verdictClass .Detail.Report.Conclusion.Verdict}}">{{.Labels.Conclusion}}: {{.Conclusion}}</h2>
 <p>{{.Labels.Plan}} {{.Detail.Report.PlanSnapshot.Plan.ID}} · {{.Labels.Run}} {{.Detail.Report.RunID}} · {{.Labels.Report}} {{.Detail.Report.ID}}</p>
+{{with .Detail.Report.PlanSnapshot.FingerprintNote}}<h2>{{$.Labels.Notes}}</h2><p style="white-space:pre-wrap;overflow-wrap:anywhere">{{.}}</p>{{end}}
 {{if .Issues}}<ul class="issues">{{range .Issues}}<li>{{.}}</li>{{end}}</ul>{{end}}
 {{if .Detail.PerformanceSummary}}<h2>{{.Labels.PerformanceSummary}}</h2><p class="muted">{{.Labels.PerformanceSummaryScope}}</p><section class="grid">{{range .PerformanceMetrics}}<div class="card"><strong>{{.Value}} {{.Unit}}</strong><span>{{.Name}}</span></div>{{end}}</section>{{end}}
 {{if .Dimensions}}<h2>{{.Labels.DimensionStatistics}}</h2><p class="muted">{{.Labels.DimensionScope}}</p>

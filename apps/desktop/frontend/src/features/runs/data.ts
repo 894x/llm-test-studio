@@ -24,7 +24,7 @@ export interface StartRunTargetCommand {
   model_id: string
   channel_id: string
   case_concurrency?: number
-  fingerprint_load?: { concurrency: number; request_timeout_seconds: number }
+  fingerprint_load?: { concurrency: number; request_timeout_seconds: number; note?: string }
   connection?: PlanRunConnection
 }
 
@@ -78,6 +78,7 @@ export type WorkspaceRun = {
   job_id?: string
   protocol_comparison_id?: string
   report_id?: string
+  fingerprint_note?: string
   case_count: number
   observed_case_count: number
   entry_progress: EntryProgress[]

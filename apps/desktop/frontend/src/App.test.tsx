@@ -55,6 +55,7 @@ function desktopClient(): DesktopClient & {
     getAvailableReports: vi.fn(async (ids: string[]) => FIXTURE_REPORTS.reports.filter(report => ids.includes(report.id)).map(report => report.id)),
     getOverview: vi.fn(async () => createOverviewSnapshot(client.workspace, FIXTURE_CATALOG, FIXTURE_REPORTS)),
     getRunHistory: vi.fn(async () => ({ schema_version: 1 as const, runs: structuredClone(client.workspace.runs.filter(run => !run.job_id)), next_cursor: "" })),
+    getFingerprintRunHistory: vi.fn(async () => ({ schema_version: 1 as const, runs: [], next_cursor: "" })),
     getRunSummaries: vi.fn(async (ids: string[]) => ({ schema_version: 1 as const, runs: structuredClone(client.workspace.runs.filter(run => ids.includes(run.id))), next_cursor: "" })),
     getWorkspace: vi.fn(async () => structuredClone(client.workspace)),
     getCatalog: vi.fn(async (scope: CatalogScope) => structuredClone(selectCatalog(FIXTURE_CATALOG, scope))),
@@ -1672,6 +1673,7 @@ describe("desktop run workspace", () => {
       getDiagnostics: vi.fn(),
       openDiagnosticsDirectory: vi.fn(),
       getQuickTestHistory: vi.fn(),
+      getFingerprintRunHistory: desktopClient().getFingerprintRunHistory,
       getWorkspace: vi.fn(async () => {
         throw new Error("sk-secret from https://provider.example/v1")
       }),

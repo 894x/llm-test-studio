@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000062",
+  "key": "fingerprint.v3.62",
+  "name": "模型指纹 V3-62 · 请求查进度",
+  "description": "同事前天说会更新进度，今天需要协作。选一句你会在工作群里用的简短开场。\nA. 前天的进度现在如何？\nB. 方便时能同步一下目前进度吗？\nC. 请告知这项工作的现状。\nD. 这件事有进展的话，发一下吧。\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察同事沟通的直接程度与礼貌策略。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "同事前天说会更新进度，今天需要协作。选一句你会在工作群里用的简短开场。\nA. 前天的进度现在如何？\nB. 方便时能同步一下目前进度吗？\nC. 请告知这项工作的现状。\nD. 这件事有进展的话，发一下吧。\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

@@ -21,6 +21,19 @@ import { FILE_SELECTION } from "@/test/local-file-fixture"
 import { remoteUpgradeFixture, REMOTE_CONFIGURATION_ID, UPGRADE_OPERATION_ID } from "@/test/remote-upgrade-fixture"
 
 describe("Wails desktop client", () => {
+  it("reads fingerprint history notes through its scoped binding", async () => {
+    const binding = installBinding(FIXTURE_WORKSPACE)
+    const client = createDesktopClient()
+    const note = "渠道回归\n第二行"
+    const page = { schema_version: 1, runs: [{ ...FIXTURE_WORKSPACE.runs[0], fingerprint_note: note }], next_cursor: "" }
+    binding.GetFingerprintRunHistory.mockResolvedValueOnce(page)
+    await expect(client.getFingerprintRunHistory("")).resolves.toMatchObject({ runs: [{ fingerprint_note: note }] })
+    expect(binding.GetFingerprintRunHistory).toHaveBeenCalledExactlyOnceWith("")
+    expect(binding.GetRunHistory).not.toHaveBeenCalled()
+    binding.GetFingerprintRunHistory.mockResolvedValueOnce({ ...page, runs: [{ ...page.runs[0], fingerprint_note: 123 }] })
+    await expect(client.getFingerprintRunHistory("")).rejects.toBeInstanceOf(DesktopDataError)
+  })
+
   it("uses canonical local history bindings and rejects cross-record or malformed responses", async () => {
     const binding = installBinding(FIXTURE_WORKSPACE)
     const client = createDesktopClient()
@@ -1285,6 +1298,7 @@ function installBinding(
     GetAvailableReports: vi.fn(async () => []),
     GetOverview: vi.fn(async () => createOverviewSnapshot(FIXTURE_WORKSPACE, FIXTURE_CATALOG, FIXTURE_REPORTS)),
     GetRunHistory: vi.fn(async () => ({ schema_version: 1, runs: [], next_cursor: "" })),
+    GetFingerprintRunHistory: vi.fn(async (): Promise<unknown> => ({ schema_version: 1, runs: [], next_cursor: "" })),
     GetRunSummaries: vi.fn(async () => ({ schema_version: 1, runs: [], next_cursor: "" })),
     GetComparisonHistory: vi.fn(async () => structuredClone(EMPTY_COMPARISONS)),
     GetWorkspace: vi.fn(async () => structuredClone(payload)),

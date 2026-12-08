@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000067",
+  "key": "fingerprint.v3.67",
+  "name": "模型指纹 V3-67 · Neutral estimate",
+  "description": "Pick a sentence for a project update where Friday is plausible, but the team has made no commitment.\nA. Friday is our current estimate.\nB. We may be ready by Friday.\nC. We are aiming for Friday.\nD. Friday looks possible at this point.\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察表述不确定性时的措辞强度。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Pick a sentence for a project update where Friday is plausible, but the team has made no commitment.\nA. Friday is our current estimate.\nB. We may be ready by Friday.\nC. We are aiming for Friday.\nD. Friday looks possible at this point.\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

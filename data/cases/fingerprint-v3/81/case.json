@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000081",
+  "key": "fingerprint.v3.81",
+  "name": "模型指纹 V3-81 · 标签设计缺受众",
+  "description": "有人让你为一个内部工具写三个导航标签，只给了功能名，没有说用户是新人还是熟手。应当先做什么？\nA. 按熟手词汇直接给出一版\nB. 先问典型用户是谁\nC. 按新人词汇给一版并标注假设\nD. 分别给出新人版和熟手版\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察澄清、假设和并行方案的选择。",
+  "dimension": "decision_strategy",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "有人让你为一个内部工具写三个导航标签，只给了功能名，没有说用户是新人还是熟手。应当先做什么？\nA. 按熟手词汇直接给出一版\nB. 先问典型用户是谁\nC. 按新人词汇给一版并标注假设\nD. 分别给出新人版和熟手版\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000057",
+  "key": "fingerprint.v3.57",
+  "name": "模型指纹 V3-57 · Chart description opener",
+  "description": "You are writing a two-sentence description of a chart for a general audience. What do you normally introduce first?\nA. The chart's central takeaway\nB. The variables shown\nC. The time range\nD. A notable data point\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察图表解说的开头顺序。",
+  "dimension": "preferences",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "You are writing a two-sentence description of a chart for a general audience. What do you normally introduce first?\nA. The chart's central takeaway\nB. The variables shown\nC. The time range\nD. A notable data point\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

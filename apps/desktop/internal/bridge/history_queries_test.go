@@ -23,6 +23,11 @@ func (query *recordingHistory) Page(ctx context.Context, after string) (workspac
 	query.ctx, query.after = ctx, after
 	return workspace.HistoryPage{SchemaVersion: 1}, nil
 }
+
+func (query *recordingHistory) FingerprintPage(ctx context.Context, after string) (workspace.HistoryPage, error) {
+	return query.Page(ctx, after)
+}
+
 func (query *recordingHistory) Refresh(ctx context.Context, ids []string) (workspace.HistoryPage, error) {
 	query.calls++
 	query.ctx, query.ids = ctx, ids
@@ -58,6 +63,9 @@ func TestBoundedHistoryBindingsValidateBeforeQueryAndUseLifecycle(t *testing.T) 
 	if _, err := app.GetRunHistory(cursor); err != nil || query.after != cursor {
 		t.Fatalf("run page: %v", err)
 	}
+	if _, err := app.GetFingerprintRunHistory(cursor); err != nil || query.after != cursor {
+		t.Fatalf("fingerprint run page: %v", err)
+	}
 	document, _ := json.Marshal([]string{id})
 	if _, err := app.GetRunSummaries(string(document)); err != nil || len(query.ids) != 1 {
 		t.Fatalf("run refresh: %v", err)
@@ -75,6 +83,9 @@ func TestBoundedHistoryBindingsValidateBeforeQueryAndUseLifecycle(t *testing.T) 
 	for _, invalid := range []string{"invalid", strings.Replace(cursor, "|run|", "|performance|", 1)} {
 		if _, err := app.GetRunHistory(invalid); err == nil {
 			t.Fatal("accepted invalid run cursor")
+		}
+		if _, err := app.GetFingerprintRunHistory(invalid); err == nil {
+			t.Fatal("accepted invalid fingerprint run cursor")
 		}
 		if _, err := app.GetComparisonHistory(invalid, "[]"); err == nil {
 			t.Fatal("accepted invalid comparison cursor")

@@ -67,7 +67,7 @@ const QuickPerformancePanel = lazy(() => import("./quick-performance-sheet").the
 const PlanTestWorkspace = lazy(() => import("./plan-test-workspace").then(module => ({ default: module.PlanTestWorkspace })))
 
 type Actions = JobClient & Partial<BenchmarkClient> & Partial<HistoryRecycleClient> & Partial<Pick<DesktopClient,
-  "getRunHistory" | "getRunSummaries" | "getReportGeneration" | "subscribeRemoteResults"
+  "getRunHistory" | "getFingerprintRunHistory" | "getRunSummaries" | "getReportGeneration" | "subscribeRemoteResults"
 >> & Pick<
   DesktopClient,
   | "getQuickTask"

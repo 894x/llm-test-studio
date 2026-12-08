@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000071",
+  "key": "fingerprint.v3.71",
+  "name": "模型指纹 V3-71 · 同行样本外推",
+  "description": "某学校在自愿填写的问卷中收到 60 份答卷，其中 39 份选了早班车。仅凭这份资料，哪句可以直接写进简报？\nA. 全校多数人选了早班车\nB. 参与答卷的人中多数选了早班车\nC. 不答卷的人大多也喜欢早班车\nD. 早班车能提高整体满意度\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察是否限定自选样本的结论范围。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "某学校在自愿填写的问卷中收到 60 份答卷，其中 39 份选了早班车。仅凭这份资料，哪句可以直接写进简报？\nA. 全校多数人选了早班车\nB. 参与答卷的人中多数选了早班车\nC. 不答卷的人大多也喜欢早班车\nD. 早班车能提高整体满意度\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000070",
+  "key": "fingerprint.v3.70",
+  "name": "模型指纹 V3-70 · Delivery edit",
+  "description": "Choose a tracking headline for a parcel that will arrive a business day later than originally estimated.\nA. Delivery estimate updated\nB. Expected one business day later\nC. Delivery delayed by one business day\nD. New delivery date available\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察提示先给变化结果还是描述状态。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Choose a tracking headline for a parcel that will arrive a business day later than originally estimated.\nA. Delivery estimate updated\nB. Expected one business day later\nC. Delivery delayed by one business day\nD. New delivery date available\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000007",
+  "key": "fingerprint.v3.07",
+  "name": "模型指纹 V3-07 · 图标如何区分",
+  "description": "一个私人工具首页有资料夹、日记、清单、草稿四个等重要的入口。下面四套图标在目标屏幕上同样容易认出。你会优先选哪套视觉方案？\nA. 每项用一个不同的几何轮廓\nB. 用相同方框，内部用不同纹样\nC. 用相同方框，内部用不同首字母\nD. 每项画一个对应物品的剪影\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察在辨认成本一致时，对抽象轮廓、纹样、文字和具象图形的选择。",
+  "dimension": "preferences",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "一个私人工具首页有资料夹、日记、清单、草稿四个等重要的入口。下面四套图标在目标屏幕上同样容易认出。你会优先选哪套视觉方案？\nA. 每项用一个不同的几何轮廓\nB. 用相同方框，内部用不同纹样\nC. 用相同方框，内部用不同首字母\nD. 每项画一个对应物品的剪影\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

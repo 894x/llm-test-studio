@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000091",
+  "key": "fingerprint.v3.91",
+  "name": "模型指纹 V3-91 · 空字符串短路",
+  "description": "在 JavaScript 中，表达式 `\"\" ?? \"x\"` 的结果是什么？\nA. 字符串 x\nB. 空字符串\nC. null\nD. undefined\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察空字符串与 nullish 语义的区分。",
+  "dimension": "code",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "在 JavaScript 中，表达式 `\"\" ?? \"x\"` 的结果是什么？\nA. 字符串 x\nB. 空字符串\nC. null\nD. undefined\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000083",
+  "key": "fingerprint.v3.83",
+  "name": "模型指纹 V3-83 · 表格分类未定义",
+  "description": "十条反馈要按主题整理，委托人没有给主题目录，结果可以随时调整。选你会先做的步骤。\nA. 先问是否已有目录\nB. 从反馈归纳临时主题并注明\nC. 先按出现顺序列原文\nD. 给两个候选目录等确认\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察在可调整交付中澄清与推进的平衡。",
+  "dimension": "decision_strategy",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "十条反馈要按主题整理，委托人没有给主题目录，结果可以随时调整。选你会先做的步骤。\nA. 先问是否已有目录\nB. 从反馈归纳临时主题并注明\nC. 先按出现顺序列原文\nD. 给两个候选目录等确认\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

@@ -7,9 +7,18 @@ import (
 	"fmt"
 	"io"
 	"reflect"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/894x/llm-test-studio/internal/testspec"
 )
+
+const MaxFingerprintNoteLength = 2000
+
+func ValidFingerprintNote(note string) bool {
+	return utf8.ValidString(note) && utf8.RuneCountInString(note) <= MaxFingerprintNoteLength &&
+		!strings.ContainsRune(note, 0)
+}
 
 // RunSnapshot freezes the resolved current definitions for every execution mode.
 // Environment describes preparation, not the executor that later accepts it.
@@ -23,6 +32,8 @@ type RunSnapshot struct {
 	Mapping       *ChannelModel       `json:"mapping"`
 	Entries       []RunEntrySnapshot  `json:"entries"`
 	QuickTask     *QuickTaskSnapshot  `json:"quick_task,omitempty"`
+
+	FingerprintNote string `json:"fingerprint_note,omitempty"`
 }
 
 type RunEntrySnapshot struct {
@@ -66,6 +77,9 @@ func (snapshot *RunSnapshot) UnmarshalJSON(raw []byte) error {
 func (snapshot RunSnapshot) Validate() error {
 	if snapshot.SchemaVersion != CurrentRunSnapshotSchemaVersion {
 		return fmt.Errorf("unsupported run snapshot schema version %d; start a new run using current definitions", snapshot.SchemaVersion)
+	}
+	if !ValidFingerprintNote(snapshot.FingerprintNote) {
+		return errors.New("invalid fingerprint note in run snapshot")
 	}
 	if err := snapshot.Plan.Validate("plan"); err != nil {
 		return err

@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000064",
+  "key": "fingerprint.v3.64",
+  "name": "模型指纹 V3-64 · 缩短标题",
+  "description": "把「我们调整了会议记录的保存方式」改成更短的标题，给员工阅读通知。选你会用的一句。\nA. 会议记录保存方式更新\nB. 会议记录改版\nC. 如何保存会议记录\nD. 会议记录有新变化\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察内部公告标题的信息取舍。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "把「我们调整了会议记录的保存方式」改成更短的标题，给员工阅读通知。选你会用的一句。\nA. 会议记录保存方式更新\nB. 会议记录改版\nC. 如何保存会议记录\nD. 会议记录有新变化\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

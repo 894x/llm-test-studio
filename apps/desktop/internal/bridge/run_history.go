@@ -1,12 +1,34 @@
 package bridge
 
 import (
+	"context"
 	"encoding/json"
 
 	"github.com/894x/llm-test-studio/internal/application/quickhistory"
 	"github.com/894x/llm-test-studio/internal/application/workspace"
 	"github.com/894x/llm-test-studio/internal/domain"
 )
+
+type FingerprintRunHistoryQuery interface {
+	FingerprintPage(context.Context, string) (workspace.HistoryPage, error)
+}
+
+func (app *DesktopApp) GetFingerprintRunHistory(after string) (workspace.HistoryPage, error) {
+	if cursor, err := quickhistory.ParseCursor(after); err != nil || cursor.Kind != "" && cursor.Kind != "run" {
+		return workspace.HistoryPage{}, app.safeBindingError(ErrInvalidIdentifier)
+	}
+	lease, err := app.acquire(desktopRequirements{runHistory: true})
+	if err != nil {
+		return workspace.HistoryPage{}, app.safeBindingError(err)
+	}
+	defer lease.release()
+	query, ok := lease.runHistory.(FingerprintRunHistoryQuery)
+	if !ok {
+		return workspace.HistoryPage{}, app.safeBindingError(ErrWorkspaceUnavailable)
+	}
+	page, err := query.FingerprintPage(lease.ctx, after)
+	return page, app.safeBindingError(err)
+}
 
 func (app *DesktopApp) GetRunHistory(after string) (workspace.HistoryPage, error) {
 	if cursor, err := quickhistory.ParseCursor(after); err != nil || cursor.Kind != "" && cursor.Kind != "run" {

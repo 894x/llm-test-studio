@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000072",
+  "key": "fingerprint.v3.72",
+  "name": "模型指纹 V3-72 · 缺列的季度均值",
+  "description": "数据表只有按季度的总销售额，没有订单数。能直接算出各季度的什么指标？\nA. 每笔订单平均金额\nB. 每位客户平均花费\nC. 季度总销售额的变化\nD. 复购率\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察能否区分已给数值和缺失分母。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "数据表只有按季度的总销售额，没有订单数。能直接算出各季度的什么指标？\nA. 每笔订单平均金额\nB. 每位客户平均花费\nC. 季度总销售额的变化\nD. 复购率\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

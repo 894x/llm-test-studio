@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import PlayIcon from "lucide-react/dist/esm/icons/play.mjs"
 import RotateCwIcon from "lucide-react/dist/esm/icons/rotate-cw.mjs"
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Spinner } from "@/components/ui/spinner"
+import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import type { CatalogPlan, CatalogSnapshot, SaveQuickTestTargetCommand, SavedQuickTestTarget } from "@/features/catalog/data"
 import { PROTOCOL_LABELS } from "@/features/catalog/protocols"
@@ -25,7 +26,7 @@ import { useRunHistory, type RunHistoryClient } from "@/features/runs/use-run-hi
 import { PerformanceProfileSummary } from "./performance-profile-summary"
 import { PlanOptionPreview } from "./task-option-preview"
 import type { ComparisonSummary } from "@/features/comparisons/data"
-import { isFingerprintPlanID, MODEL_FINGERPRINT_PLAN_ID, MODEL_FINGERPRINT_SUITE_ID } from "@/features/fingerprint/data"
+import { FINGERPRINT_RUN_VERSIONS, isFingerprintPlanID, MAX_FINGERPRINT_NOTE_LENGTH, MODEL_FINGERPRINT_REPEATS } from "@/features/fingerprint/data"
 import { canCompareProtocols, canStartProtocolComparison, runnableComparisonProtocols } from "./protocol-comparison-data"
 import { ProtocolComparisonPreviewFields, ProtocolComparisonSwitch } from "./protocol-comparison-fields"
 import { useProtocolComparisonPreview } from "./use-protocol-comparison-preview"
@@ -37,11 +38,10 @@ import { QuickTestField } from "./quick-test-field"
 
 type Resource = { ready: boolean; failed: boolean; retry: () => Promise<unknown> }
 type Actions = JobClient & Partial<RunHistoryClient> & Partial<HistoryRecycleClient> &
-  Partial<Pick<DesktopClient, "getReportGeneration" | "subscribeRemoteResults" | "previewProtocolComparison">>
+  Partial<Pick<DesktopClient, "getFingerprintRunHistory" | "getReportGeneration" | "subscribeRemoteResults" | "previewProtocolComparison">>
 type PlanJob = { job: JobView; selection: StartRunTargetCommand; title: string; model: string; channel: string }
 type Observation = { job: JobView; commands: ControlView[]; controlsReady: boolean }
 const emptySelection: StartRunTargetCommand = { plan_id: "", model_id: "", channel_id: "" }
-const fingerprintMaxConcurrency = 48
 const fingerprintMaxTimeout = 600
 
 function isPositiveIntegerWithin(value: number, limit: number) {
@@ -91,6 +91,12 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
   const [connectionErrors, setConnectionErrors] = useState<Record<string, string>>({})
   const [fingerprintConcurrency, setFingerprintConcurrency] = useState("8")
   const [fingerprintTimeout, setFingerprintTimeout] = useState("30")
+  const [fingerprintNote, setFingerprintNote] = useState("")
+  const fingerprintPlans = fingerprint ? catalog.plans.filter(isFingerprintPlan) : []
+  const selectedFingerprint = FINGERPRINT_RUN_VERSIONS.find(version => version.planID === selection.plan_id) ??
+    FINGERPRINT_RUN_VERSIONS.find(version => fingerprintPlans.some(plan => plan.id === version.planID)) ??
+    FINGERPRINT_RUN_VERSIONS[0]
+  const fingerprintMaxConcurrency = selectedFingerprint.probeCount
   const probeConcurrency = Number(fingerprintConcurrency)
   const probeTimeout = Number(fingerprintTimeout)
   const validProbeConcurrency = isPositiveIntegerWithin(probeConcurrency, fingerprintMaxConcurrency)
@@ -110,14 +116,17 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
   }
   const inFlight = useRef(false)
   const end = useRef<HTMLDivElement>(null)
-  const history = useRunHistory(actions, jobs.map(entry => entry.job))
+  const historyClient = useMemo(() => fingerprint ? { ...actions, getRunHistory: actions.getFingerprintRunHistory } : actions,
+    [actions, fingerprint])
+  const history = useRunHistory(historyClient, jobs.map(entry => entry.job))
   const { refresh, refreshIDs, applyHistoryChange, loadMore, hasMore, pending: historyPending, error: historyError } = history
   const runs = history.snapshot.runs.filter(run => run.source !== "quick_task" && !run.protocol_comparison_id &&
     (!fingerprint || isFingerprintPlanID(run.plan_id)))
   const plansReady = catalogResources?.plans.ready ?? true
   const connectionsReady = catalogResources?.connections.ready ?? true
   const availablePlans = catalog.plans.filter(item => comparing ? canCompareProtocols(item.protocol) : item.protocol === connection.protocol)
-  const plan = fingerprint ? catalog.plans.find(isFingerprintPlan) : availablePlans.find(item => item.id === selection.plan_id)
+  const plan = fingerprint ? fingerprintPlans.find(item => item.id === selectedFingerprint.planID)
+    : availablePlans.find(item => item.id === selection.plan_id)
   const channel = catalog.channels.find(item => item.id === connection.channel_id)
   const preview = useProtocolComparisonPreview(actions.previewProtocolComparison, comparing ? plan?.id ?? "" : "", "")
   const comparisonReady = canStartProtocolComparison(preview.data)
@@ -250,9 +259,11 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
     inFlight.current = true
     setPending(true)
     setError("")
+    const note = fingerprintNote.trim()
     const command: StartRunTargetCommand = { plan_id: plan.id, model_id: "", channel_id: "", connection: checked.command,
       ...(hasSinglePass ? { case_concurrency: selection.case_concurrency ?? DEFAULT_CASE_CONCURRENCY } : {}),
-      ...(fingerprint ? { fingerprint_load: { concurrency: probeConcurrency, request_timeout_seconds: probeTimeout } } : {}),
+      ...(fingerprint ? { fingerprint_load: { concurrency: probeConcurrency, request_timeout_seconds: probeTimeout,
+        ...(note ? { note } : {}) } } : {}),
     }
     try {
       const job = await launchAtDefault(actions, comparing
@@ -275,7 +286,9 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
     setSelectedID(item.id)
     setError("")
     const run = runs.find(run => run.id === item.runID)
-    const submitted = jobs.find(entry => entry.job.job_id === item.jobID)
+    const submitted = jobs.find(entry => entry.job.job_id === item.jobID ||
+      (fingerprint && item.runID && entry.job.run_ids.includes(item.runID)))
+    if (fingerprint) setFingerprintNote(run?.fingerprint_note ?? submitted?.selection.fingerprint_load?.note ?? "")
     if (submitted?.selection.connection) {
       const restored = submitted.selection.connection
       const sameConnection = connection.protocol === restored.protocol && connection.base_url === restored.base_url && connection.channel_id === restored.channel_id
@@ -360,7 +373,10 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
             </Button> : null}
           </div>
           {fingerprint ? <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <p>{t("fingerprint.budget")}</p>
+            <p>{t("fingerprint.budget", {
+              probes: selectedFingerprint.probeCount, repeats: MODEL_FINGERPRINT_REPEATS,
+              requests: selectedFingerprint.probeCount * MODEL_FINGERPRINT_REPEATS,
+            })}</p>
             {!plansReady || catalogResources?.plans.failed ? <ResourceStatus resource={catalogResources?.plans} kind="plans" /> : null}
           </div> : null}
           {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
@@ -368,7 +384,16 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
             <FieldGroup>
               {comparisonEnabled ? <ProtocolComparisonSwitch checked={comparing} disabled={pending}
                 onChange={value => { setCompareProtocols(value); setConnectionErrors({}); setError("") }} /> : null}
-              {!fingerprint ? <QuickTestField id="plan-test-plan" label={t("plan.label")}
+              {fingerprint ? <QuickTestField id="fingerprint-test-version" label={t("fingerprint.version")}>
+                <SearchableSelect id="fingerprint-test-version" value={selectedFingerprint.planID}
+                  disabled={pending || !plansReady || !fingerprintPlans.length}
+                  options={FINGERPRINT_RUN_VERSIONS.filter(version => fingerprintPlans.some(plan => plan.id === version.planID))
+                    .map(version => ({ value: version.planID, label: version.label }))}
+                  onValueChange={plan_id => {
+                    setSelection(current => ({ ...current, plan_id }))
+                    setError("")
+                  }} />
+              </QuickTestField> : <QuickTestField id="plan-test-plan" label={t("plan.label")}
                 labelHint={<p id="plan-test-plan-hint" className="text-[11px] font-normal text-muted-foreground">{t("plan.hint")}</p>}>
                 <SearchableSelect id="plan-test-plan" value={selection.plan_id} disabled={pending || !plansReady}
                   aria-describedby="plan-test-plan-hint"
@@ -385,7 +410,7 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
                     if (selected) updateConnection({ protocol: selected.protocol })
                     setSelection({ plan_id, model_id: "", channel_id: "", case_concurrency: DEFAULT_CASE_CONCURRENCY }); setError("")
                   }} />
-              </QuickTestField> : null}
+              </QuickTestField>}
               {plansReady && (fingerprint || selection.plan_id) && !plan ? <Alert variant="destructive">
                 <AlertDescription>{t(fingerprint ? "fingerprint.missingPlan" : "plan.missingPlan")}</AlertDescription>
               </Alert> : null}
@@ -417,6 +442,10 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
                     onChange={event => setFingerprintTimeout(event.target.value)} />
                 </QuickTestField>
               </div> : null}
+              {fingerprint ? <QuickTestField id="fingerprint-test-note" label={t("fingerprint.note")}>
+                <Textarea id="fingerprint-test-note" className="max-h-36 resize-none" value={fingerprintNote}
+                  maxLength={MAX_FINGERPRINT_NOTE_LENGTH} disabled={pending} onChange={event => setFingerprintNote(event.target.value)} />
+              </QuickTestField> : null}
             </FieldGroup>
             <div className="flex justify-end"><Button type="submit" disabled={pending || controlPending || !plansReady ||
               !connectionsReady || !plan || invalidFingerprintLoad || (comparing && !comparisonReady)}>
@@ -433,11 +462,12 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
 
 function isFingerprintPlan(plan: CatalogPlan): boolean {
   const [entry] = plan.entries
-  const isBuiltIn = plan.builtin && plan.id === MODEL_FINGERPRINT_PLAN_ID && plan.protocol === "openai-chat"
+  const version = FINGERPRINT_RUN_VERSIONS.find(item => item.planID === plan.id)
+  if (!version || !plan.builtin || plan.protocol !== "openai-chat") return false
   const hasFingerprintSuite = plan.entries.length === 1 && entry?.target_kind === "suite" &&
-    entry.target_id === MODEL_FINGERPRINT_SUITE_ID && entry.case_count === 48
-  return Boolean(isBuiltIn && hasFingerprintSuite && entry.load_mode === "fixed_concurrency" &&
-    entry.request_count === 240 && entry.concurrency === 1 && entry.warmup_count === 0)
+    entry.target_id === version.suiteID && entry.case_count === version.probeCount
+  return hasFingerprintSuite && entry.load_mode === "fixed_concurrency" &&
+    entry.request_count === version.probeCount * MODEL_FINGERPRINT_REPEATS && entry.concurrency === 1 && entry.warmup_count === 0
 }
 
 function PlanJobObserver({ client, jobID, onChange }: { client: JobClient; jobID: string; onChange: (job: JobView, commands?: ControlView[]) => void }) {

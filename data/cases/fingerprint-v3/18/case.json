@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000018",
+  "key": "fingerprint.v3.18",
+  "name": "模型指纹 V3-18 · A tentative meeting note",
+  "description": "Someone says, “If an example would help, we have a spare slide.” You are writing one line in the meeting notes. Which wording would you use?\nA. If we need an example, a spare slide is available.\nB. A spare slide is available for a possible example.\nC. An example could go on the spare slide if useful.\nD. The spare slide remains an option for adding an example.\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察保留可选承诺时，优先写条件、资源、行动还是备选项。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Someone says, “If an example would help, we have a spare slide.” You are writing one line in the meeting notes. Which wording would you use?\nA. If we need an example, a spare slide is available.\nB. A spare slide is available for a possible example.\nC. An example could go on the spare slide if useful.\nD. The spare slide remains an option for adding an example.\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

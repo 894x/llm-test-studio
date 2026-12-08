@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
+	fingerprintbundle "github.com/894x/llm-test-studio/data/fingerprints"
 	"github.com/894x/llm-test-studio/internal/application/reporting"
-	"github.com/894x/llm-test-studio/internal/casecodec"
 	"github.com/894x/llm-test-studio/internal/domain"
 	"github.com/894x/llm-test-studio/internal/testspec"
 )
@@ -28,10 +28,7 @@ func TestCandidateRanksShareTheDisplayedScore(t *testing.T) {
 
 func TestV2WithoutReferencesDoesNotUseArchivedReferences(t *testing.T) {
 	root := t.TempDir()
-	service, err := New(root)
-	if err != nil {
-		t.Fatal(err)
-	}
+	service := v2TestService(t, root)
 	writeEmptyReference(t, service.path, service)
 	service.bundled = []Snapshot{}
 	library, err := service.Snapshot()
@@ -64,12 +61,34 @@ func TestV2WithoutReferencesDoesNotUseArchivedReferences(t *testing.T) {
 
 }
 
-func TestArchivedV1ReportUsesOnlyV1References(t *testing.T) {
+func TestV3ProbeReplacementsPreservePositionsAndCategories(t *testing.T) {
 	service, err := New(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	archive := samplingReport(t, service.archived, 1, "A")
+	v2 := service.historical[fingerprintbundle.SuiteID]
+	replaced := map[int]bool{7: true, 12: true, 15: true, 16: true, 18: true, 22: true, 27: true, 28: true, 45: true}
+	for index, oldProbe := range v2.probes {
+		number := index + 1
+		probe := service.probes[index]
+		if !replaced[number] {
+			if probe != oldProbe {
+				t.Errorf("V3 probe %02d should reuse %s, got %s", number, oldProbe.ID, probe.ID)
+			}
+			continue
+		}
+		wantID := fmt.Sprintf("89400000-2026-5f30-8000-%012d", number)
+		matches := probe.ID == wantID && probe.Category == oldProbe.Category && probe.Prompt != oldProbe.Prompt
+		if !matches {
+			t.Errorf("V3 probe %02d did not replace %s in category %s", number, oldProbe.ID, oldProbe.Category)
+		}
+	}
+}
+
+func TestArchivedV1ReportUsesOnlyV1References(t *testing.T) {
+	service := v2TestService(t, t.TempDir())
+	archived := service.historical[fingerprintbundle.ArchivedSuiteID]
+	archive := samplingReport(t, archived, 1, "A")
 	result, err := service.Inspect(t.Context(), archive, true)
 	if err != nil || !result.Compatible || !result.Complete || result.ValidSamples != 240 ||
 		result.Reference.LibraryVersion != "1" || result.CanRecord || result.Recorded || len(result.Candidates) != 2 {
@@ -85,7 +104,7 @@ func TestArchivedV1ReportUsesOnlyV1References(t *testing.T) {
 	if referenceSizes["deepseek-flash"] != 960 || referenceSizes["kimi-k3.1-pro"] != 240 {
 		t.Fatalf("incorrect archived baselines: %v", referenceSizes)
 	}
-	if _, err := os.Stat(service.archived.path); !os.IsNotExist(err) {
+	if _, err := os.Stat(archived.path); !os.IsNotExist(err) {
 		t.Fatalf("reading an archived report wrote a baseline: %v", err)
 	}
 
@@ -103,23 +122,20 @@ func TestArchivedV1ReportUsesOnlyV1References(t *testing.T) {
 	}
 }
 
-func TestV2RanksKimiAndDeepSeekFromTheBundledBaselines(t *testing.T) {
-	service, err := New(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
+func TestV2RanksAllBundledOfficialBaselines(t *testing.T) {
+	service := v2TestService(t, t.TempDir())
 	library, err := service.Snapshot()
 	if err != nil {
 		t.Fatal(err)
 	}
 	var kimi Snapshot
 	for _, reference := range library.References {
-		if reference.Model == "kimi-k3.1-pro" {
+		if reference.Model == "kimi-k3" {
 			kimi = reference
 		}
 	}
 	if kimi.LibraryVersion != "2" || kimi.ReferenceSamples != 240 || len(kimi.Probes) != 48 {
-		t.Fatalf("expected 240 V2 Kimi samples: %+v", kimi.Profile)
+		t.Fatalf("expected 240 V2 Kimi K3 samples: %+v", kimi.Profile)
 	}
 
 	report := samplingReport(t, service.referenceLibrary, 1, "A")
@@ -139,16 +155,24 @@ func TestV2RanksKimiAndDeepSeekFromTheBundledBaselines(t *testing.T) {
 		}
 	}
 	result, err := service.Inspect(t.Context(), report, false)
-	if err != nil || !result.Complete || !result.Compatible || len(result.Candidates) < 2 {
-		t.Fatalf("expected both V2 candidates: %+v, %v", result.Candidates, err)
+	validResult := result.Complete && result.Compatible && len(result.Candidates) == len(library.References)
+	if err != nil || !validResult {
+		t.Fatalf("expected all %d V2 candidates: %+v, %v", len(library.References), result.Candidates, err)
 	}
 	scores := map[string]CandidateScore{}
 	for _, candidate := range result.Candidates {
 		scores[candidate.Model] = candidate
 	}
-	kimiScore := scores["kimi-k3.1-pro"]
+	for _, reference := range library.References {
+		if scores[reference.Model].ReferenceSamples != reference.ReferenceSamples {
+			t.Errorf("missing or incomplete score for %q", reference.Model)
+		}
+	}
+	kimiScore := scores["kimi-k3"]
+	proScore := scores["kimi-k3.1-pro"]
 	deepSeekScore := scores["deepseek-flash"]
 	if kimiScore.Rank != 1 || kimiScore.Similarity != 100 || kimiScore.ReferenceSamples != 240 ||
+		proScore.ReferenceSamples != 240 || proScore.Similarity >= kimiScore.Similarity ||
 		deepSeekScore.ReferenceSamples != 240 || deepSeekScore.Similarity >= kimiScore.Similarity {
 		t.Fatalf("unexpected V2 candidate ranking: %+v", result.Candidates)
 	}
@@ -162,20 +186,20 @@ func TestReferenceFromArchivedReports(t *testing.T) {
 	}
 	writeEmptyReference(t, service.path, service)
 	empty, err := service.Snapshot()
-	if err != nil || len(empty.Probes) != 48 || empty.ReferenceSamples != 0 {
+	if err != nil || len(empty.Probes) != 96 || empty.ReferenceSamples != 0 {
 		t.Fatalf("empty reference: %+v, %v", empty.Profile, err)
 	}
 	detail := samplingReport(t, service.referenceLibrary, 1, " b. ")
 	look, err := service.Inspect(t.Context(), detail, false)
-	if err != nil || !look.CanRecord || look.ValidSamples != 240 {
+	if err != nil || !look.CanRecord || look.ValidSamples != 480 {
 		t.Fatalf("complete official sample: %+v, %v", look, err)
 	}
 	saved, err := service.Inspect(t.Context(), detail, true)
-	if err != nil || !saved.Recorded || saved.Reference.ReferenceSamples != 240 {
+	if err != nil || !saved.Recorded || saved.Reference.ReferenceSamples != 480 {
 		t.Fatalf("record official sample: %+v, %v", saved, err)
 	}
 	again, err := service.Inspect(t.Context(), detail, true)
-	if err != nil || !again.Recorded || again.Reference.ReferenceSamples != 240 {
+	if err != nil || !again.Recorded || again.Reference.ReferenceSamples != 480 {
 		t.Fatalf("idempotent record: %+v, %v", again, err)
 	}
 	batchesNeeded := service.profile.ReferenceSamplesPerProbe / service.profile.SamplesPerProbe
@@ -216,13 +240,13 @@ func TestReferenceFromArchivedReports(t *testing.T) {
 	alternate := reference.Snapshot
 	alternate.Model = "synthetic-reference"
 	for i := range alternate.Probes {
-		alternate.Probes[i].Counts = Counts{20}
+		alternate.Probes[i].Counts = Counts{perProbe}
 	}
 	reopened.bundled = []Snapshot{alternate}
 	ranked, err := reopened.Inspect(t.Context(), compare, false)
 	if err != nil || len(ranked.Candidates) != 2 || ranked.Candidates[0].Model != alternate.Model ||
 		ranked.Candidates[0].Similarity != 100 || ranked.Candidates[1].Similarity != 0 {
-		t.Fatalf("same archived samples should be ranked against both V2 references: %+v, %v", ranked.Candidates, err)
+		t.Fatalf("same archived samples should be ranked against both V3 references: %+v, %v", ranked.Candidates, err)
 	}
 }
 
@@ -275,7 +299,7 @@ func TestRejectsIncompatibleOrIncompleteReportAndCorruptReference(t *testing.T) 
 	detail.RequestResults[0].Observation.Response = json.RawMessage(`{"choices":[{"finish_reason":"length"}]}`)
 	detail.RequestResults[1].Dimensions["phase"] = "warmup"
 	incomplete, err := service.Inspect(t.Context(), detail, true)
-	if err != nil || !incomplete.Compatible || incomplete.Complete || incomplete.CanRecord || incomplete.ValidSamples != 238 ||
+	if err != nil || !incomplete.Compatible || incomplete.Complete || incomplete.CanRecord || incomplete.ValidSamples != 478 ||
 		incomplete.ProbeCounts[service.probes[0].ID] != (Counts{4: 3}) {
 		t.Fatalf("incomplete sample: compatible=%v complete=%v valid=%d count=%v, %v",
 			incomplete.Compatible, incomplete.Complete, incomplete.ValidSamples,
@@ -303,6 +327,16 @@ func TestRejectsIncompatibleOrIncompleteReportAndCorruptReference(t *testing.T) 
 	}
 }
 
+func v2TestService(t *testing.T, root string) *Service {
+	t.Helper()
+	service, err := New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.referenceLibrary = service.historical[fingerprintbundle.SuiteID]
+	return service
+}
+
 func writeEmptyReference(t *testing.T, path string, service *Service) {
 	t.Helper()
 	raw, err := json.Marshal(state{
@@ -321,25 +355,23 @@ func samplingReport(t *testing.T, library *referenceLibrary, run int, answer str
 	runID := fmt.Sprintf("755c96c4-ba6b-434a-85d3-%012d", run)
 	entry := domain.RunEntrySnapshot{
 		EntryID: "local-test-entry", TargetID: library.profile.SuiteID,
-		Load:            domain.LoadProfile{Mode: domain.LoadFixedConcurrency, Concurrency: 1, RequestCount: 240},
+		Load: domain.LoadProfile{
+			Mode: domain.LoadFixedConcurrency, Concurrency: 1,
+			RequestCount: uint64(len(library.probes) * library.profile.SamplesPerProbe),
+		},
 		CaseDefinitions: []domain.TestCase{},
 	}
 	results := []domain.Result{}
-	probes, err := library.probeDocuments()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for index, raw := range probes {
-		path := fmt.Sprintf("fingerprint-v%s/%02d/case.json", library.profile.LibraryVersion, index+1)
-		testCase, err := casecodec.DecodeFilesystemCase(path, raw)
-		if err != nil {
-			t.Fatal(err)
-		}
-		entry.CaseDefinitions = append(entry.CaseDefinitions, testCase)
-		for range 5 {
+	for _, probe := range library.probes {
+		entry.CaseDefinitions = append(entry.CaseDefinitions, domain.TestCase{
+			EntityMeta: domain.EntityMeta{ID: probe.ID}, Definitions: map[domain.Protocol]json.RawMessage{
+				library.profile.Protocol: bytes.Clone(library.specs[probe.ID]),
+			},
+		})
+		for range library.profile.SamplesPerProbe {
 			status := 200
 			results = append(results, domain.Result{
-				EntryID: entry.EntryID, CaseID: testCase.ID, RunID: runID,
+				EntryID: entry.EntryID, CaseID: probe.ID, RunID: runID,
 				ExecutionStatus: domain.ExecutionCompleted, Dimensions: map[string]string{"phase": "measured"},
 				Observation: &testspec.Observation{
 					HTTPStatus: &status, Text: &answer,

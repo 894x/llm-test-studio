@@ -14,6 +14,7 @@ export function fingerprintReportJSON(report: ReportSummary, inspection: Fingerp
       run_status: report.run_status,
       model_name: report.model_name,
       channel_name: report.channel_name,
+      ...(inspection.note ? { note: inspection.note } : {}),
     },
     fingerprint: {
       library_version: reference.library_version,

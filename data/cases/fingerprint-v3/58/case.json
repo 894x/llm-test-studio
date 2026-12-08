@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000058",
+  "key": "fingerprint.v3.58",
+  "name": "模型指纹 V3-58 · Library sorting",
+  "description": "A reading diary has four equally usable default sort orders. Pick the one you would ship.\nA. Most recently finished\nB. Title\nC. Personal rating\nD. Author\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察对近期性、索引或评价的重视。",
+  "dimension": "preferences",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A reading diary has four equally usable default sort orders. Pick the one you would ship.\nA. Most recently finished\nB. Title\nC. Personal rating\nD. Author\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

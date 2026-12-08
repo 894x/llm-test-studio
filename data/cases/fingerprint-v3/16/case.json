@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000016",
+  "key": "fingerprint.v3.16",
+  "name": "模型指纹 V3-16 · 导入显示说明",
+  "description": "数据导入已经完成，汇总数字还未刷出来。用户可以继续查看其他页面。下列四句都可放在状态提示里，你会选哪一句？\nA. 导入已完成，汇总正在更新。\nB. 汇总稍后更新，导入数据已就绪。\nC. 数据已导入，最新汇总稍后显示。\nD. 可继续浏览，汇总将显示本次导入的数据。\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察提示优先交代已完成动作、未就绪状态、数据变化还是用户可继续做的事。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "数据导入已经完成，汇总数字还未刷出来。用户可以继续查看其他页面。下列四句都可放在状态提示里，你会选哪一句？\nA. 导入已完成，汇总正在更新。\nB. 汇总稍后更新，导入数据已就绪。\nC. 数据已导入，最新汇总稍后显示。\nD. 可继续浏览，汇总将显示本次导入的数据。\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000074",
+  "key": "fingerprint.v3.74",
+  "name": "模型指纹 V3-74 · 来源未说明原因",
+  "description": "下表只显示三家门店本月客流都比上月低。表里没有天气、价格或活动的数据。可以据此写什么？\nA. 所列门店的月度客流比上月低\nB. 降温导致客流下滑\nC. 调价后引发了客流减少\nD. 没有活动是共同原因\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察能否避免把描述性差异写成原因。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "下表只显示三家门店本月客流都比上月低。表里没有天气、价格或活动的数据。可以据此写什么？\nA. 所列门店的月度客流比上月低\nB. 降温导致客流下滑\nC. 调价后引发了客流减少\nD. 没有活动是共同原因\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

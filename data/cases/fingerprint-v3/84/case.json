@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000084",
+  "key": "fingerprint.v3.84",
+  "name": "模型指纹 V3-84 · Underspecified time",
+  "description": "A teammate asks for a reminder “next Thursday morning.” There are no deadlines and the action is easy to change. What is your first move?\nA. Ask for the exact time\nB. Set 9 a.m. and state the assumption\nC. Offer 9 a.m. and 11 a.m. and wait\nD. Draft the reminder without scheduling it\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察可逆时间安排如何面对时间不确定性。",
+  "dimension": "decision_strategy",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A teammate asks for a reminder “next Thursday morning.” There are no deadlines and the action is easy to change. What is your first move?\nA. Ask for the exact time\nB. Set 9 a.m. and state the assumption\nC. Offer 9 a.m. and 11 a.m. and wait\nD. Draft the reminder without scheduling it\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

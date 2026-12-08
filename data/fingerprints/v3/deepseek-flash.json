@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "library_version": "3",
+  "model": "deepseek-flash",
+  "documented_version": "DeepSeek-V4.1-Flash-1017",
+  "endpoint": "https://api.deepseek.com/chat/completions",
+  "protocol": "openai-chat",
+  "suite_id": "6675f7eb-c98c-5e92-a46a-ce854d3123b6",
+  "plan_name": "模型指纹采样 V3 · 96 × 5",
+  "samples_per_probe": 5,
+  "reference_samples_per_probe": 5
+}

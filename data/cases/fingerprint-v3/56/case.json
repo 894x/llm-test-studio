@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000056",
+  "key": "fingerprint.v3.56",
+  "name": "模型指纹 V3-56 · First sample",
+  "description": "A small writing tool needs one example project for its welcome screen. Which do you choose?\nA. A personal journal entry\nB. A neighborhood event announcement\nC. A short project brief\nD. A recipe with notes\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察默认示例题材。",
+  "dimension": "preferences",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A small writing tool needs one example project for its welcome screen. Which do you choose?\nA. A personal journal entry\nB. A neighborhood event announcement\nC. A short project brief\nD. A recipe with notes\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

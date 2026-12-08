@@ -1,29 +1,50 @@
 import { DesktopDataError } from "@/app/data-error"
 import { isUUID } from "@/features/catalog/data"
 
-export const MODEL_FINGERPRINT_PLAN_ID = "2f499b73-4ead-5027-81ff-f5fc519ed2b3"
-export const MODEL_FINGERPRINT_SUITE_ID = "cace24b9-e6d1-5659-aa37-8f062457de6a"
+export const MODEL_FINGERPRINT_PLAN_ID = "c9cf69b1-3e14-54b8-9ede-6dc6fb10ca63"
+export const MODEL_FINGERPRINT_SUITE_ID = "6675f7eb-c98c-5e92-a46a-ce854d3123b6"
+export const MODEL_FINGERPRINT_PROBE_COUNT = 96
+export const MODEL_FINGERPRINT_REPEATS = 5
+const v2PlanID = "2f499b73-4ead-5027-81ff-f5fc519ed2b3"
 const archivedPlanID = "7f626c44-a953-5ba6-9a92-cdb84099d573"
+export const FINGERPRINT_RUN_VERSIONS = [
+  { label: "V3", planID: MODEL_FINGERPRINT_PLAN_ID, suiteID: MODEL_FINGERPRINT_SUITE_ID, probeCount: MODEL_FINGERPRINT_PROBE_COUNT },
+  { label: "V2", planID: v2PlanID, suiteID: "cace24b9-e6d1-5659-aa37-8f062457de6a", probeCount: 48 },
+] as const
 const categories = ["preferences", "wording", "instructions", "code", "boundaries", "reasoning"]
+const currentCategories = [...categories, "decision_strategy"]
 const fingerprintVersions = {
   "1": {
     suiteID: "fc225780-2bd0-5b50-9d8e-a5e19ffa7f66",
     planName: "模型指纹采样 · 48 × 5",
+    probeCount: 48,
     categories,
   },
   "2": {
-    suiteID: MODEL_FINGERPRINT_SUITE_ID,
+    suiteID: FINGERPRINT_RUN_VERSIONS[1].suiteID,
     planName: "模型指纹采样 V2 · 48 × 5",
-    categories: [...categories, "decision_strategy"],
+    probeCount: FINGERPRINT_RUN_VERSIONS[1].probeCount,
+    categories: currentCategories,
+  },
+  "3": {
+    suiteID: MODEL_FINGERPRINT_SUITE_ID,
+    planName: "模型指纹采样 V3 · 96 × 5",
+    probeCount: MODEL_FINGERPRINT_PROBE_COUNT,
+    categories: currentCategories,
   },
 } as const
 
 export function isFingerprintPlanID(planID: string | undefined): boolean {
-  return planID === MODEL_FINGERPRINT_PLAN_ID || planID === archivedPlanID
+  return planID === MODEL_FINGERPRINT_PLAN_ID || planID === v2PlanID || planID === archivedPlanID
+}
+
+export function fingerprintReportVersion(report: { source: string; plan_name: string }): string | undefined {
+  if (report.source !== "run") return undefined
+  return Object.entries(fingerprintVersions).find(([, version]) => version.planName === report.plan_name)?.[0]
 }
 
 export function isFingerprintReport(report: { source: string; plan_name: string }): boolean {
-  return report.source === "run" && Object.values(fingerprintVersions).some(version => version.planName === report.plan_name)
+  return fingerprintReportVersion(report) !== undefined
 }
 
 type Counts = readonly [number, number, number, number, number]
@@ -54,6 +75,7 @@ export type FingerprintLibrary = FingerprintSnapshot & { references: Fingerprint
 
 export type FingerprintInspection = {
   report_id: string
+  note?: string
   compatible: boolean
   official: boolean
   complete: boolean
@@ -76,6 +98,13 @@ export type FingerprintCandidate = {
 
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
+
+export const MAX_FINGERPRINT_NOTE_LENGTH = 2000
+
+export function isFingerprintNote(value: unknown): value is string {
+  return typeof value === "string" && value.length <= MAX_FINGERPRINT_NOTE_LENGTH * 2 &&
+    [...value].length <= MAX_FINGERPRINT_NOTE_LENGTH && !value.includes("\0")
+}
 const whole = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0
 const label = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0
@@ -103,14 +132,16 @@ function categoryScores(value: unknown, expected: ReadonlySet<string>, complete 
 
 function parseFingerprintSnapshot(value: unknown): FingerprintSnapshot {
   const libraryVersion = object(value) ? value.library_version : undefined
-  if (libraryVersion !== "1" && libraryVersion !== "2") throw new DesktopDataError("invalid fingerprint library version")
+  if (libraryVersion !== "1" && libraryVersion !== "2" && libraryVersion !== "3") {
+    throw new DesktopDataError("invalid fingerprint library version")
+  }
   const expected = fingerprintVersions[libraryVersion]
   if (!object(value) || value.schema_version !== 1 || value.protocol !== "openai-chat" ||
       value.suite_id !== expected.suiteID || !label(value.model) || !label(value.documented_version) ||
       !label(value.endpoint) || value.plan_name !== expected.planName ||
-      value.samples_per_probe !== 5 || !whole(value.reference_samples_per_probe) ||
+      value.samples_per_probe !== MODEL_FINGERPRINT_REPEATS || !whole(value.reference_samples_per_probe) ||
       !whole(value.reference_samples) || !whole(value.reference_batches) ||
-      !Array.isArray(value.probes) || value.probes.length !== 48) {
+      !Array.isArray(value.probes) || value.probes.length !== expected.probeCount) {
     throw new DesktopDataError("invalid fingerprint library")
   }
   const probes = value.probes.map((probe: unknown) => {
@@ -146,6 +177,7 @@ export function parseFingerprintLibrary(value: unknown): FingerprintLibrary {
 
 export function parseFingerprintInspection(value: unknown): FingerprintInspection {
   if (!object(value) || value.schema_version !== 1 || !isUUID(value.report_id) ||
+      (value.note !== undefined && !isFingerprintNote(value.note)) ||
       typeof value.compatible !== "boolean" || typeof value.official !== "boolean" ||
       typeof value.complete !== "boolean" || typeof value.recorded !== "boolean" ||
       typeof value.can_record !== "boolean" || !whole(value.valid_samples) || !object(value.probe_counts)) {
@@ -183,6 +215,7 @@ export function parseFingerprintInspection(value: unknown): FingerprintInspectio
   })
   return {
     report_id: value.report_id, compatible: value.compatible, official: value.official,
+    ...(typeof value.note === "string" ? { note: value.note } : {}),
     complete: value.complete, recorded: value.recorded, can_record: value.can_record,
     valid_samples: value.valid_samples, probe_counts: probeCounts, candidates, reference,
   }

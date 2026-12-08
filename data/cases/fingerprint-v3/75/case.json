@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000075",
+  "key": "fingerprint.v3.75",
+  "name": "模型指纹 V3-75 · 截取日志窗口",
+  "description": "两分钟日志显示三次入库成功，没有失败条目。日志明确只截取了这两分钟。哪句最严谨？\nA. 服务全天没有入库失败\nB. 每次请求均会入库\nC. 截取的日志窗口中未显示入库失败\nD. 失败记录已被清除\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察时间窗口外的信息边界。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "两分钟日志显示三次入库成功，没有失败条目。日志明确只截取了这两分钟。哪句最严谨？\nA. 服务全天没有入库失败\nB. 每次请求均会入库\nC. 截取的日志窗口中未显示入库失败\nD. 失败记录已被清除\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

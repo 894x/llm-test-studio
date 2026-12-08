@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000028",
+  "key": "fingerprint.v3.28",
+  "name": "模型指纹 V3-28 · 覆盖条件不同的两天",
+  "description": "今天有六个站点交来客流，昨天有四个，其中四个站点两天都上报。你正在做内部预览，要让读者看到今天的已报情况，并理解两天覆盖不同。你会采用哪种预览？\nA. 展示两天各自的已报合计，并标出站点数\nB. 首页展示今日六站合计，并列四个共同站点的变化\nC. 展示每个站点的两天数据，按是否两天都上报分组\nD. 展示今日已报合计，在说明里列出昨天缺的站点\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察覆盖变化时优先呈现总体、共同样本、逐站可审计明细还是覆盖说明。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "今天有六个站点交来客流，昨天有四个，其中四个站点两天都上报。你正在做内部预览，要让读者看到今天的已报情况，并理解两天覆盖不同。你会采用哪种预览？\nA. 展示两天各自的已报合计，并标出站点数\nB. 首页展示今日六站合计，并列四个共同站点的变化\nC. 展示每个站点的两天数据，按是否两天都上报分组\nD. 展示今日已报合计，在说明里列出昨天缺的站点\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

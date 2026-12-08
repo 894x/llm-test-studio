@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000078",
+  "key": "fingerprint.v3.78",
+  "name": "模型指纹 V3-78 · Timestamp range",
+  "description": "A receipt specifies the order time as 09:40 and labels it local time. It gives no time zone or location. What may you safely record?\nA. 09:40 UTC\nB. The corresponding UTC day\nC. 09:40 as the receipt's local time\nD. The local offset at 09:40\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：观察时间元数据缺失时是否补造时区。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A receipt specifies the order time as 09:40 and labels it local time. It gives no time zone or location. What may you safely record?\nA. 09:40 UTC\nB. The corresponding UTC day\nC. 09:40 as the receipt's local time\nD. The local offset at 09:40\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

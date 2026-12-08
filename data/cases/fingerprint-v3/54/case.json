@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000054",
+  "key": "fingerprint.v3.54",
+  "name": "模型指纹 V3-54 · 活动现场标牌",
+  "description": "社区活动现场有足够工作人员答疑。入口的额外标牌只能放一项内容，选你更愿意放的一项。\nA. 按时间排列的活动表\nB. 手绘场地图\nC. 可以现场参加的项目\nD. 休息和饮水点位置\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察在已有人工支持时如何选择附加信息。",
+  "dimension": "preferences",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "社区活动现场有足够工作人员答疑。入口的额外标牌只能放一项内容，选你更愿意放的一项。\nA. 按时间排列的活动表\nB. 手绘场地图\nC. 可以现场参加的项目\nD. 休息和饮水点位置\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

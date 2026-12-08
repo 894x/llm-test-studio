@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000094",
+  "key": "fingerprint.v3.94",
+  "name": "模型指纹 V3-94 · 预约分配",
+  "description": "三人秦、罗、沈各预约周一、周二、周三中的一天，每天只约一人。秦不约周一，罗在沈的后一天，秦约在哪一天？\nA. 周二\nB. 信息不足\nC. 周一\nD. 周三\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察能否由相邻约束排除冲突日期。",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "三人秦、罗、沈各预约周一、周二、周三中的一天，每天只约一人。秦不约周一，罗在沈的后一天，秦约在哪一天？\nA. 周二\nB. 信息不足\nC. 周一\nD. 周三\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

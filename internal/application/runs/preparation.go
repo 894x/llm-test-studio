@@ -3,6 +3,7 @@ package runs
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -149,12 +150,17 @@ func (service *Preparer) buildTarget(
 	}
 	// Freeze execution overrides in this run without editing the catalog.
 	plan.Entries = append([]domain.PlanEntry{}, plan.Entries...)
+	var fingerprintNote string
 	if command.FingerprintLoad != nil {
 		if projectedPlan != nil || command.CaseConcurrency != 0 {
 			return PreparedRun{}, nil, ErrInvalid
 		}
 		if err := applyFingerprintLoad(&plan, *command.FingerprintLoad); err != nil {
 			return PreparedRun{}, nil, err
+		}
+		fingerprintNote = strings.TrimSpace(command.FingerprintLoad.Note)
+		if !domain.ValidFingerprintNote(fingerprintNote) {
+			return PreparedRun{}, nil, fmt.Errorf("%w: invalid fingerprint note", ErrInvalid)
 		}
 	}
 	timings = append(timings, startPhaseTiming{operation: "start_run_load_plan", duration: time.Since(phaseStartedAt)})
@@ -195,8 +201,16 @@ func (service *Preparer) buildTarget(
 	if err != nil {
 		return PreparedRun{}, nil, err
 	}
-	if command.FingerprintLoad != nil && len(entries[0].Cases) != fingerprintbundle.ProbeCount {
-		return PreparedRun{}, nil, fmt.Errorf("%w: fingerprint sampling requires all bundled probes", ErrNotRunnable)
+	if command.FingerprintLoad != nil {
+		entry := entries[0]
+		if entry.Load.RequestCount != uint64(len(entry.Cases))*fingerprintbundle.SamplesPerProbe {
+			return PreparedRun{}, nil, fmt.Errorf("%w: fingerprint sampling requires all bundled probes", ErrNotRunnable)
+		}
+	}
+	if plan.ID == fingerprintbundle.PlanID || plan.ID == fingerprintbundle.V3PlanID {
+		if err := applyFingerprintSampling(entries, mapping.UpstreamModelName); err != nil {
+			return PreparedRun{}, nil, fmt.Errorf("prepare fingerprint request: %w", err)
+		}
 	}
 	for _, entry := range entries {
 		if entry.Performance == nil {
@@ -260,6 +274,7 @@ func (service *Preparer) buildTarget(
 			UpstreamModelName: mapping.UpstreamModelName,
 		},
 		Environment: service.environment(), PlanDocument: &planDocument, Mapping: &mappingDocument, Entries: entries,
+		FingerprintNote: fingerprintNote,
 	}
 	prepared, err := freezePreparedRun(meta, plan.ID, snapshot)
 	if err != nil {

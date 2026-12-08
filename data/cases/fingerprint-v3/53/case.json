@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f30-8000-000000000053",
+  "key": "fingerprint.v3.53",
+  "name": "模型指纹 V3-53 · 新菜谱入口",
+  "description": "菜谱应用给新手提供四个等长入口。首次打开只能默认突出一个，选你会突出哪一个。\nA. 按现有食材找\nB. 按菜系找\nC. 按预计用时找\nD. 按操作步骤数找\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察新手入口优先使用的筛选维度。",
+  "dimension": "preferences",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "菜谱应用给新手提供四个等长入口。首次打开只能默认突出一个，选你会突出哪一个。\nA. 按现有食材找\nB. 按菜系找\nC. 按预计用时找\nD. 按操作步骤数找\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}
