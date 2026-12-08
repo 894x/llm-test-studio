@@ -24,6 +24,7 @@ export interface StartRunTargetCommand {
   model_id: string
   channel_id: string
   case_concurrency?: number
+  fingerprint_load?: { concurrency: number; request_timeout_seconds: number }
   connection?: PlanRunConnection
 }
 

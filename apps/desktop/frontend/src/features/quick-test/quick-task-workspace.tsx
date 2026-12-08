@@ -23,14 +23,6 @@ import { useJobObservation } from "@/features/jobs/use-job-observation"
 import { LocalFileInput } from "./local-file-input"
 import { DesktopClientError, publicDesktopErrorMessage, type DesktopClient } from "@/app/desktop-client"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import {
-  Autocomplete,
-  AutocompleteContent,
-  AutocompleteEmpty,
-  AutocompleteInput,
-  AutocompleteItem,
-  AutocompleteList,
-} from "@/components/ui/autocomplete"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty"
@@ -65,7 +57,8 @@ import { ProtocolComparisonPreviewFields, ProtocolComparisonSwitch } from "./pro
 import { useProtocolComparisonPreview } from "./use-protocol-comparison-preview"
 import { protocolBatchItems } from "./protocol-batch-history"
 import { QuickTestHistory, type QuickTestHistoryItem } from "./quick-test-history"
-import { ModelIcon, ProtocolIcon } from "./model-icon"
+import { ProtocolIcon } from "./model-icon"
+import { ModelSelector } from "./model-selector"
 import type { HistoryChanged, HistoryVisibilityChange } from "@/features/history-recycle/data"
 import { RecycleHistoryButton, type HistoryRecycleClient } from "@/features/history-recycle/recycle-history-button"
 import { historyVisibility } from "@/features/history-recycle/visibility"
@@ -119,6 +112,7 @@ function performanceProfile({
 type QuickTaskWorkspaceProps = Omit<Parameters<typeof QuickTaskContent>[0], "mode" | "onModeChange" | "modeControl" | "selectedProtocol" | "onProtocolChange"> & {
   datasetTestIntent?: { sequence: number; datasetID: string }
   onManageDatasets?: () => void
+  onOpenFingerprint?: () => void
 }
 
 export function QuickTaskWorkspace(props: QuickTaskWorkspaceProps) {
@@ -140,34 +134,42 @@ export function QuickTaskWorkspace(props: QuickTaskWorkspaceProps) {
   const changeMode = (next: QuickTestMode) => {
     focusMode.current = true
     setMode(next)
-    if (next !== "plan" && next !== "benchmark") setConnectionMode(next)
+    if (next === "functional" || next === "performance") setConnectionMode(next)
   }
   const modeControl = <QuickTestModeSwitch mode={mode} onChange={changeMode} onReady={focusModeControl} />
+  const connectionActive = mode === "functional" || mode === "performance"
   return <>
-    <div hidden={mode === "plan" || mode === "benchmark"} data-quick-test-mode className="flex min-h-0 min-w-0 flex-1 flex-col [&[hidden]]:hidden">
-      <RetainedWorkspace active={mode !== "plan" && mode !== "benchmark"} fallback={null}>
+    <div hidden={!connectionActive} data-quick-test-mode className="flex min-h-0 min-w-0 flex-1 flex-col [&[hidden]]:hidden">
+      <RetainedWorkspace active={connectionActive} fallback={null}>
         <QuickTaskContent {...props} mode={connectionMode} modeControl={modeControl} selectedProtocol={selectedProtocol} onProtocolChange={setSelectedProtocol}
           onModeChange={next => { setConnectionMode(next); setMode(next) }} />
       </RetainedWorkspace>
     </div>
-    <div hidden={mode !== "plan"} data-quick-test-mode className="flex min-h-0 min-w-0 flex-1 flex-col [&[hidden]]:hidden">
-      <RetainedWorkspace active={mode === "plan"} fallback={<p role="status" className="p-4 text-xs text-muted-foreground">{t("plan.loading")}</p>}>
-        <PlanTestWorkspace catalog={props.catalog} catalogResources={props.catalogResources}
-          loadPlans={props.loadPerformancePlans} modeControl={modeControl} actions={props.actions}
-          onJobLaunched={props.onJobLaunched} onJobChange={props.onJobChange}
-          onOpenExecution={props.onOpenExecution} onOpenReport={props.onOpenReport}
-          protocolComparisons={props.protocolComparisons} protocolHistoryFooter={props.protocolHistoryFooter}
-          connection={{ protocol: selectedProtocol, model: props.draft.model, channel_id: props.draft.channel_id,
-            base_url: props.draft.base_url, api_key: props.draft.api_key, credential_run_id: props.draft.credential_run_id }}
-          onConnectionChange={next => {
-            setSelectedProtocol(next.protocol)
-            props.onDraftChange(current => ({ ...current, model: next.model, channel_id: next.channel_id ?? "",
-              base_url: next.base_url ?? "", api_key: next.api_key ?? "", credential_run_id: next.credential_run_id }))
-          }}
-          onSaveChannel={props.onSaveChannel}
-          onHistoryChanged={props.onHistoryChanged} historyChanges={props.historyChanges} />
-      </RetainedWorkspace>
-    </div>
+    {(["plan", "fingerprint"] as const).map(planMode => {
+      const fingerprint = planMode === "fingerprint"
+      return (
+        <div key={planMode} hidden={mode !== planMode} data-quick-test-mode className="flex min-h-0 min-w-0 flex-1 flex-col [&[hidden]]:hidden">
+          <RetainedWorkspace active={mode === planMode} fallback={<p role="status" className="p-4 text-xs text-muted-foreground">{t("plan.loading")}</p>}>
+            <PlanTestWorkspace catalog={props.catalog} catalogResources={props.catalogResources} fingerprint={fingerprint}
+              loadPlans={props.loadPerformancePlans} modeControl={modeControl} actions={props.actions}
+              onJobLaunched={props.onJobLaunched} onJobChange={props.onJobChange}
+              onOpenExecution={props.onOpenExecution} onOpenReport={props.onOpenReport}
+              onOpenFingerprint={fingerprint ? props.onOpenFingerprint : undefined}
+              protocolComparisons={fingerprint ? undefined : props.protocolComparisons}
+              protocolHistoryFooter={fingerprint ? undefined : props.protocolHistoryFooter}
+              connection={fingerprint ? undefined : { protocol: selectedProtocol, model: props.draft.model, channel_id: props.draft.channel_id,
+                base_url: props.draft.base_url, api_key: props.draft.api_key, credential_run_id: props.draft.credential_run_id }}
+              onConnectionChange={fingerprint ? undefined : next => {
+                setSelectedProtocol(next.protocol)
+                props.onDraftChange(current => ({ ...current, model: next.model, channel_id: next.channel_id ?? "",
+                  base_url: next.base_url ?? "", api_key: next.api_key ?? "", credential_run_id: next.credential_run_id }))
+              }}
+              onSaveChannel={props.onSaveChannel}
+              onHistoryChanged={props.onHistoryChanged} historyChanges={props.historyChanges} />
+          </RetainedWorkspace>
+        </div>
+      )
+    })}
     <div hidden={mode !== "benchmark"} data-quick-test-mode className="flex min-h-0 min-w-0 flex-1 flex-col [&[hidden]]:hidden">
       <RetainedWorkspace active={mode === "benchmark"} fallback={null}>
         <BenchmarkWorkspace client={props.actions} modeControl={modeControl} catalog={props.catalog} connectionsReady={props.catalogResources?.connections.ready ?? true}
@@ -247,7 +249,6 @@ function QuickTaskContent({
   historyChanges?: HistoryVisibilityChange[]
 }) {
   const { t } = useTranslation("quickTest")
-  const [showAllModelOptions, setShowAllModelOptions] = useState(false)
   const [localHistoryChanges, setLocalHistoryChanges] = useState<HistoryVisibilityChange[]>([])
   const hidden = historyVisibility([...localHistoryChanges, ...historyChanges])
   const { t: tj } = useTranslation("jobs")
@@ -950,43 +951,8 @@ function QuickTaskContent({
                   </div>
                   <div className="grid min-w-0 grid-cols-4 items-start gap-4">
                     <TaskField id="model" label={t("model.label")} error={errors.model}>
-                      <Autocomplete
-                        modal={false}
-                        openOnInputClick
-                        items={models}
-                        filter={showAllModelOptions ? null : undefined}
-                        value={form.model}
-                        onOpenChange={(open, { reason }) => {
-                          if (open) setShowAllModelOptions(reason === "trigger-press" || reason === "list-navigation")
-                        }}
-                        onValueChange={(value, { reason }) => {
-                          if (reason === "input-change") setShowAllModelOptions(false)
-                          update({ ...form, model: value ?? "" })
-                        }}
-                      >
-                        <AutocompleteInput
-                          leading={<ModelIcon model={form.model} />}
-                          id="quick-task-model"
-                          aria-label={t("model.label")}
-                          value={form.model}
-                          onChange={(event) => update({ ...form, model: event.target.value })}
-                          disabled={busy}
-                          aria-invalid={!!errors.model || undefined}
-                          aria-describedby={errors.model ? "quick-task-model-error" : undefined}
-                          placeholder={t("model.placeholder")}
-                        />
-                        <AutocompleteContent expandToContent>
-                          <AutocompleteEmpty>{t(connectionsReady ? "model.empty" : "catalog.connectionsLoading")}</AutocompleteEmpty>
-                          <AutocompleteList>
-                            {(value) => (
-                              <AutocompleteItem key={value} value={value} className="gap-2">
-                                <ModelIcon model={value} />
-                                <span className="min-w-0 [overflow-wrap:anywhere]">{value}</span>
-                              </AutocompleteItem>
-                            )}
-                          </AutocompleteList>
-                        </AutocompleteContent>
-                      </Autocomplete>
+                      <ModelSelector id="quick-task-model" models={models} value={form.model} ready={connectionsReady}
+                        disabled={busy} error={errors.model} onChange={model => update({ ...form, model })} />
                     </TaskField>
                     {protocolField}
                   <TaskField id="api_key" label="API Key" error={errors.api_key} className="col-span-2"

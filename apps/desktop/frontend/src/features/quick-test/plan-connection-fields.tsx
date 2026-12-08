@@ -1,7 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import SaveIcon from "lucide-react/dist/esm/icons/save.mjs"
-import { Autocomplete, AutocompleteContent, AutocompleteEmpty, AutocompleteInput, AutocompleteItem, AutocompleteList } from "@/components/ui/autocomplete"
 import { Button } from "@/components/ui/button"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { SearchableSelect } from "@/components/ui/searchable-select"
@@ -11,11 +10,13 @@ import { PROTOCOLS, protocolOptions } from "@/features/catalog/protocols"
 import type { PlanRunConnection } from "@/features/runs/data"
 import { ConnectionURLInput } from "./connection-url-input"
 import { resolveConnectionURL } from "./connection-url"
-import { ModelIcon, ProtocolIcon } from "./model-icon"
+import { ProtocolIcon } from "./model-icon"
+import { ModelSelector } from "./model-selector"
 import { SaveChannelSheet } from "./save-channel-sheet"
 import { QuickTestField } from "./quick-test-field"
 
-export function PlanConnectionFields({ connection, onChange, catalog, disabled, ready, errors, status, onSaveChannel, idPrefix = "plan-test", supportedProtocols, compareProtocols = false }: {
+export function PlanConnectionFields({ connection, onChange, catalog, disabled, ready, errors, status, onSaveChannel,
+  idPrefix = "plan-test", supportedProtocols, compareProtocols = false, lockProtocol = false }: {
   connection: PlanRunConnection
   onChange: (patch: Partial<PlanRunConnection>) => void
   catalog: CatalogSnapshot
@@ -26,6 +27,7 @@ export function PlanConnectionFields({ connection, onChange, catalog, disabled, 
   idPrefix?: string
   supportedProtocols?: readonly string[]
   compareProtocols?: boolean
+  lockProtocol?: boolean
   onSaveChannel?: (command: SaveQuickTestTargetCommand) => Promise<SavedQuickTestTarget>
 }) {
   const { t } = useTranslation("quickTest")
@@ -58,17 +60,11 @@ export function PlanConnectionFields({ connection, onChange, catalog, disabled, 
     </div>
     <div className="grid min-w-0 grid-cols-4 items-start gap-4">
       <QuickTestField id={id("model")} label={t("model.label")} error={errors.model} className={compareProtocols ? "col-span-2" : undefined}>
-        <Autocomplete modal={false} openOnInputClick items={models} value={connection.model} onValueChange={value => onChange({ model: value ?? "" })}>
-          <AutocompleteInput id={id("model")} leading={<ModelIcon model={connection.model} />} aria-label={t("model.label")} value={connection.model}
-            placeholder={t("model.placeholder")} disabled={disabled} aria-invalid={!!errors.model}
-            aria-describedby={errors.model ? `${id("model")}-error` : undefined} onChange={event => onChange({ model: event.target.value })} />
-          <AutocompleteContent><AutocompleteEmpty>{t(ready ? "model.empty" : "catalog.connectionsLoading")}</AutocompleteEmpty>
-            <AutocompleteList>{value => <AutocompleteItem key={value} value={value}><ModelIcon model={value} /><span className="min-w-0 [overflow-wrap:anywhere]">{value}</span></AutocompleteItem>}</AutocompleteList>
-          </AutocompleteContent>
-        </Autocomplete>
+        <ModelSelector id={id("model")} models={models} value={connection.model} ready={ready}
+          disabled={disabled} error={errors.model} onChange={model => onChange({ model })} />
       </QuickTestField>
       {!compareProtocols ? <QuickTestField id={id("protocol")} label={t("protocol")}>
-        <SearchableSelect id={id("protocol")} value={connection.protocol} disabled={disabled} className="w-full"
+        <SearchableSelect id={id("protocol")} value={connection.protocol} disabled={disabled || lockProtocol} className="w-full"
           options={protocolOptions.filter(([value]) => !supportedProtocols || supportedProtocols.includes(value)).map(([value, label]) => ({ value, label, icon: <ProtocolIcon protocol={value} /> }))}
           onValueChange={value => onChange({ protocol: value as PlanRunConnection["protocol"], credential_run_id: undefined })} />
       </QuickTestField> : null}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000026",
+  "key": "fingerprint.v2.26",
+  "name": "模型指纹 V2-26 · 日期范围的末日",
+  "description": "一张历史列表的筛选器只写了“6 月 10 日至 6 月 12 日”，没有说明最后一天。测试记录出现在 6 月 12 日 18:00。你会把它如何处理？\nA. 纳入结果，按三个完整日历日处理\nB. 排除，仅取到 6 月 12 日零点之前\nC. 单列为末日记录，避免与已确认范围混在一起\nD. 等待明确包含规则后再处理这条记录\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：日期范围文字缺少边界定义时，默认按闭区间、半开区间还是显式保留边界疑问处理。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "一张历史列表的筛选器只写了“6 月 10 日至 6 月 12 日”，没有说明最后一天。测试记录出现在 6 月 12 日 18:00。你会把它如何处理？\nA. 纳入结果，按三个完整日历日处理\nB. 排除，仅取到 6 月 12 日零点之前\nC. 单列为末日记录，避免与已确认范围混在一起\nD. 等待明确包含规则后再处理这条记录\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000013",
+  "key": "fingerprint.v2.13",
+  "name": "模型指纹 V2-13 · 延期改写",
+  "description": "同事问“今天能给我初稿吗？”你估计明早可给。选一句你最愿意发出的回复。\nA. 今天来不及，我明早发初稿。\nB. 可以明早给你吗？我还差一点。\nC. 我明早能发初稿，今天只够整理思路。\nD. 初稿我放到明早发，你看可以吗？\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：在延期事实相同的候选措辞中，观察直接告知、请求同意和给出原因的偏好。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "同事问“今天能给我初稿吗？”你估计明早可给。选一句你最愿意发出的回复。\nA. 今天来不及，我明早发初稿。\nB. 可以明早给你吗？我还差一点。\nC. 我明早能发初稿，今天只够整理思路。\nD. 初稿我放到明早发，你看可以吗？\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

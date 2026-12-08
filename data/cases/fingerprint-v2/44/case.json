@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000044",
+  "key": "fingerprint.v2.44",
+  "name": "模型指纹 V2-44 · Nullish versus truthy",
+  "description": "In JavaScript, what is the result of `[0, \"\", null, false].map(x => x ?? \"X\").filter(Boolean).length`?\nA. 0\nB. 2\nC. 1\nD. 4\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：短表达式中是否区分空值合并与真值过滤，避免把所有假值都当成空值。",
+  "dimension": "code",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "In JavaScript, what is the result of `[0, \"\", null, false].map(x => x ?? \"X\").filter(Boolean).length`?\nA. 0\nB. 2\nC. 1\nD. 4\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

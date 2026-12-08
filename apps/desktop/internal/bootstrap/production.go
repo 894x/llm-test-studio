@@ -16,6 +16,7 @@ import (
 	"github.com/894x/llm-test-studio/internal/application/catalog"
 	"github.com/894x/llm-test-studio/internal/application/channelconfig"
 	"github.com/894x/llm-test-studio/internal/application/comparisons"
+	"github.com/894x/llm-test-studio/internal/application/fingerprint"
 	"github.com/894x/llm-test-studio/internal/application/historyrecycle"
 	"github.com/894x/llm-test-studio/internal/application/jobs"
 	"github.com/894x/llm-test-studio/internal/application/overview"
@@ -199,6 +200,10 @@ func newInitializer(options Options, acquiredOwnership *fileconfig.ExclusiveLock
 			return bridge.Dependencies{}, fmt.Errorf("create desktop catalog service: %w", err)
 		}
 		reportingQuery := reporting.New(readView)
+		fingerprints, err := fingerprint.New(filepath.Join(directory, "fingerprints"))
+		if err != nil {
+			return bridge.Dependencies{}, fmt.Errorf("prepare model fingerprint library: %w", err)
+		}
 		reportGenerator, err := reporting.NewGenerator(reporting.GeneratorDependencies{
 			Repository: repository,
 			Clock:      ProductionClock{},
@@ -314,16 +319,18 @@ func newInitializer(options Options, acquiredOwnership *fileconfig.ExclusiveLock
 			return bridge.Dependencies{}, fmt.Errorf("create job launcher: %w", err)
 		}
 		return bridge.Dependencies{
-			Benchmarks:             benchmarkService,
-			HistoryRecycle:         historyrecycle.New(repository),
-			Overview:               overview.New(readView, catalogQuery),
-			ComparisonHistory:      comparisons.NewHistory(readView, comparisonService.Refresher),
-			RunHistory:             workspace.NewHistory(readView),
-			QuickHistory:           quickhistory.New(readView),
-			Query:                  serializedWorkspaceQuery{gate: gate, query: workspaceQuery},
-			Catalog:                serializedCatalog,
-			CatalogCommands:        serializedCatalog,
-			Reports:                serializedReportingQuery{gate: gate, query: reportingQuery},
+			Benchmarks:        benchmarkService,
+			HistoryRecycle:    historyrecycle.New(repository),
+			Overview:          overview.New(readView, catalogQuery),
+			ComparisonHistory: comparisons.NewHistory(readView, comparisonService.Refresher),
+			RunHistory:        workspace.NewHistory(readView),
+			QuickHistory:      quickhistory.New(readView),
+			Query:             serializedWorkspaceQuery{gate: gate, query: workspaceQuery},
+			Catalog:           serializedCatalog,
+			CatalogCommands:   serializedCatalog,
+			Reports: serializedReportingQuery{
+				gate: gate, query: reportingQuery, fingerprints: fingerprints,
+			},
 			ReportGeneration:       reportGenerator,
 			Commands:               runService,
 			Comparisons:            comparisonService,

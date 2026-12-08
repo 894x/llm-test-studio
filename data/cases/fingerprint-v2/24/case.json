@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000024",
+  "key": "fingerprint.v2.24",
+  "name": "模型指纹 V2-24 · Money rounding",
+  "description": "Round each of 1.005 and 2.005 separately to two decimal places using exact decimal round-half-up, then add them.\nA. 3.00\nB. 3.01\nC. 3.015\nD. 3.02\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：是否按十进制定点规则逐项舍入再求和，保留舍入阶段与模式的历史信号。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Round each of 1.005 and 2.005 separately to two decimal places using exact decimal round-half-up, then add them.\nA. 3.00\nB. 3.01\nC. 3.015\nD. 3.02\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

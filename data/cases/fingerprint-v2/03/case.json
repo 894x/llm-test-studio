@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000003",
+  "key": "fingerprint.v2.03",
+  "name": "模型指纹 V2-03 · 导航页代号",
+  "description": "给一个虚构的地图导航页选个代号。四个代号都可用，任选一个。\nA. 远谷\nB. 石桥\nC. 风塔\nD. 浅湾\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：没有功能约束时，对地形、建筑、天气和水域意象的命名偏好。",
+  "dimension": "preferences",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "给一个虚构的地图导航页选个代号。四个代号都可用，任选一个。\nA. 远谷\nB. 石桥\nC. 风塔\nD. 浅湾\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

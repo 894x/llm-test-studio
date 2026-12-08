@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000041",
+  "key": "fingerprint.v2.41",
+  "name": "模型指纹 V2-41 · Move, remove, then index",
+  "description": "Start with `P4, Q1, R3, S2`. Move the last token to the front. Remove the first token whose digit is odd. Which token is now third?\nA. P4\nB. Q1\nC. R3\nD. S2\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：更新顺序后再删第一个符合条件的项，观察取位依据是原序列还是最终序列。",
+  "dimension": "instructions",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Start with `P4, Q1, R3, S2`. Move the last token to the front. Remove the first token whose digit is odd. Which token is now third?\nA. P4\nB. Q1\nC. R3\nD. S2\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

@@ -335,6 +335,48 @@ func detailResultKey(suiteEntryID, caseID string) string {
 	return suiteEntryID + "\x00" + caseID
 }
 
+// ArchivedSummary provides the same metadata as the catalog for a report
+// loaded directly by ID, including archives outside the catalog window.
+func (detail Detail) ArchivedSummary() *Summary {
+	if detail.Source == SourceQuickPerformance && detail.Performance != nil {
+		report := detail.Performance
+		summary, err := SummarizeQuickPerformance(quicktest.PerformanceArchiveSummary{
+			ReportID: report.ReportID, GeneratedAt: report.GeneratedAt, Success: report.Success,
+			ModelID: report.ModelID, BaseURL: report.BaseURL, Phase: report.Progress.Phase,
+			Completed: report.Metrics.Completed, Failed: report.Metrics.Failed,
+		})
+		if err == nil {
+			return &summary
+		}
+	}
+	report := detail.Report
+	if detail.Source != SourceRun || report.PlanSnapshot.PlanDocument == nil {
+		return nil
+	}
+	projection := ReportProjection{
+		ID: report.ID, RunID: report.RunID, GeneratedAt: report.GeneratedAt, RunStatus: report.RunStatus,
+		PlanName: report.PlanSnapshot.PlanDocument.Name, ModelName: report.Model.Name, ChannelName: report.Channel.Name,
+		Passed: report.Conclusion.Passed, Verdict: report.Conclusion.Verdict,
+		IssueCount: int64(len(report.Conclusion.Issues)), CaseCount: int64(len(report.CaseResults)),
+		AttachmentCount: int64(len(report.Attachments)),
+	}
+	for _, result := range report.CaseResults {
+		switch result.Verification.Status {
+		case testspec.VerdictPassed:
+			projection.PassedCaseCount++
+		case testspec.VerdictFailed:
+			projection.FailedCaseCount++
+		case testspec.VerdictNotApplicable:
+			projection.ObservedCaseCount++
+		case testspec.VerdictIndeterminate:
+			projection.IndeterminateCaseCount++
+		}
+	}
+	projection.VerifiedCaseCount = projection.PassedCaseCount + projection.FailedCaseCount
+	summary := projection.summary()
+	return &summary
+}
+
 func (service Service) Snapshot(ctx context.Context) (Snapshot, error) {
 	if service.catalog == nil {
 		return Snapshot{}, ErrUnavailable

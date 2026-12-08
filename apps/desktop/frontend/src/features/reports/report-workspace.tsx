@@ -42,7 +42,7 @@ import { MAX_COMPARISON_REPORTS, type CompareReports } from "./report-comparison
 import { ReportComparisonView } from "./report-comparison-view"
 import type { ReadCaseMatrix, ReadCaseMatrixExport, SaveCaseMatrixJSON } from "./case-matrix-data"
 import { ComparisonReportInspector } from "./comparison-report-inspector"
-import { ReportExportControls } from "./report-export-controls"
+import { ReportExportControls, ReportExportPopover } from "./report-export-controls"
 import { ReportExportHeader, ReportExportWatermark } from "./report-export-decoration"
 import { HTMLRequestEvidence } from "./html-request-evidence"
 import { channelVerdict, comparisonTargetLabel, reportFilterValues, reportListItems } from "./report-list-items"
@@ -59,6 +59,10 @@ import type { BenchmarkClient } from "@/features/benchmarks/data"
 import { useBenchmarks } from "@/features/benchmarks/use-benchmarks"
 import { BenchmarkReportBody, BenchmarkReportInspector } from "@/features/benchmarks/benchmark-details"
 import { BenchmarkStatus } from "@/features/benchmarks/benchmark-workspace"
+import { isFingerprintReport, type FingerprintInspection } from "@/features/fingerprint/data"
+import { FingerprintReportBody, FingerprintReportContent } from "@/features/fingerprint/fingerprint-report-body"
+import { fingerprintReportJSON } from "@/features/fingerprint/fingerprint-report-export"
+import { useFingerprintInspection } from "@/features/fingerprint/use-fingerprint-inspection"
 
 import { reportPlanTranslationKey, reportVerdictTranslationKey, type ExportedReport, type ReportDetail, type ReportExportFormat, type ReportMetric, type ReportSnapshot, type ReportSummary, type ReportEntryDetail, type ReportEntryStatus } from "./data"
 
@@ -71,9 +75,14 @@ const CaseMatrixWorkspace = lazy(() => import("./case-matrix-workspace").then(mo
 const EMPTY_BENCHMARK_CLIENT = {}
 const EMPTY_FILTERS = { kind: "all", status: "all", model: "all", channel: "all", definition: "all" }
 
+type ReportExportDocument = { report: ReportSummary; watermark: string } & (
+  | { kind: "execution"; detail: ReportDetail }
+  | { kind: "fingerprint"; inspection: FingerprintInspection }
+)
+
 export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPTY_COMPARISONS, comparisonControl, preferredReportID, reportOpenSequence = 0, getDetail, exportReport, saveReportExport, copyReportPNG, renderRunShortcuts, exportVisualReport = createVisualReportExport,
   recycleClient, onHistoryChanged, historyChanges = [], benchmarkClient = EMPTY_BENCHMARK_CLIENT, compareReports,
-  getCaseMatrix, getCaseMatrixExport, saveCaseMatrixJSON, archiveRevision, onRerunComparison, commandPending = false }: {
+  getCaseMatrix, getCaseMatrixExport, saveCaseMatrixJSON, archiveRevision, onRerunComparison, commandPending = false, inspectFingerprint }: {
   onRerunComparison?: (command: import("@/features/comparisons/data").StartComparisonCommand) => Promise<void>
   commandPending?: boolean
   compareReports?: CompareReports
@@ -89,6 +98,7 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
   preferredReportID?: string
   reportOpenSequence?: number
   getDetail: (reportId: string) => Promise<ReportDetail>
+  inspectFingerprint?: (reportID: string, record: boolean) => Promise<FingerprintInspection>
   exportReport: (reportId: string, format: ReportExportFormat, watermark: string, locale: string) => Promise<ExportedReport>
   saveReportExport: (filename: string, mediaType: string, dataBase64: string, locale: string) => Promise<boolean>
   copyReportPNG: (dataBase64: string) => Promise<void>
@@ -108,6 +118,7 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
   const visibleComparisons = useMemo(() => comparisons.comparisons.filter(comparison => !hidden.comparisons.has(comparison.id)), [comparisons.comparisons, hidden])
   const [selectedID, setSelectedID] = useState(preferredReportID ?? "")
   const [viewingReportID, setViewingReportID] = useState(preferredReportID ?? "")
+  const [executionDetailsID, setExecutionDetailsID] = useState("")
   const matrixTrigger = useRef<HTMLButtonElement>(null)
   const [checkedReportIDs, setCheckedReportIDs] = useState<string[]>([])
   const [comparingReportIDs, setComparingReportIDs] = useState<string[]>([])
@@ -124,6 +135,7 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
       setMatrixOpen(false)
       setSelectedID(preferredReportID)
       setViewingReportID(preferredReportID)
+      setExecutionDetailsID("")
       setComparingReportIDs([])
     }
   }
@@ -141,11 +153,7 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
   const sectionVisibility = useMemo(() => ({ expanded: expandedSections, setExpanded: setSectionExpanded }), [expandedSections, setSectionExpanded])
   const [exportError, setExportError] = useState("")
   const [watermark, setWatermark] = useState("rhzs")
-  const [exportDocument, setExportDocument] = useState<{
-    report: ReportSummary
-    detail: ReportDetail
-    watermark: string
-  } | null>(null)
+  const [exportDocument, setExportDocument] = useState<ReportExportDocument | null>(null)
   const exportDocumentReadyRef = useRef<((element: HTMLElement) => void) | null>(null)
   const detailCache = useRef<{ reportID: string; reader: typeof getDetail; detail: ReportDetail } | null>(null)
   const detailRequest = useRef<{ reportID: string; reader: typeof getDetail; promise: Promise<ReportDetail> } | null>(null)
@@ -181,15 +189,30 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
   const toggleReport = (id: string, checked: boolean) => setCheckedReportIDs(current => checked ? [...current.filter(item => item !== id), id].slice(0, MAX_COMPARISON_REPORTS) : current.filter(item => item !== id))
   // A run shortcut can still open its individual report after the list groups it.
   const selectableItems = viewingReportID ? [...items, ...visibleReports.map(report => ({ id: report.id, kind: "report" as const, report }))] : search.rows
-  const selectedItem = selectableItems.find(item => item.id === selectedID) ?? selectableItems[0]
+  const isViewingReport = viewingReportID !== ""
+  const archivedSummary = detailState.reportID === viewingReportID ? detailState.detail?.summary : undefined
+  const archivedReport = archivedSummary?.id === viewingReportID &&
+    !hidden.reports.has(archivedSummary.id) && !hidden.runs.has(archivedSummary.run_id ?? "")
+    ? { id: archivedSummary.id, kind: "report" as const, report: archivedSummary } : undefined
+  const selectedItem = isViewingReport
+    ? selectableItems.find(item => item.id === viewingReportID) ?? archivedReport
+    : selectableItems.find(item => item.id === selectedID) ?? selectableItems[0]
   const selected = selectedItem?.kind === "report" ? selectedItem.report : undefined
   const selectedComparison = selectedItem?.kind === "comparison" ? selectedItem.comparison : undefined
   const protocolBatchSelected = Boolean(selectedComparison?.channels[0]?.protocol)
   const selectedBenchmark = selectedItem?.kind === "benchmark" ? selectedItem : undefined
   const selectedReportID = selected?.id ?? ""
   const detail = detailState.reportID === selectedReportID ? detailState.detail ?? null : null
-  const detailError = detailState.reportID === selectedReportID && detailState.error ? t("detailError") : ""
-  const isViewingReport = viewingReportID !== "" && viewingReportID === selectedItem?.id
+  const missingReport = isViewingReport && !selectedItem
+  const hiddenReport = hidden.reports.has(viewingReportID)
+  const failedDirectLookup = missingReport && detailState.reportID === viewingReportID &&
+    (detailState.error || detailState.detail)
+  const detailError = failedDirectLookup || (missingReport && hiddenReport) ||
+    (detailState.reportID === selectedReportID && detailState.error) ? t("detailError") : ""
+  const fingerprintSelected = Boolean(inspectFingerprint && selected && isFingerprintReport(selected))
+  const showFingerprint = fingerprintSelected && executionDetailsID !== selectedReportID
+  const reportTitle = (report: ReportSummary) => inspectFingerprint && isFingerprintReport(report)
+    ? t("shell:fingerprint.reportTitle") : displayReportVerdict(report, t)
   const batchReportIDs = selectedComparison?.channels.flatMap(channel => {
     const report = reportsByRun.get(channel.run_id)
     return report ? [report.id] : []
@@ -198,7 +221,10 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
     batchReportIDs.length >= 2 && batchReportIDs.length <= MAX_COMPARISON_REPORTS ? batchReportIDs : []
   const activeComparisonIDs = comparingReportIDs.length >= 2 ? comparingReportIDs : directComparisonIDs
   const isComparing = activeComparisonIDs.length >= 2
-  const selectedVerdict = selectedBenchmark ? selectedBenchmark.result.dataset.name : selectedComparison ? t(protocolBatchSelected ? "protocolComparison.title" : "comparison.title") : selected ? displayReportVerdict(selected, t) : t("generic")
+  const fingerprintView = isViewingReport && showFingerprint && !isComparing
+  const fingerprint = useFingerprintInspection(fingerprintView ? selectedReportID : "", inspectFingerprint)
+  const fingerprintForExport = !fingerprint.pending && fingerprint.result !== "error" ? fingerprint.result : undefined
+  const selectedVerdict = selectedBenchmark ? selectedBenchmark.result.dataset.name : selectedComparison ? t(protocolBatchSelected ? "protocolComparison.title" : "comparison.title") : selected ? reportTitle(selected) : t("generic")
   const comparisonReport = useComparisonReport({ comparison: selectedComparison, snapshot: { schema_version: 1, reports: visibleReports }, getDetail,
     saveReportExport, copyReportPNG, exportVisualReport, active: isViewingReport && !isComparing })
   const openBatchReports = (comparison: ComparisonSnapshot["comparisons"][number]) => {
@@ -253,11 +279,11 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
     return request.promise
   }, [getDetail])
 
+  const reportToLoad = isViewingReport && !showFingerprint && !reportListStatus
+    ? selectedReportID || (missingReport && !hiddenReport ? viewingReportID : "") : ""
   useEffect(() => {
-    if (isViewingReport && selectedReportID) {
-      void loadDetail(selectedReportID).catch(() => undefined)
-    }
-  }, [isViewingReport, loadDetail, selectedReportID])
+    if (reportToLoad) void loadDetail(reportToLoad).catch(() => undefined)
+  }, [loadDetail, reportToLoad])
   useEffect(() => {
     if (!preferredReportID || items.some(item => item.id === preferredReportID) || !benchmarkClient.getBenchmarkReportOwner) return
     let active = true
@@ -271,12 +297,9 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
     exportDocumentReadyRef.current = null
   }, [])
 
-  const mountExportDocument = (
-    report: ReportSummary,
-    reportDetail: ReportDetail,
-  ): Promise<HTMLElement> => new Promise((resolve) => {
+  const mountExportDocument = (document: ReportExportDocument): Promise<HTMLElement> => new Promise(resolve => {
     exportDocumentReadyRef.current = resolve
-    setExportDocument({ report, detail: reportDetail, watermark })
+    setExportDocument(document)
   })
 
   const unmountExportDocument = () => {
@@ -285,23 +308,30 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
   }
 
   const handleExport = async (operation: ReportExportFormat | "copy") => {
-    if (!selected) return
+    if (!selected || exporting || (fingerprintView && !fingerprintForExport)) return
+    const inspection = fingerprintView ? fingerprintForExport : undefined
+    const locale = i18n.resolvedLanguage ?? i18n.language
     const copying = operation === "copy"
     setExporting(operation)
     setExportError("")
     try {
-      if (operation === "json") {
-        const exported = await exportReport(selected.id, operation, watermark, i18n.resolvedLanguage ?? i18n.language)
-        await saveReportExport(exported.filename, exported.media_type, exported.data_base64, i18n.resolvedLanguage ?? i18n.language)
+      if (operation === "json" && inspection) {
+        const blob = fingerprintReportJSON(selected, inspection, watermark)
+        await saveReportExport(`llm-test-studio-fingerprint-${selected.id}.json`, blob.type, await blobToBase64(blob), locale)
+      } else if (operation === "json") {
+        const exported = await exportReport(selected.id, operation, watermark, locale)
+        await saveReportExport(exported.filename, exported.media_type, exported.data_base64, locale)
       } else {
-        const reportDetail = detail ?? await loadDetail(selected.id)
-        const element = await mountExportDocument(selected, reportDetail)
-        await fitExportCaseTables(element)
+        const document: ReportExportDocument = inspection
+          ? { kind: "fingerprint", report: selected, inspection, watermark }
+          : { kind: "execution", report: selected, detail: detail ?? await loadDetail(selected.id), watermark }
+        const element = await mountExportDocument(document)
+        if (document.kind === "execution") await fitExportCaseTables(element)
         const exported = await exportVisualReport(element, copying ? "png" : operation, selected.id)
         if (copying) {
           await copyReportPNGToClipboard(exported.blob, copyReportPNG)
         } else {
-          await saveReportExport(exported.filename, exported.mediaType, await blobToBase64(exported.blob), i18n.resolvedLanguage ?? i18n.language)
+          await saveReportExport(exported.filename, exported.mediaType, await blobToBase64(exported.blob), locale)
         }
       }
     } catch (error) {
@@ -334,11 +364,20 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
 
   return <ReportSectionVisibility value={sectionVisibility}>
     <PageFrame
-      title={t(isComparing ? protocolBatchSelected ? "protocolComparison.title" : "compare.title" : isViewingReport ? "detailTitle" : "title")}
-      description={isComparing ? t(protocolBatchSelected ? "protocolComparison.description" : "compare.description") : isViewingReport ? t("detailDescription", { name: selectedVerdict }) : t("description")}
+      title={t(isComparing ? protocolBatchSelected ? "protocolComparison.title" : "compare.title" : isViewingReport ? showFingerprint ? "shell:fingerprint.reportTitle" : "detailTitle" : "title")}
+      description={isComparing ? t(protocolBatchSelected ? "protocolComparison.description" : "compare.description") : isViewingReport
+        ? showFingerprint && selected ? `${selected.model_name} · ${selected.channel_name}` : t("detailDescription", { name: selectedVerdict })
+        : t("description")}
       actions={isComparing || isViewingReport ? <div className="flex items-center gap-2">
-        {isViewingReport && !isComparing && selected && compareReports ? <Button variant="secondary" size="sm" onClick={() => { setCheckedReportIDs(current => [...new Set([selected.id, ...current])].slice(0, MAX_COMPARISON_REPORTS)); setViewingReportID("") }}><GitCompareArrowsIcon />{t("compare.add")}</Button> : null}
-        <TooltipProvider><Tooltip><TooltipTrigger asChild><Button variant="outline" size="icon-sm" aria-label={t("back")} onClick={() => { setViewingReportID(""); setComparingReportIDs([]); requestAnimationFrame(() => compareTrigger.current?.focus()) }}><ArrowLeftIcon aria-hidden="true" /></Button></TooltipTrigger><TooltipContent>{t("back")}</TooltipContent></Tooltip></TooltipProvider></div> : (
+        {isViewingReport && !isComparing && fingerprintSelected ? <Button variant="secondary" size="sm"
+          onClick={() => setExecutionDetailsID(showFingerprint ? selectedReportID : "")}>
+          {t(showFingerprint ? "shell:fingerprint.executionDetails" : "shell:fingerprint.backToComparison")}
+        </Button> : null}
+        {isViewingReport && !isComparing && !showFingerprint && selected && compareReports && visibleReports.some(report => report.id === selected.id) ? <Button variant="secondary" size="sm" onClick={() => { setCheckedReportIDs(current => [...new Set([selected.id, ...current])].slice(0, MAX_COMPARISON_REPORTS)); setViewingReportID("") }}><GitCompareArrowsIcon />{t("compare.add")}</Button> : null}
+        {fingerprintView ? <ReportExportPopover watermark={watermark} onWatermarkChange={setWatermark}
+          exporting={exporting} error={exportError} disabled={!fingerprintForExport}
+          onExport={handleExport} onCopyPNG={() => handleExport("copy")} /> : null}
+        <TooltipProvider><Tooltip><TooltipTrigger asChild><Button variant="outline" size="icon-sm" aria-label={t("back")} onClick={() => { setViewingReportID(""); setExecutionDetailsID(""); setComparingReportIDs([]); requestAnimationFrame(() => compareTrigger.current?.focus()) }}><ArrowLeftIcon aria-hidden="true" /></Button></TooltipTrigger><TooltipContent>{t("back")}</TooltipContent></Tooltip></TooltipProvider></div> : (
         <div className="flex items-center gap-2">
           {matrixAction}
           {comparisonControl}{benchmarks.next ? <Button size="sm" variant="ghost" disabled={benchmarks.pending} onClick={() => void benchmarks.loadMore()}>{t("benchmarks:more")}</Button> : null}
@@ -367,6 +406,8 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
         key={selectedComparison.id} disabled={commandPending}
         onRerun={onRerunComparison && !protocolBatchSelected ? () => onRerunComparison({ plan_id: selectedComparison.plan_id, model_id: selectedComparison.model_id, channel_ids: selectedComparison.channels.map(channel => channel.channel_id) }) : undefined}
         onOpen={!isViewingReport ? () => openBatchReports(selectedComparison) : undefined} exportControls={comparisonReport.controls} recycleAction={recycleAction} /> : selected ? (
+        showFingerprint ? <FingerprintReportInspector report={selected} recycleAction={recycleAction}
+          onOpen={isViewingReport ? undefined : () => setViewingReportID(selected.id)} /> :
         <ReportInspector report={selected} detail={detail} detailError={detailError} exporting={exporting} exportError={exportError} watermark={watermark} onWatermarkChange={setWatermark} onExport={handleExport} onCopyPNG={() => handleExport("copy")}
           shortcuts={selected.source === "run" && selected.run_id ? renderRunShortcuts?.(selected.run_id, !isViewingReport, { extraAction: recycleAction }) : null} recycleAction={recycleAction} />
       ) : <EmptyInspector label={t("noneSelected")} />}
@@ -391,14 +432,15 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
       </div> : null}
       {isComparing && compareReports ? <ReportComparisonView key={activeComparisonIDs.join(",")} reportIDs={activeComparisonIDs} compareReports={compareReports}
         saveReportExport={saveReportExport} copyReportPNG={copyReportPNG} exportVisualReport={exportVisualReport}
-        onOpenReport={id => { setSelectedID(id); setViewingReportID(id); setComparingReportIDs([]) }} /> : search.empty && !isViewingReport ? <CatalogSearchEmpty onClear={clearFilters} /> : items.length === 0 ? (
+        onOpenReport={id => { setSelectedID(id); setViewingReportID(id); setComparingReportIDs([]) }} /> : search.empty && !isViewingReport ? <CatalogSearchEmpty onClear={clearFilters} /> : items.length === 0 && !isViewingReport ? (
         <ScrollArea className="min-h-0 flex-1 border-t">
           <Empty><EmptyTitle>{t("empty")}</EmptyTitle><EmptyDescription>{t("emptyHint")}</EmptyDescription></Empty>
         </ScrollArea>
       ) : isViewingReport ? (
         <div className="flex min-h-0 flex-1 flex-col">
           {selectedBenchmark ? <BenchmarkReportBody key={selectedBenchmark.id} runID={selectedBenchmark.run.id} result={selectedBenchmark.result} client={benchmarkClient} saveExport={saveReportExport} /> : selectedComparison ? comparisonReport.content :
-            <ReportContent key={selectedReportID} summary={selected} detail={detail} error={detailError} />}
+            showFingerprint ? <FingerprintReportBody {...fingerprint} /> :
+              <ReportContent key={selectedReportID} summary={selected} detail={detail} error={detailError} />}
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -435,18 +477,20 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
                   </TableRow>
                 }
                 const report = item.report
+                const fingerprint = inspectFingerprint && isFingerprintReport(report)
                 return (
                 <TableRow key={report.id} data-state={report.id === selected?.id || availableCheckedIDs.includes(report.id) ? "selected" : undefined} aria-selected={report.id === selected?.id || availableCheckedIDs.includes(report.id)} onClick={() => setSelectedID(report.id)} className="h-11">
                   {compareReports ? <TableCell onClick={event => event.stopPropagation()}><Checkbox checked={availableCheckedIDs.includes(report.id)}
                     aria-label={t("compare.select", { channel: report.channel_name, model: report.model_name, time: formatTimestamp(report.generated_at, i18n.resolvedLanguage ?? i18n.language) })}
                     disabled={!availableCheckedIDs.includes(report.id) && availableCheckedIDs.length >= MAX_COMPARISON_REPORTS}
                     onCheckedChange={checked => toggleReport(report.id, checked === true)} /></TableCell> : null}
-                  <TableCell className="py-1 pl-2"><ConclusionBadge passed={report.passed} verdict={report.verdict} status={report.run_status} /></TableCell>
-                  <TableCell className="py-1"><div className="max-w-[240px] truncate text-xs font-medium">{displayReportVerdict(report, t)}</div><div className="mt-0.5 truncate text-[10px] text-muted-foreground">{displayReportPlan(report, t)}</div></TableCell>
+                  <TableCell className="py-1 pl-2">{fingerprint ? <Badge variant="secondary">{t(`status.${report.run_status}`)}</Badge> :
+                    <ConclusionBadge passed={report.passed} verdict={report.verdict} status={report.run_status} />}</TableCell>
+                  <TableCell className="py-1"><div className="max-w-[240px] truncate text-xs font-medium">{reportTitle(report)}</div><div className="mt-0.5 truncate text-[10px] text-muted-foreground">{displayReportPlan(report, t)}</div></TableCell>
                   <TableCell className="py-1"><div className="truncate text-xs">{report.model_name}</div><div className="mt-0.5 truncate text-[10px] text-muted-foreground">{report.channel_name}</div></TableCell>
-                  <TableCell className="py-1 text-xs tabular-nums">{report.passed_case_count}/{report.verified_case_count}</TableCell>
+                  <TableCell className="py-1 text-xs tabular-nums">{fingerprint ? report.case_count : `${report.passed_case_count}/${report.verified_case_count}`}</TableCell>
                   <TableCell className="py-1 text-xs tabular-nums">{formatTimestamp(report.generated_at, i18n.resolvedLanguage ?? i18n.language)}</TableCell>
-                  <TableCell className="py-1 pr-2 text-right"><Button variant="outline" size="xs" aria-label={t("viewAria", { name: displayReportVerdict(report, t) })} onClick={(event) => { event.stopPropagation(); setSelectedID(report.id); setViewingReportID(report.id) }}>{t("view")}</Button></TableCell>
+                  <TableCell className="py-1 pr-2 text-right"><Button variant="outline" size="xs" aria-label={t("viewAria", { name: reportTitle(report) })} onClick={(event) => { event.stopPropagation(); setSelectedID(report.id); setViewingReportID(report.id); setExecutionDetailsID("") }}>{t("view")}</Button></TableCell>
                 </TableRow>
                 )
               })}</TableBody>
@@ -459,9 +503,7 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
     {exportDocument ? (
       <ReportExportSurface
         ref={attachExportDocument}
-        report={exportDocument.report}
-        detail={exportDocument.detail}
-        watermark={exportDocument.watermark}
+        document={exportDocument}
         includeRequestEvidence={exporting === "html"}
       />
     ) : null}
@@ -817,27 +859,32 @@ async function fitExportCaseTables(element: HTMLElement) {
   if (extraWidth > 0) element.style.width = `${Math.ceil(initialWidth + extraWidth)}px`
 }
 
-function ReportExportSurface({ ref, report, detail, watermark, includeRequestEvidence }: {
+function ReportExportSurface({ ref, document, includeRequestEvidence }: {
   ref: React.Ref<HTMLElement>
-  report: ReportSummary
-  detail: ReportDetail
-  watermark: string
+  document: ReportExportDocument
   includeRequestEvidence: boolean
 }) {
   const { t, i18n } = useTranslation("reports")
-  const hasCaseTables = detail.source === "run" && detail.entries.some(entry => !entry.performance)
+  const { report, watermark } = document
+  const fingerprint = document.kind === "fingerprint" ? document.inspection : undefined
+  const detail = document.kind === "execution" ? document.detail : undefined
+  const hasCaseTables = detail?.source === "run" && detail.entries.some(entry => !entry.performance)
   return <div aria-hidden="true" className="pointer-events-none fixed top-0 right-full z-[-1] w-max">
-    <article ref={ref} data-report-export-document className={`relative overflow-hidden bg-background text-foreground ${hasCaseTables ? "w-[960px]" : "w-[1200px]"}`}>
-      <ReportExportHeader title={t("detailTitle")}>
-        <p className="mt-1 text-[11px] text-muted-foreground">{t("detailDescription", { name: displayReportVerdict(report, t) })}</p>
+    <article ref={ref} data-report-export-document className={`relative overflow-hidden bg-background text-foreground ${hasCaseTables || fingerprint ? "w-[960px]" : "w-[1200px]"}`}>
+      <ReportExportHeader title={t(fingerprint ? "shell:fingerprint.reportTitle" : "detailTitle")}>
+        <p className="mt-1 text-[11px] text-muted-foreground [overflow-wrap:anywhere]">{fingerprint ?
+          `${report.model_name} · ${report.channel_name}` : t("detailDescription", { name: displayReportVerdict(report, t) })}</p>
         <p className="mt-1 text-[11px] text-muted-foreground">{t("inspector.generated")}: <time className="tabular-nums" dateTime={report.generated_at}>{formatReportTimestamp(report.generated_at, i18n.resolvedLanguage ?? i18n.language)}</time></p>
       </ReportExportHeader>
-      <ReportExportMode value={includeRequestEvidence ? "html" : "image"}>
+      {fingerprint ? <div className="@container space-y-4 border-t px-4 py-3">
+        <FingerprintReportContent inspection={fingerprint} />
+      </div> : null}
+      {detail ? <ReportExportMode value={includeRequestEvidence ? "html" : "image"}>
         <div className="border-t">
           {detail.source === "quick_performance" ? <QuickPerformanceBody detail={detail} showExecutionOrigin /> : <RunReportBody detail={detail} summary={report} paginate={false} />}
         </div>
-      </ReportExportMode>
-      {includeRequestEvidence ? <HTMLRequestEvidence reports={[detail]} /> : null}
+      </ReportExportMode> : null}
+      {detail && includeRequestEvidence ? <HTMLRequestEvidence reports={[detail]} /> : null}
       <ReportExportWatermark watermark={watermark} className="z-10" />
     </article>
   </div>
@@ -899,6 +946,26 @@ function PerformanceAssessmentBadge({ status, label }: { status: NonNullable<Qui
 
 function ContextValue({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return <div className="min-w-0"><dt className="text-[10px] text-muted-foreground">{label}</dt><dd className={`mt-0.5 truncate font-medium ${mono ? "font-mono text-[11px]" : "tabular-nums"}`} title={value}>{value}</dd></div>
+}
+
+function FingerprintReportInspector({ report, recycleAction, onOpen }: {
+  report: ReportSummary
+  recycleAction: ReactNode
+  onOpen?: () => void
+}) {
+  const { t, i18n } = useTranslation("reports")
+  return <>
+    <InspectorHeader title={t("shell:fingerprint.reportTitle")} subtitle={report.id}
+      trailing={<Badge variant="secondary">{t(`status.${report.run_status}`)}</Badge>} />
+    <dl className="space-y-1 px-4 py-2">
+      <InspectorRow label={t("inspector.modelChannel")} value={`${report.model_name} · ${report.channel_name}`} />
+      <InspectorRow label={t("inspector.generated")} value={formatTimestamp(report.generated_at, i18n.resolvedLanguage ?? i18n.language)} />
+    </dl>
+    {onOpen || recycleAction ? <div className="flex flex-wrap items-center gap-2 px-4 py-2">
+      {onOpen ? <Button size="sm" onClick={onOpen}>{t("openReport")}</Button> : null}
+      {recycleAction}
+    </div> : null}
+  </>
 }
 
 function ReportInspector({ report, detail, detailError, exporting, exportError, watermark, onWatermarkChange, onExport, onCopyPNG, shortcuts, recycleAction }: {

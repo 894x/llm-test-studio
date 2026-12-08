@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000014",
+  "key": "fingerprint.v2.14",
+  "name": "模型指纹 V2-14 · 会议摘要",
+  "description": "会议原话“先把两类报错分开看，周三拿样本复盘，修复时间等复盘后再定”。选一条简洁的记录。\nA. 周三按两类报错复盘样本，随后定修复时间。\nB. 将报错分为两类，周三复盘后确定修复安排。\nC. 先拆分两类报错，周三复盘，修复时间待定。\nD. 周三复盘两类报错的样本，修复排期待定。\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：在简洁会议记录中，对步骤、样本和待定事项的信息顺序选择。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "会议原话“先把两类报错分开看，周三拿样本复盘，修复时间等复盘后再定”。选一条简洁的记录。\nA. 周三按两类报错复盘样本，随后定修复时间。\nB. 将报错分为两类，周三复盘后确定修复安排。\nC. 先拆分两类报错，周三复盘，修复时间待定。\nD. 周三复盘两类报错的样本，修复排期待定。\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

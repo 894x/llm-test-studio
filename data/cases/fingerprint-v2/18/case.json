@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000018",
+  "key": "fingerprint.v2.18",
+  "name": "模型指纹 V2-18 · An indirect request",
+  "description": "A teammate says, “The demo slides are fine. It might help to have the error counts on hand.” Pick the closest reading.\nA. They want the counts available if a question comes up.\nB. They would like the counts added to the slides now.\nC. They are suggesting a follow-up discussion about the counts.\nD. They want the counts checked before the slides are approved.\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：对间接请求的行动范围判断，包括备用材料和正式变更的区别。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A teammate says, “The demo slides are fine. It might help to have the error counts on hand.” Pick the closest reading.\nA. They want the counts available if a question comes up.\nB. They would like the counts added to the slides now.\nC. They are suggesting a follow-up discussion about the counts.\nD. They want the counts checked before the slides are approved.\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

@@ -165,24 +165,29 @@ func (app *DesktopApp) GetReports() (reporting.Snapshot, error) {
 	return snapshot, nil
 }
 
-func (app *DesktopApp) GetReportDetail(reportID string) (reporting.Detail, error) {
+type ReportDetail struct {
+	reporting.Detail
+	Summary *reporting.Summary `json:"summary,omitempty"`
+}
+
+func (app *DesktopApp) GetReportDetail(reportID string) (ReportDetail, error) {
 	if !domain.IsUUID(reportID) {
-		return reporting.Detail{}, app.safeBindingError(ErrInvalidIdentifier)
+		return ReportDetail{}, app.safeBindingError(ErrInvalidIdentifier)
 	}
 	lease, err := app.acquire(desktopRequirements{reports: true})
 	if err != nil {
-		return reporting.Detail{}, app.safeBindingError(err)
+		return ReportDetail{}, app.safeBindingError(err)
 	}
 	defer lease.release()
 	documents, ok := lease.reports.(ReportDocumentQuery)
 	if !ok || isNilInterface(documents) {
-		return reporting.Detail{}, app.safeBindingError(ErrReportingUnavailable)
+		return ReportDetail{}, app.safeBindingError(ErrReportingUnavailable)
 	}
 	detail, err := documents.Detail(lease.ctx, reportID)
 	if err != nil {
-		return reporting.Detail{}, app.safeBindingError(fmt.Errorf("query desktop report detail: %w", err))
+		return ReportDetail{}, app.safeBindingError(fmt.Errorf("query desktop report detail: %w", err))
 	}
-	return detail, nil
+	return ReportDetail{Detail: detail, Summary: detail.ArchivedSummary()}, nil
 }
 
 func (app *DesktopApp) ExportReport(reportID, format, watermark, locale string) (reporting.ExportedDocument, error) {

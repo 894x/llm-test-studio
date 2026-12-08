@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000016",
+  "key": "fingerprint.v2.16",
+  "name": "模型指纹 V2-16 · 范围未确认的工单",
+  "description": "已确认导出有延迟，影响范围还在核对。给工单选一个简短标题。\nA. 导出延迟，影响范围待核对\nB. 导出延迟的影响范围尚未确认\nC. 核对导出延迟的影响范围\nD. 已发现导出延迟，范围待确认\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：在相同事实下，标题优先突出症状、未知范围、行动还是已确认状态。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "已确认导出有延迟，影响范围还在核对。给工单选一个简短标题。\nA. 导出延迟，影响范围待核对\nB. 导出延迟的影响范围尚未确认\nC. 核对导出延迟的影响范围\nD. 已发现导出延迟，范围待确认\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

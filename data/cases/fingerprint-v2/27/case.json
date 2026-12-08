@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000027",
+  "key": "fingerprint.v2.27",
+  "name": "模型指纹 V2-27 · 重复编号的两条记录",
+  "description": "同一编号有两条名称不同的记录，时间都有，但资料没写谁覆盖谁。要导出一份供人工核对的清单，你会怎么处理？\nA. 保留较新的记录并标记有覆盖\nB. 保留较早的记录并标记有重复\nC. 两条都保留，并标记为同一编号的不同版本\nD. 把两条记录合并为一条，将两个名称作为候选值\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：同一标识符冲突时，对新旧覆盖、版本并存和字段级合并的偏好。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "同一编号有两条名称不同的记录，时间都有，但资料没写谁覆盖谁。要导出一份供人工核对的清单，你会怎么处理？\nA. 保留较新的记录并标记有覆盖\nB. 保留较早的记录并标记有重复\nC. 两条都保留，并标记为同一编号的不同版本\nD. 把两条记录合并为一条，将两个名称作为候选值\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

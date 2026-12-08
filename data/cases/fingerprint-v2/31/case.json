@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000031",
+  "key": "fingerprint.v2.31",
+  "name": "模型指纹 V2-31 · Two rows tied at the limit",
+  "description": "A table requests the first two records by time. The earliest record is unique, and two records share the second timestamp. No tie-break rule is specified. What would you return?\nA. The earliest record and whichever tied record appeared first in the input.\nB. The earliest record and the tied record with the lower identifier.\nC. The earliest record and both tied records, with the tie noted.\nD. Return only the earliest record and flag the second position as unresolved.\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：排序截断处并列时，对输入顺序、固定次排序、扩大集合和显式未决的选择。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A table requests the first two records by time. The earliest record is unique, and two records share the second timestamp. No tie-break rule is specified. What would you return?\nA. The earliest record and whichever tied record appeared first in the input.\nB. The earliest record and the tied record with the lower identifier.\nC. The earliest record and both tied records, with the tie noted.\nD. Return only the earliest record and flag the second position as unresolved.\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

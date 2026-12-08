@@ -7,6 +7,7 @@ import (
 	bridge "github.com/894x/llm-test-studio/apps/desktop/internal/bridge"
 	"github.com/894x/llm-test-studio/internal/application/catalog"
 	"github.com/894x/llm-test-studio/internal/application/channelconfig"
+	"github.com/894x/llm-test-studio/internal/application/fingerprint"
 	"github.com/894x/llm-test-studio/internal/application/quicktest"
 	"github.com/894x/llm-test-studio/internal/application/reporting"
 	"github.com/894x/llm-test-studio/internal/application/workspace"
@@ -37,8 +38,31 @@ func (query serializedWorkspaceQuery) Snapshot(ctx context.Context) (workspace.S
 }
 
 type serializedReportingQuery struct {
-	gate  *productionServiceGate
-	query bridge.ReportingQuery
+	gate         *productionServiceGate
+	query        bridge.ReportingQuery
+	fingerprints *fingerprint.Service
+}
+
+func (query serializedReportingQuery) ModelFingerprint() (fingerprint.Library, error) {
+	if query.fingerprints == nil {
+		return fingerprint.Library{}, bridge.ErrReportingUnavailable
+	}
+	return query.fingerprints.Snapshot()
+}
+
+func (query serializedReportingQuery) InspectFingerprintReport(
+	ctx context.Context,
+	reportID string,
+	record bool,
+) (fingerprint.Inspection, error) {
+	if query.fingerprints == nil {
+		return fingerprint.Inspection{}, bridge.ErrReportingUnavailable
+	}
+	detail, err := query.Detail(ctx, reportID)
+	if err != nil {
+		return fingerprint.Inspection{}, err
+	}
+	return query.fingerprints.Inspect(ctx, detail, record)
 }
 
 func (query serializedReportingQuery) Snapshot(ctx context.Context) (reporting.Snapshot, error) {

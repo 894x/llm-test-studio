@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000017",
+  "key": "fingerprint.v2.17",
+  "name": "模型指纹 V2-17 · 写清交接时间",
+  "description": "你周四下午交接，材料周四上午发。选一句最适合发在协作群里的通知。\nA. 周四上午发材料，下午交接。\nB. 交接安排在周四下午，材料上午发。\nC. 材料会在周四上午发出，交接是当天下午。\nD. 周四交接，上午发材料，下午开始。\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：事实等价时，对时间顺序、事件主题和冗余消解的措辞偏好。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "你周四下午交接，材料周四上午发。选一句最适合发在协作群里的通知。\nA. 周四上午发材料，下午交接。\nB. 交接安排在周四下午，材料上午发。\nC. 材料会在周四上午发出，交接是当天下午。\nD. 周四交接，上午发材料，下午开始。\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

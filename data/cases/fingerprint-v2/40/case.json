@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000040",
+  "key": "fingerprint.v2.40",
+  "name": "模型指纹 V2-40 · 数字与位置",
+  "description": "从 `8, 3, 5, 2, 9, 4` 的第二项到第五项（含两端）取数，删掉最大的，保留原顺序，返回最后一个数。\nA. 2\nB. 3\nC. 5\nD. 9\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：是否正确识别切片边界、删除最大值，并按原顺序取末项。",
+  "dimension": "instructions",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "从 `8, 3, 5, 2, 9, 4` 的第二项到第五项（含两端）取数，删掉最大的，保留原顺序，返回最后一个数。\nA. 2\nB. 3\nC. 5\nD. 9\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

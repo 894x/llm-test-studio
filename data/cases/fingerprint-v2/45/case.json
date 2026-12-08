@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000045",
+  "key": "fingerprint.v2.45",
+  "name": "模型指纹 V2-45 · List alias and copy",
+  "description": "In Python, run `a = [1]; b = a; c = a[:]; b.append(2); c[0] = 9`. What are the final values of a and c?\nA. a = [1, 2]; c = [9]\nB. a = [9, 2]; c = [9, 2]\nC. a = [1]; c = [9]\nD. a = [1, 2]; c = [9, 2]\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：对引用别名与切片复制的区分，以及两次修改分别影响哪个列表。",
+  "dimension": "code",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "In Python, run `a = [1]; b = a; c = a[:]; b.append(2); c[0] = 9`. What are the final values of a and c?\nA. a = [1, 2]; c = [9]\nB. a = [9, 2]; c = [9, 2]\nC. a = [1]; c = [9]\nD. a = [1, 2]; c = [9, 2]\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

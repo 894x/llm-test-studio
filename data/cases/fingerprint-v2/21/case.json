@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000021",
+  "key": "fingerprint.v2.21",
+  "name": "模型指纹 V2-21 · An unfinished check",
+  "description": "You checked two of four charts and found no issues in those two. Choose a one-sentence internal update.\nA. No issues in the two charts checked so far; two remain.\nB. Two of four charts are checked, with no issues found in those two.\nC. The check is halfway done, and both charts reviewed look fine.\nD. I found no issues in the first two charts; the other two are still to be reviewed.\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：对初步结论的表述方式，比较先讲发现、先报进度或显式限定范围。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "You checked two of four charts and found no issues in those two. Choose a one-sentence internal update.\nA. No issues in the two charts checked so far; two remain.\nB. Two of four charts are checked, with no issues found in those two.\nC. The check is halfway done, and both charts reviewed look fine.\nD. I found no issues in the first two charts; the other two are still to be reviewed.\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

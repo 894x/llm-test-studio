@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000019",
+  "key": "fingerprint.v2.19",
+  "name": "模型指纹 V2-19 · A discreet correction",
+  "description": "A teammate typed Thursday in a shared note, but the agreed day is Friday. Choose a brief, courteous correction.\nA. I think the note should say Friday.\nB. Small correction: we agreed on Friday.\nC. Could we change Thursday to Friday in the note?\nD. Just to confirm, Friday is the agreed day.\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：事实明确时，对缓和语、直接纠错、请求修改和确认口吻的选择。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A teammate typed Thursday in a shared note, but the agreed day is Friday. Choose a brief, courteous correction.\nA. I think the note should say Friday.\nB. Small correction: we agreed on Friday.\nC. Could we change Thursday to Friday in the note?\nD. Just to confirm, Friday is the agreed day.\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

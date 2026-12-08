@@ -7,6 +7,7 @@ export const DESKTOP_PAGES = [
   { id: "plans", labelKey: "navigation.plans" },
   { id: "runs", labelKey: "navigation.runs" },
   { id: "reports", labelKey: "navigation.reports" },
+  { id: "fingerprints", labelKey: "navigation.fingerprints" },
 ] as const
 
 export type DesktopPage = (typeof DESKTOP_PAGES)[number]["id"] | "recycle-bin"

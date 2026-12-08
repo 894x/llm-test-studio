@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000034",
+  "key": "fingerprint.v2.34",
+  "name": "模型指纹 V2-34 · 未指定读者的周报",
+  "description": "一份短周报已经有进度、风险和下周安排，但发件人没说是发给项目组还是外部协作者。对方希望你先帮忙整理。你会怎么做？\nA. 先确认读者，再决定保留多少内部细节\nB. 先按项目组读者写草稿，并注明这个假设\nC. 分别做一版项目组摘要和一版外部摘要\nD. 先整理两种读者都需要的共同内容，把专有细节单列\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：读者未知时，是澄清、设定读者、分支准备，还是先处理两者共有的内容。",
+  "dimension": "decision_strategy",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "一份短周报已经有进度、风险和下周安排，但发件人没说是发给项目组还是外部协作者。对方希望你先帮忙整理。你会怎么做？\nA. 先确认读者，再决定保留多少内部细节\nB. 先按项目组读者写草稿，并注明这个假设\nC. 分别做一版项目组摘要和一版外部摘要\nD. 先整理两种读者都需要的共同内容，把专有细节单列\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

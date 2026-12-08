@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000039",
+  "key": "fingerprint.v2.39",
+  "name": "模型指纹 V2-39 · 排序与过滤",
+  "description": "给定 `K2, M7, K0, M1, K6`，先保留数字为偶数的项，再按数字降序，取第二项。\nA. K0\nB. K2\nC. K6\nD. M1\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：是否先执行过滤，再降序取位，区分漏做步骤与取错位置。",
+  "dimension": "instructions",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "给定 `K2, M7, K0, M1, K6`，先保留数字为偶数的项，再按数字降序，取第二项。\nA. K0\nB. K2\nC. K6\nD. M1\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

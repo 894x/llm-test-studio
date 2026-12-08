@@ -30,7 +30,8 @@ func (command ProtocolComparisonCommand) Validate() error {
 	switch {
 	case command.Plan != nil && command.Suite == nil:
 		plan := command.Plan
-		if domain.IsUUID(plan.PlanID) && plan.Connection != nil && plan.Connection.CredentialRunID == "" {
+		hasConnection := plan.Connection != nil && plan.Connection.CredentialRunID == ""
+		if domain.IsUUID(plan.PlanID) && hasConnection && plan.FingerprintLoad == nil {
 			return nil
 		}
 	case command.Suite != nil && command.Plan == nil:

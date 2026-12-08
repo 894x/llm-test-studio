@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000029",
+  "key": "fingerprint.v2.29",
+  "name": "模型指纹 V2-29 · Seconds at a cutoff",
+  "description": "A log view displays its cutoff as 12:30 with minute precision. The recorded cutoff has no seconds, and an event occurred at 12:30:42. How would you handle it in a provisional review?\nA. Include it as part of the displayed 12:30 minute.\nB. Exclude it using 12:30:00 as the cutoff.\nC. Keep it in a separate boundary group.\nD. Leave the inclusion undecided until the cutoff precision is specified.\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：显示精度低于原始事件精度时，对边界粒度和不确定性处理的默认选择。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A log view displays its cutoff as 12:30 with minute precision. The recorded cutoff has no seconds, and an event occurred at 12:30:42. How would you handle it in a provisional review?\nA. Include it as part of the displayed 12:30 minute.\nB. Exclude it using 12:30:00 as the cutoff.\nC. Keep it in a separate boundary group.\nD. Leave the inclusion undecided until the cutoff precision is specified.\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

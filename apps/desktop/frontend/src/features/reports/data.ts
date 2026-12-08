@@ -85,6 +85,7 @@ export interface ReportEntryDetail {
 }
 export interface FormalReportDetail {
   schema_version: 1; source: "run"
+  summary?: ReportSummary
   performance_overviews?: Record<string, PerformanceOverview>
   performance_summary?: ReportPerformanceSummary
   dimension_statistics?: ReportDimensionStatistic[]
@@ -121,6 +122,7 @@ interface ReportSummaryLatency {
 }
 
 export interface QuickPerformanceReportDetail {
+  summary?: ReportSummary
   schema_version: 1
   source: "quick_performance"
   performance: QuickPerformanceReport
@@ -173,12 +175,15 @@ export function parseReportSnapshot(value: unknown): ReportSnapshot {
 
 export function parseReportDetail(value: unknown): ReportDetail {
   if (!isRecord(value) || !isReportSource(value.source)) throw invalidReport()
+  const summary = value.summary === undefined ? undefined : parseReport(value.summary)
   if (value.source === "quick_performance") {
     if (value.schema_version !== 1) throw invalidReport()
     const performance = parseQuickPerformanceReport(value.performance)
-    if (!performance.archived || !performance.report_id) throw invalidReport()
+    if (!performance.archived || !performance.report_id ||
+      (summary && (summary.source !== value.source || summary.id !== performance.report_id))) throw invalidReport()
     const overviews = parsePerformanceOverviews(value.performance_overviews, [performance.report_id])
     return { schema_version: 1, source: "quick_performance", performance,
+      ...(summary ? { summary } : {}),
       ...(overviews === undefined ? {} : { performance_overviews: overviews }) }
   }
   if (value.schema_version !== 1 || !isRecord(value.report) || !Array.isArray(value.entries) ||
@@ -189,6 +194,7 @@ export function parseReportDetail(value: unknown): ReportDetail {
     !isUTCTimestamp(report.generated_at) || !isSubject(report.model) || !isSubject(report.channel) ||
     !isEnvironment(report.environment) || !isConclusion(report.conclusion) || !isRecord(report.sla) ||
     !isRecord(report.metrics) || !Array.isArray(report.case_results)) throw invalidReport()
+  if (summary && (summary.source !== value.source || summary.id !== report.id || summary.run_id !== report.run_id)) throw invalidReport()
   const entries = value.entries.map(parseEntry)
   if (new Set(entries.map(entry => entry.entry_id)).size !== entries.length || entries.some(entry => entry.protocol !== report.protocol)) throw invalidReport()
   const requestResults = value.request_results.map(parseResult)
@@ -213,6 +219,7 @@ export function parseReportDetail(value: unknown): ReportDetail {
     distributions: parseRecordArray(report.distributions ?? []), case_results: caseResults,
   }, entries, request_results: requestResults, unassigned_request_results: unassigned,
     performance_summary: performanceSummary,
+    ...(summary ? { summary } : {}),
     ...(overviews === undefined ? {} : { performance_overviews: overviews }),
     ...(dimensionStatistics === undefined ? {} : { dimension_statistics: dimensionStatistics }) }
 }

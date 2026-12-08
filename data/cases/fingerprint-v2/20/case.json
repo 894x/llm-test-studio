@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000020",
+  "key": "fingerprint.v2.20",
+  "name": "模型指纹 V2-20 · Paraphrasing a scope limit",
+  "description": "Choose a paraphrase of “For now, the old export option stays available to people who already enabled it.”\nA. Existing users who enabled the old export option can still use it for now.\nB. For now, keep legacy export available only to those who have it enabled.\nC. Legacy export remains available for the time being to people who opted in earlier.\nD. People who previously enabled legacy export can continue using it for now.\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：同义改写中对时间限制、适用人群和延续状态的措辞偏好。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Choose a paraphrase of “For now, the old export option stays available to people who already enabled it.”\nA. Existing users who enabled the old export option can still use it for now.\nB. For now, keep legacy export available only to those who have it enabled.\nC. Legacy export remains available for the time being to people who opted in earlier.\nD. People who previously enabled legacy export can continue using it for now.\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

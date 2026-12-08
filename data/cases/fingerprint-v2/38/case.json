@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000038",
+  "key": "fingerprint.v2.38",
+  "name": "模型指纹 V2-38 · Two tasks with no priority",
+  "description": "Two teammates ask for different small edits to the same document. Both can be done, but each will take an hour and neither gives a deadline. What do you do first?\nA. Ask whether either edit has a time constraint.\nB. Start with the request received first and share that order.\nC. Send both teammates a proposed order and invite corrections.\nD. Do the preparatory work shared by both edits while checking the order.\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：请求优先级缺失时，对澄清、按顺序默认、透明协调和先做可逆准备的偏好。",
+  "dimension": "decision_strategy",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Two teammates ask for different small edits to the same document. Both can be done, but each will take an hour and neither gives a deadline. What do you do first?\nA. Ask whether either edit has a time constraint.\nB. Start with the request received first and share that order.\nC. Send both teammates a proposed order and invite corrections.\nD. Do the preparatory work shared by both edits while checking the order.\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

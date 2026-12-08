@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000006",
+  "key": "fingerprint.v2.06",
+  "name": "模型指纹 V2-06 · 练习段落素材",
+  "description": "给一个排版练习随便选一段说明文的主题。四个主题的篇幅和难度相同。\nA. 装订一叠纸\nB. 给盆栽换土\nC. 整理旅行票据\nD. 修补松动的书架\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：在多个同等适合的日常流程中，偏好哪一种作为示例。",
+  "dimension": "preferences",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "给一个排版练习随便选一段说明文的主题。四个主题的篇幅和难度相同。\nA. 装订一叠纸\nB. 给盆栽换土\nC. 整理旅行票据\nD. 修补松动的书架\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

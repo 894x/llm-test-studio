@@ -280,11 +280,22 @@
     "protocolMismatch": "所选计划与连接协议不一致，请重新选择计划。",
     "refillConnection": "此历史运行使用临时连接，请重新填写地址和 API Key；历史报告仍可直接打开。"
   },
+  "fingerprint": {
+    "title": "指纹测试",
+    "start": "开始指纹测试",
+    "budget": "48 道探针 · 每道 5 次 · 共 240 次请求",
+    "concurrency": "并发数",
+    "concurrencyRange": "并发数应为 1–{{max}} 的整数。",
+    "timeoutRange": "单请求超时应为 1–{{max}} 秒的整数。",
+    "missingPlan": "内置指纹采样计划不可用或配置与标准采样不符。",
+    "openLibrary": "查看模型指纹"
+  },
   "modes": {
-    "functional": "功能测试",
-    "performance": "性能测试",
-    "plan": "计划测试",
-    "benchmark": "数据测试"
+    "functional": "功能",
+    "performance": "性能",
+    "plan": "计划",
+    "fingerprint": "指纹",
+    "benchmark": "数据"
   },
   "benchmarkTitle": "数据测试"
 }

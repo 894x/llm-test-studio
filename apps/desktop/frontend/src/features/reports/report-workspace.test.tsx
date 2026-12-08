@@ -8,12 +8,155 @@ import { createAppI18n } from "@/i18n/i18n"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ReportWorkspace } from "./report-workspace"
 import { parseReportDetail, type ReportDetail, type ReportResult, type ReportSnapshot } from "./data"
+import { exportVisualReport, type VisualReportFormat } from "./visual-report-export"
 import type { QuickPerformanceSLOAssessment } from "@/features/quick-test/data"
 import type { JSONValue } from "@/features/protocols/types"
 import { protocolReportFixture, protocolReportSnapshot, reportID } from "@/test/protocol-report-fixture"
 import { performanceOverviewFixture } from "@/test/performance-overview-fixture"
+import { MODEL_FINGERPRINT_SUITE_ID, parseFingerprintInspection } from "@/features/fingerprint/data"
 
 describe("ReportWorkspace", () => {
+  it.each([
+    ["catalog", "2"],
+    ["history", "1"],
+  ] as const)("exports and copies a fingerprint report opened from %s with probe set V%s", async (entrypoint, version) => {
+    const user = userEvent.setup()
+    const detail = protocolReportFixture()
+    const snapshot = protocolReportSnapshot(detail)
+    snapshot.reports[0].plan_name = version === "1" ? "模型指纹采样 · 48 × 5" : "模型指纹采样 V2 · 48 × 5"
+    const quotas = version === "1"
+      ? { preferences: 8, wording: 8, boundaries: 8, instructions: 8, code: 8, reasoning: 8 }
+      : { preferences: 12, wording: 10, boundaries: 10, decision_strategy: 6, instructions: 4, code: 3, reasoning: 3 }
+    const categories = Object.keys(quotas)
+    const probeCategories = Object.entries(quotas).flatMap(([category, count]) => Array<string>(count ?? 0).fill(category))
+    const probes = Array.from({ length: 48 }, (_, index) => ({
+      id: reportID(index + 100), name: `Probe ${index + 1}`, category: probeCategories[index],
+      prompt: "Prompt", counts: [0, 20, 0, 0, 0] as const,
+    }))
+    const categoryScores = categories.map(category => ({ category, score: 87.5 }))
+    const primary = {
+      schema_version: 1, protocol: "openai-chat",
+      suite_id: version === "1" ? "fc225780-2bd0-5b50-9d8e-a5e19ffa7f66" : MODEL_FINGERPRINT_SUITE_ID,
+      model: "deepseek-flash", documented_version: "1", endpoint: "https://example.test", plan_name: snapshot.reports[0].plan_name,
+      library_version: version, samples_per_probe: 5, reference_samples_per_probe: 20, reference_samples: 960, reference_batches: 4,
+      reference_consistency: categoryScores, probes,
+    }
+    const inspection = parseFingerprintInspection({
+      schema_version: 1, report_id: detail.report.id,
+      compatible: true, official: false, complete: true, recorded: false, can_record: false,
+      valid_samples: 240, probe_counts: Object.fromEntries(probes.map(probe => [probe.id, [0, 5, 0, 0, 0] as const])),
+      candidates: [
+        { model: "kimi-k3.1-pro", rank: 1, similarity: 95, reference_samples: 240, sampling_mode: "reasoning_low", category_similarity: categories.map(category => ({ category, score: 95 })) },
+        { model: "deepseek-flash", rank: 2, similarity: 87.5, reference_samples: 960, sampling_mode: "thinking_disabled", category_similarity: categoryScores },
+      ],
+      reference: {
+        ...primary, references: [primary, {
+          ...primary, model: "kimi-k3.1-pro", reference_samples_per_probe: 5, reference_samples: 240,
+          reference_batches: 1, reference_consistency: undefined,
+        }],
+      },
+    })
+    const inspectFingerprint = vi.fn(async () => inspection)
+    const getDetail = vi.fn(async () => parseReportDetail({ ...detail, summary: snapshot.reports[0] }))
+    const exportReport = vi.fn()
+    const saveReportExport = vi.fn(async (_name: string, _type: string, _data: string) => true)
+    const copyReportPNG = vi.fn(async (_data: string) => {})
+    const renderExport = vi.fn(async (element: HTMLElement, format: VisualReportFormat, id: string) => {
+      if (format === "html") return exportVisualReport(element, format, id)
+      expect(element.querySelectorAll("figure")).toHaveLength(2)
+      expect(element).toHaveTextContent("最相似的模型kimi-k3.1-pro")
+      const mediaType = format === "png" ? "image/png" : "application/pdf"
+      return { filename: `report.${format}`, mediaType, blob: new Blob([format], { type: mediaType }) }
+    })
+    render(<I18nextProvider i18n={createAppI18n("zh-CN")}>
+      <ReportWorkspace snapshot={entrypoint === "history" ? { schema_version: 1, reports: [] } : snapshot}
+        preferredReportID={entrypoint === "history" ? detail.report.id : undefined}
+        getDetail={getDetail} inspectFingerprint={inspectFingerprint}
+        exportReport={exportReport} saveReportExport={saveReportExport} copyReportPNG={copyReportPNG} exportVisualReport={renderExport} />
+    </I18nextProvider>)
+
+    if (entrypoint === "catalog") {
+      expect(inspectFingerprint).not.toHaveBeenCalled()
+      await user.click(screen.getByRole("button", { name: "查看报告：指纹报告" }))
+    }
+    const summary = await screen.findByRole("region", { name: "模型相似度" })
+    expect(summary).toHaveTextContent("最相似的模型kimi-k3.1-pro")
+    const ranking = within(summary).getByRole("table", { name: "候选模型排名" })
+    const rows = within(ranking).getAllByRole("row")
+    expect(rows[1]).toHaveTextContent("kimi-k3.1-pro")
+    expect(within(rows[1]).getByRole("cell", { name: "最相似 95 / 100" }).querySelector("[data-variant=default]")).toBeInTheDocument()
+    expect(rows[2]).toHaveTextContent("deepseek-flash")
+    expect(within(rows[2]).getByRole("cell", { name: "87.5 / 100" }).querySelector("[data-slot=badge]")).toBeNull()
+    expect(summary).toHaveTextContent("覆盖 48 / 48 道探针")
+    expect(summary).toHaveTextContent(`题集 V${version}`)
+    expect(summary).toHaveTextContent("参考基线的推理设置和样本量不同")
+    const charts = screen.getByRole("region", { name: "分项相似度" })
+    const figures = within(charts).getAllByRole("figure")
+    expect(figures).toHaveLength(2)
+    expect(figures[0]).toHaveAccessibleName("第 1 名 · kimi-k3.1-pro")
+    expect(figures[1]).toHaveAccessibleName("第 2 名 · deepseek-flash")
+    expect(within(figures[0]).getByRole("img", { name: "偏好选择 · 95 / 100" })).toBeInTheDocument()
+    expect(within(figures[1]).getByRole("img", { name: "偏好选择 · 87.5 / 100" })).toBeInTheDocument()
+    expect(inspectFingerprint).toHaveBeenCalledWith(detail.report.id, false)
+    expect(getDetail).toHaveBeenCalledTimes(entrypoint === "history" ? 1 : 0)
+
+    await user.click(screen.getByRole("button", { name: "报告导出" }))
+    await user.click(await screen.findByRole("button", { name: "JSON" }))
+    await waitFor(() => expect(saveReportExport).toHaveBeenCalledTimes(1))
+    const [jsonFilename, , jsonData] = saveReportExport.mock.calls[0]
+    expect(jsonFilename).toBe(`llm-test-studio-fingerprint-${detail.report.id}.json`)
+    expect(JSON.parse(Buffer.from(jsonData, "base64").toString("utf8"))).toMatchObject({
+      kind: "fingerprint", schema_version: 1, report: { id: detail.report.id },
+      fingerprint: { library_version: version, valid_samples: 240, covered_probes: 48, candidates: [
+        { model: "kimi-k3.1-pro", rank: 1, similarity: 95 },
+        { model: "deepseek-flash", rank: 2, similarity: 87.5 },
+      ] },
+    })
+    await user.click(screen.getByRole("button", { name: "HTML" }))
+    await waitFor(() => expect(saveReportExport).toHaveBeenCalledTimes(2))
+    const html = Buffer.from(saveReportExport.mock.calls[1][2], "base64").toString("utf8")
+    expect(html).toContain("指纹报告")
+    expect(html).toContain("第 1 名 · kimi-k3.1-pro")
+    expect(html).toContain("第 2 名 · deepseek-flash")
+    expect(html).toContain("data-radar-area")
+    expect(html).toContain("data-report-watermark")
+    expect(html).not.toContain("重新对比")
+    await user.click(screen.getByRole("button", { name: "PDF" }))
+    await waitFor(() => expect(saveReportExport).toHaveBeenCalledTimes(3))
+    expect(saveReportExport.mock.calls[2][1]).toBe("application/pdf")
+    await user.click(screen.getByRole("button", { name: "PNG" }))
+    await waitFor(() => expect(saveReportExport).toHaveBeenCalledTimes(4))
+    expect(saveReportExport.mock.calls[3][1]).toBe("image/png")
+    await user.click(screen.getByRole("button", { name: "复制 PNG" }))
+    await waitFor(() => expect(copyReportPNG).toHaveBeenCalledWith(Buffer.from("png").toString("base64")))
+    expect(exportReport).not.toHaveBeenCalled()
+    expect(getDetail).toHaveBeenCalledTimes(entrypoint === "history" ? 1 : 0)
+    await user.keyboard("{Escape}")
+
+    inspectFingerprint.mockResolvedValueOnce({
+      ...inspection, complete: false, valid_samples: 3,
+      probe_counts: { [probes[0].id]: [0, 3, 0, 0, 0] },
+      candidates: inspection.candidates.map(candidate => ({
+        ...candidate, rank: 1, similarity: 95, category_similarity: candidate.category_similarity.slice(0, 1),
+      })),
+    })
+    await user.click(screen.getByRole("button", { name: "重新对比" }))
+    await waitFor(() => expect(inspectFingerprint).toHaveBeenCalledTimes(2))
+    expect(inspectFingerprint).toHaveBeenLastCalledWith(detail.report.id, false)
+    expect(await within(ranking).findAllByRole("cell", { name: "最相似 95 / 100" })).toHaveLength(2)
+    for (const figure of within(charts).getAllByRole("figure")) {
+      expect(await within(figure).findByRole("img", { name: "短推理 · 该类别无有效响应" })).toBeInTheDocument()
+      expect(figure.querySelectorAll("[data-radar-point]")).toHaveLength(1)
+    }
+    expect(getDetail).toHaveBeenCalledTimes(entrypoint === "history" ? 1 : 0)
+
+    await user.click(screen.getByRole("button", { name: "查看执行明细" }))
+    await waitFor(() => expect(getDetail).toHaveBeenCalledWith(detail.report.id))
+    expect(getDetail).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole("button", { name: "返回指纹对比" }))
+    expect(await screen.findByRole("region", { name: "模型相似度" })).toBeInTheDocument()
+  })
+
   it("includes complete archived payloads and ordered stream events in the standalone HTML", async () => {
     const user = userEvent.setup()
     const source = protocolReportFixture()

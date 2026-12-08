@@ -35,6 +35,7 @@ type StartCommand struct {
 	ModelID         string             `json:"model_id"`
 	ChannelID       string             `json:"channel_id"`
 	CaseConcurrency uint32             `json:"case_concurrency,omitempty"`
+	FingerprintLoad *FingerprintLoad   `json:"fingerprint_load,omitempty"`
 	Connection      *ConnectionCommand `json:"connection,omitempty"`
 }
 

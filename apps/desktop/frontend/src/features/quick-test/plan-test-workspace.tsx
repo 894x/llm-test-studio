@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty"
 import { FieldGroup } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Spinner } from "@/components/ui/spinner"
@@ -24,6 +25,7 @@ import { useRunHistory, type RunHistoryClient } from "@/features/runs/use-run-hi
 import { PerformanceProfileSummary } from "./performance-profile-summary"
 import { PlanOptionPreview } from "./task-option-preview"
 import type { ComparisonSummary } from "@/features/comparisons/data"
+import { isFingerprintPlanID, MODEL_FINGERPRINT_PLAN_ID, MODEL_FINGERPRINT_SUITE_ID } from "@/features/fingerprint/data"
 import { canCompareProtocols, canStartProtocolComparison, runnableComparisonProtocols } from "./protocol-comparison-data"
 import { ProtocolComparisonPreviewFields, ProtocolComparisonSwitch } from "./protocol-comparison-fields"
 import { useProtocolComparisonPreview } from "./use-protocol-comparison-preview"
@@ -39,11 +41,17 @@ type Actions = JobClient & Partial<RunHistoryClient> & Partial<HistoryRecycleCli
 type PlanJob = { job: JobView; selection: StartRunTargetCommand; title: string; model: string; channel: string }
 type Observation = { job: JobView; commands: ControlView[]; controlsReady: boolean }
 const emptySelection: StartRunTargetCommand = { plan_id: "", model_id: "", channel_id: "" }
+const fingerprintMaxConcurrency = 48
+const fingerprintMaxTimeout = 600
+
+function isPositiveIntegerWithin(value: number, limit: number) {
+  return Number.isSafeInteger(value) && value >= 1 && value <= limit
+}
 
 export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeControl, actions,
   connection: suppliedConnection, onConnectionChange, onSaveChannel,
   onJobLaunched, onJobChange, onOpenExecution, onOpenReport, onHistoryChanged, historyChanges = [],
-  protocolComparisons, protocolHistoryFooter,
+  protocolComparisons, protocolHistoryFooter, fingerprint = false, onOpenFingerprint,
 }: {
   catalog: CatalogSnapshot
   catalogResources?: { connections: Resource; plans: Resource }
@@ -57,16 +65,21 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
   onJobChange?: (job: JobView) => void
   onOpenExecution: (job: JobView | null, runID?: string) => void
   onOpenReport: (id: string) => void | Promise<void>
+  onOpenFingerprint?: () => void
   onHistoryChanged?: HistoryChanged
   historyChanges?: HistoryVisibilityChange[]
   protocolComparisons?: ComparisonSummary[]
   protocolHistoryFooter?: ReactNode
+  fingerprint?: boolean
 }) {
   const { t } = useTranslation("quickTest")
   const { t: tj } = useTranslation("jobs")
   const [selection, setSelection] = useState(emptySelection)
   const [compareProtocols, setCompareProtocols] = useState(false)
-  const comparing = Boolean(actions.previewProtocolComparison) && compareProtocols
+  const comparisonEnabled = !fingerprint && Boolean(actions.previewProtocolComparison)
+  const comparing = comparisonEnabled && compareProtocols
+  const title = t(fingerprint ? "fingerprint.title" : "plan.title")
+  const idPrefix = fingerprint ? "fingerprint-test" : "plan-test"
   const [jobs, setJobs] = useState<PlanJob[]>([])
   const [observations, setObservations] = useState<Record<string, Observation>>({})
   const [controls, setControls] = useState<Record<string, ControlView>>({})
@@ -76,7 +89,16 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
   const [controlPending, setControlPending] = useState(false)
   const [error, setError] = useState("")
   const [connectionErrors, setConnectionErrors] = useState<Record<string, string>>({})
-  const [localConnection, setLocalConnection] = useState<PlanRunConnection>({ protocol: "openai-chat", model: "", base_url: "", api_key: "" })
+  const [fingerprintConcurrency, setFingerprintConcurrency] = useState("8")
+  const [fingerprintTimeout, setFingerprintTimeout] = useState("30")
+  const probeConcurrency = Number(fingerprintConcurrency)
+  const probeTimeout = Number(fingerprintTimeout)
+  const validProbeConcurrency = isPositiveIntegerWithin(probeConcurrency, fingerprintMaxConcurrency)
+  const validProbeTimeout = isPositiveIntegerWithin(probeTimeout, fingerprintMaxTimeout)
+  const invalidFingerprintLoad = fingerprint && (!validProbeConcurrency || !validProbeTimeout)
+  const [localConnection, setLocalConnection] = useState<PlanRunConnection>({
+    protocol: "openai-chat", model: fingerprint ? "deepseek-flash" : "", base_url: "", api_key: "",
+  })
   const connection = suppliedConnection ?? localConnection
   const updateConnection = (patch: Partial<PlanRunConnection>) => {
     const next = { ...connection, ...patch }
@@ -90,11 +112,12 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
   const end = useRef<HTMLDivElement>(null)
   const history = useRunHistory(actions, jobs.map(entry => entry.job))
   const { refresh, refreshIDs, applyHistoryChange, loadMore, hasMore, pending: historyPending, error: historyError } = history
-  const runs = history.snapshot.runs.filter(run => run.source !== "quick_task" && !run.protocol_comparison_id)
+  const runs = history.snapshot.runs.filter(run => run.source !== "quick_task" && !run.protocol_comparison_id &&
+    (!fingerprint || isFingerprintPlanID(run.plan_id)))
   const plansReady = catalogResources?.plans.ready ?? true
   const connectionsReady = catalogResources?.connections.ready ?? true
   const availablePlans = catalog.plans.filter(item => comparing ? canCompareProtocols(item.protocol) : item.protocol === connection.protocol)
-  const plan = availablePlans.find(item => item.id === selection.plan_id)
+  const plan = fingerprint ? catalog.plans.find(isFingerprintPlan) : availablePlans.find(item => item.id === selection.plan_id)
   const channel = catalog.channels.find(item => item.id === connection.channel_id)
   const preview = useProtocolComparisonPreview(actions.previewProtocolComparison, comparing ? plan?.id ?? "" : "", "")
   const comparisonReady = canStartProtocolComparison(preview.data)
@@ -213,7 +236,7 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (inFlight.current || !plansReady || !connectionsReady || !plan || (comparing && !comparisonReady)) return
+    if (inFlight.current || !plansReady || !connectionsReady || !plan || invalidFingerprintLoad || (comparing && !comparisonReady)) return
     const protocols = comparing ? runnableComparisonProtocols(preview.data) : [connection.protocol]
     const checked = planConnectionCommand(connection, catalog, protocols)
     if (comparing) {
@@ -222,13 +245,15 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
     }
     setConnectionErrors(checked.errors)
     const invalidField = Object.keys(checked.errors)[0]
-    if (invalidField) { document.getElementById(`plan-test-${invalidField}`)?.focus(); return }
+    if (invalidField) { document.getElementById(`${idPrefix}-${invalidField}`)?.focus(); return }
     if (!comparing && connection.protocol !== plan.protocol) { setError(t("plan.protocolMismatch")); return }
     inFlight.current = true
     setPending(true)
     setError("")
     const command: StartRunTargetCommand = { plan_id: plan.id, model_id: "", channel_id: "", connection: checked.command,
-      ...(hasSinglePass ? { case_concurrency: selection.case_concurrency ?? DEFAULT_CASE_CONCURRENCY } : {}) }
+      ...(hasSinglePass ? { case_concurrency: selection.case_concurrency ?? DEFAULT_CASE_CONCURRENCY } : {}),
+      ...(fingerprint ? { fingerprint_load: { concurrency: probeConcurrency, request_timeout_seconds: probeTimeout } } : {}),
+    }
     try {
       const job = await launchAtDefault(actions, comparing
         ? { kind: "comparison", quick_task: null, plan: null, performance: null,
@@ -255,6 +280,10 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
       const restored = submitted.selection.connection
       const sameConnection = connection.protocol === restored.protocol && connection.base_url === restored.base_url && connection.channel_id === restored.channel_id
       updateConnection({ ...restored, api_key: sameConnection ? connection.api_key : "" })
+      if (submitted.selection.fingerprint_load) {
+        setFingerprintConcurrency(String(submitted.selection.fingerprint_load.concurrency))
+        setFingerprintTimeout(String(submitted.selection.fingerprint_load.request_timeout_seconds))
+      }
       setSelection(submitted.selection)
     } else if (run) {
       const savedChannel = catalog.channels.find(item => item.id === run.channel_id)
@@ -323,14 +352,23 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
         </ScrollArea>
       </aside>
       <ScrollArea contentWidth="viewport" className="min-h-0 min-w-0 flex-1">
-        <section className="mx-auto flex w-full min-w-0 max-w-[800px] flex-col gap-4 py-2" aria-label={t("plan.title")}>
-          <h2 className="flex h-7 items-center text-sm font-semibold">{t("plan.title")}</h2>
+        <section className="mx-auto flex w-full min-w-0 max-w-[800px] flex-col gap-4 py-2" aria-label={title}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex h-7 items-center text-sm font-semibold">{title}</h2>
+            {fingerprint && onOpenFingerprint ? <Button type="button" variant="ghost" size="sm" onClick={() => onOpenFingerprint()}>
+              {t("fingerprint.openLibrary")}
+            </Button> : null}
+          </div>
+          {fingerprint ? <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <p>{t("fingerprint.budget")}</p>
+            {!plansReady || catalogResources?.plans.failed ? <ResourceStatus resource={catalogResources?.plans} kind="plans" /> : null}
+          </div> : null}
           {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
           <form onSubmit={event => void submit(event)} noValidate className="flex min-w-0 flex-col gap-4">
             <FieldGroup>
-              {actions.previewProtocolComparison ? <ProtocolComparisonSwitch checked={comparing} disabled={pending}
+              {comparisonEnabled ? <ProtocolComparisonSwitch checked={comparing} disabled={pending}
                 onChange={value => { setCompareProtocols(value); setConnectionErrors({}); setError("") }} /> : null}
-              <QuickTestField id="plan-test-plan" label={t("plan.label")}
+              {!fingerprint ? <QuickTestField id="plan-test-plan" label={t("plan.label")}
                 labelHint={<p id="plan-test-plan-hint" className="text-[11px] font-normal text-muted-foreground">{t("plan.hint")}</p>}>
                 <SearchableSelect id="plan-test-plan" value={selection.plan_id} disabled={pending || !plansReady}
                   aria-describedby="plan-test-plan-hint"
@@ -347,20 +385,43 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
                     if (selected) updateConnection({ protocol: selected.protocol })
                     setSelection({ plan_id, model_id: "", channel_id: "", case_concurrency: DEFAULT_CASE_CONCURRENCY }); setError("")
                   }} />
-              </QuickTestField>
-              {plansReady && selection.plan_id && !plan ? <Alert variant="destructive"><AlertDescription>{t("plan.missingPlan")}</AlertDescription></Alert> : null}
-              {plansReady && !availablePlans.length ? <Empty><EmptyTitle>{t("plan.empty")}</EmptyTitle><EmptyDescription>{t("plan.emptyHint")}</EmptyDescription></Empty> : null}
+              </QuickTestField> : null}
+              {plansReady && (fingerprint || selection.plan_id) && !plan ? <Alert variant="destructive">
+                <AlertDescription>{t(fingerprint ? "fingerprint.missingPlan" : "plan.missingPlan")}</AlertDescription>
+              </Alert> : null}
+              {!fingerprint && plansReady && !availablePlans.length ? <Empty><EmptyTitle>{t("plan.empty")}</EmptyTitle><EmptyDescription>{t("plan.emptyHint")}</EmptyDescription></Empty> : null}
               {comparing ? <ProtocolComparisonPreviewFields preview={preview} /> : null}
               <PlanConnectionFields connection={connection} onChange={updateConnection} catalog={catalog}
                 disabled={pending} ready={connectionsReady} errors={connectionErrors} compareProtocols={comparing}
+                idPrefix={idPrefix} lockProtocol={fingerprint}
                 status={catalogResources?.connections && (!connectionsReady || catalogResources.connections.failed)
                   ? <ResourceStatus resource={catalogResources.connections} kind="connections" /> : undefined}
                 onSaveChannel={onSaveChannel} />
               {hasSinglePass ? <CaseConcurrencyField value={selection.case_concurrency ?? DEFAULT_CASE_CONCURRENCY}
                 disabled={pending} onChange={case_concurrency => setSelection(current => ({ ...current, case_concurrency }))} /> : null}
+              {fingerprint ? <div className="grid min-w-0 grid-cols-2 gap-4">
+                <QuickTestField id="fingerprint-test-concurrency" label={t("fingerprint.concurrency")}
+                  error={validProbeConcurrency ? undefined : t("fingerprint.concurrencyRange", { max: fingerprintMaxConcurrency })}>
+                  <Input id="fingerprint-test-concurrency" type="number" inputMode="numeric" min={1} max={fingerprintMaxConcurrency}
+                    step={1} value={fingerprintConcurrency} disabled={pending}
+                    aria-invalid={!validProbeConcurrency || undefined}
+                    aria-describedby={validProbeConcurrency ? undefined : "fingerprint-test-concurrency-error"}
+                    onChange={event => setFingerprintConcurrency(event.target.value)} />
+                </QuickTestField>
+                <QuickTestField id="fingerprint-test-timeout" label={t("performance.timeout")}
+                  error={validProbeTimeout ? undefined : t("fingerprint.timeoutRange", { max: fingerprintMaxTimeout })}>
+                  <Input id="fingerprint-test-timeout" type="number" inputMode="numeric" min={1} max={fingerprintMaxTimeout}
+                    step={1} value={fingerprintTimeout} disabled={pending}
+                    aria-invalid={!validProbeTimeout || undefined}
+                    aria-describedby={validProbeTimeout ? undefined : "fingerprint-test-timeout-error"}
+                    onChange={event => setFingerprintTimeout(event.target.value)} />
+                </QuickTestField>
+              </div> : null}
             </FieldGroup>
-            <div className="flex justify-end"><Button type="submit" disabled={pending || controlPending || !plansReady || !connectionsReady || !plan || (comparing && !comparisonReady)}>
-              {pending ? <Spinner data-icon="inline-start" /> : <PlayIcon data-icon="inline-start" />}{t(pending ? "task.starting" : comparing ? "protocolComparison.start" : "plan.start")}
+            <div className="flex justify-end"><Button type="submit" disabled={pending || controlPending || !plansReady ||
+              !connectionsReady || !plan || invalidFingerprintLoad || (comparing && !comparisonReady)}>
+              {pending ? <Spinner data-icon="inline-start" /> : <PlayIcon data-icon="inline-start" />}
+              {t(pending ? "task.starting" : comparing ? "protocolComparison.start" : fingerprint ? "fingerprint.start" : "plan.start")}
             </Button></div>
           </form>
           {plan ? <PlanPreview plan={plan} /> : null}
@@ -368,6 +429,15 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
       </ScrollArea>
     </div>
   </main>
+}
+
+function isFingerprintPlan(plan: CatalogPlan): boolean {
+  const [entry] = plan.entries
+  const isBuiltIn = plan.builtin && plan.id === MODEL_FINGERPRINT_PLAN_ID && plan.protocol === "openai-chat"
+  const hasFingerprintSuite = plan.entries.length === 1 && entry?.target_kind === "suite" &&
+    entry.target_id === MODEL_FINGERPRINT_SUITE_ID && entry.case_count === 48
+  return Boolean(isBuiltIn && hasFingerprintSuite && entry.load_mode === "fixed_concurrency" &&
+    entry.request_count === 240 && entry.concurrency === 1 && entry.warmup_count === 0)
 }
 
 function PlanJobObserver({ client, jobID, onChange }: { client: JobClient; jobID: string; onChange: (job: JobView, commands?: ControlView[]) => void }) {

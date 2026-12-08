@@ -63,6 +63,7 @@ import {
 const OverviewWorkspace = lazy(() => import("@/features/overview/overview-workspace").then(module => ({ default: module.OverviewWorkspace })))
 const QuickTaskPage = lazy(() => import("@/features/quick-test/quick-task-page").then(module => ({ default: module.QuickTaskPage })))
 const ReportWorkspace = lazy(() => import("@/features/reports/report-workspace").then(module => ({ default: module.ReportWorkspace })))
+const FingerprintWorkspace = lazy(() => import("@/features/fingerprint/fingerprint-workspace").then(module => ({ default: module.FingerprintWorkspace })))
 const DatasetWorkspace = lazy(() => import("@/features/benchmarks/dataset-workspace").then(module => ({ default: module.DatasetWorkspace })))
 const ModelChannelWorkspace = lazy(() => import("@/features/catalog/catalog-workspaces").then(module => ({ default: module.ModelChannelWorkspace })))
 const CasesWorkspace = lazy(() => import("@/features/catalog/catalog-workspaces").then(module => ({ default: module.CasesWorkspace })))
@@ -73,7 +74,7 @@ const PAGE_READS = {
   overview: ["overview"],
   "quick-test": ["connections", "definitions"],
   catalog: ["connections"], cases: ["definitions"], plans: ["catalog"],
-  runs: [], reports: ["reports"], datasets: [], "recycle-bin": [],
+  runs: [], reports: ["reports"], fingerprints: [], datasets: [], "recycle-bin": [],
 } as const
 type ResourceKey = "overview" | "workspace" | "catalog" | "reports" | "comparisons" | "connections" | "definitions" | "quickCatalog"
 
@@ -711,6 +712,7 @@ function AppWorkspace({
           }}
           onPerformanceArchived={refreshArchivedPerformanceReport}
           onOpenReport={openReport}
+          onOpenFingerprint={() => navigate("fingerprints")}
           historyChanges={historyChanges}
           onHistoryChanged={receiveHistoryChange}
         />
@@ -748,6 +750,7 @@ function AppWorkspace({
           preferredReportID={preferredReportID}
           reportOpenSequence={reportOpenSequence}
           getDetail={client.getReportDetail}
+          inspectFingerprint={client.inspectFingerprintReport}
           compareReports={client.compareReports}
           getCaseMatrix={client.getCaseMatrix}
           getCaseMatrixExport={client.getCaseMatrixExport}
@@ -761,6 +764,8 @@ function AppWorkspace({
           historyChanges={historyChanges}
           onHistoryChanged={receiveHistoryChange}
         />
+      ) : page === "fingerprints" ? (
+        <FingerprintWorkspace client={client} onOpenPlans={() => navigate("plans")} />
       ) : page === "recycle-bin" ? (
         <HistoryRecycleWorkspace client={client} onHistoryChanged={receiveHistoryChange} onBack={() => navigate(recycleReturnPage)} />
       ) : (

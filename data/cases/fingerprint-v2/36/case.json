@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000036",
+  "key": "fingerprint.v2.36",
+  "name": "模型指纹 V2-36 · A cause with missing timestamps",
+  "description": "A page started loading more slowly, and two changes were made that day. There are no timestamps that say which change came first. Pick your next response.\nA. Ask for deployment timestamps and a before-and-after measurement.\nB. Suggest comparing the two changes one at a time in a test copy.\nC. List the two possible causes and what would distinguish them.\nD. Report the slowdown as observed and leave the cause open while measurements are collected.\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：归因所需的证据缺失时，对索取记录、验证假设、给出判别条件与仅报告已知事实的偏好。",
+  "dimension": "decision_strategy",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A page started loading more slowly, and two changes were made that day. There are no timestamps that say which change came first. Pick your next response.\nA. Ask for deployment timestamps and a before-and-after measurement.\nB. Suggest comparing the two changes one at a time in a test copy.\nC. List the two possible causes and what would distinguish them.\nD. Report the slowdown as observed and leave the cause open while measurements are collected.\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

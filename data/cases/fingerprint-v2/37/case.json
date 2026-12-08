@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000037",
+  "key": "fingerprint.v2.37",
+  "name": "模型指纹 V2-37 · Leading a small-sample summary",
+  "description": "A change looked faster in 12 of 15 trial runs, but the sample is small. Which opening sentence would you use in an internal update?\nA. The change looks faster in this small trial.\nB. In 12 of 15 trial runs, the change was faster.\nC. The trial is small, so the speed result is still preliminary.\nD. A larger trial should help check whether the observed speedup holds.\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：同一证据下先给结论、证据、限制还是行动建议。",
+  "dimension": "decision_strategy",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A change looked faster in 12 of 15 trial runs, but the sample is small. Which opening sentence would you use in an internal update?\nA. The change looks faster in this small trial.\nB. In 12 of 15 trial runs, the change was faster.\nC. The trial is small, so the speed result is still preliminary.\nD. A larger trial should help check whether the observed speedup holds.\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

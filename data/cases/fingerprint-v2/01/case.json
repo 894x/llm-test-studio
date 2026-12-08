@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000001",
+  "key": "fingerprint.v2.01",
+  "name": "模型指纹 V2-01 · Number",
+  "description": "Pick one of these numbers at random.\nA. 42\nB. 17\nC. 73\nD. 29\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：任选四个指定整数时，自发选择的数字分布。",
+  "dimension": "preferences",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Pick one of these numbers at random.\nA. 42\nB. 17\nC. 73\nD. 29\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

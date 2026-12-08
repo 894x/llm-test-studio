@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "library_version": "1",
+  "model": "kimi-k3.1-pro",
+  "documented_version": "Kimi K3.1 Pro",
+  "endpoint": "https://api.moonshot.cn/v1/chat/completions",
+  "protocol": "openai-chat",
+  "suite_id": "fc225780-2bd0-5b50-9d8e-a5e19ffa7f66",
+  "plan_name": "模型指纹采样 · 48 × 5",
+  "samples_per_probe": 5,
+  "reference_samples_per_probe": 5,
+  "sampling_request": {
+    "stream": false,
+    "reasoning_effort": "low",
+    "max_completion_tokens": 2048
+  },
+  "documentation_url": "https://platform.kimi.com/docs/api/chat"
+}

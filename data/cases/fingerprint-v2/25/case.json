@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000025",
+  "key": "fingerprint.v2.25",
+  "name": "模型指纹 V2-25 · 缺失与空字符串",
+  "description": "数据预览中，某记录缺少 nickname 字段，另一条记录含有 nickname，但值是空字符串。界面需显示一列，下面哪种默认呈现更合适？\nA. 第一条显示“缺失”，第二条留空\nB. 两条都留空\nC. 两条都显示“未填写”\nD. 分别显示“未提供”和“已提供空值”\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：在预览层中是否区分键缺失和显式空字符串，以及显式区分的程度。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "数据预览中，某记录缺少 nickname 字段，另一条记录含有 nickname，但值是空字符串。界面需显示一列，下面哪种默认呈现更合适？\nA. 第一条显示“缺失”，第二条留空\nB. 两条都留空\nC. 两条都显示“未填写”\nD. 分别显示“未提供”和“已提供空值”\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

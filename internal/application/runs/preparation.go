@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	fingerprintbundle "github.com/894x/llm-test-studio/data/fingerprints"
 	"github.com/894x/llm-test-studio/internal/application/quicktest"
 	"github.com/894x/llm-test-studio/internal/casetypes"
 	"github.com/894x/llm-test-studio/internal/credentials"
@@ -146,6 +147,16 @@ func (service *Preparer) buildTarget(
 	if err := plan.Validate(); err != nil {
 		return PreparedRun{}, nil, fmt.Errorf("invalid plan: %w", err)
 	}
+	// Freeze execution overrides in this run without editing the catalog.
+	plan.Entries = append([]domain.PlanEntry{}, plan.Entries...)
+	if command.FingerprintLoad != nil {
+		if projectedPlan != nil || command.CaseConcurrency != 0 {
+			return PreparedRun{}, nil, ErrInvalid
+		}
+		if err := applyFingerprintLoad(&plan, *command.FingerprintLoad); err != nil {
+			return PreparedRun{}, nil, err
+		}
+	}
 	timings = append(timings, startPhaseTiming{operation: "start_run_load_plan", duration: time.Since(phaseStartedAt)})
 	phaseStartedAt = time.Now()
 	var model domain.Model
@@ -184,6 +195,9 @@ func (service *Preparer) buildTarget(
 	if err != nil {
 		return PreparedRun{}, nil, err
 	}
+	if command.FingerprintLoad != nil && len(entries[0].Cases) != fingerprintbundle.ProbeCount {
+		return PreparedRun{}, nil, fmt.Errorf("%w: fingerprint sampling requires all bundled probes", ErrNotRunnable)
+	}
 	for _, entry := range entries {
 		if entry.Performance == nil {
 			continue
@@ -195,8 +209,6 @@ func (service *Preparer) buildTarget(
 			return PreparedRun{}, nil, fmt.Errorf("invalid performance item %s: %w", entry.EntryID, err)
 		}
 	}
-	// The frozen plan captures run-time overrides without changing the catalog.
-	plan.Entries = append([]domain.PlanEntry{}, plan.Entries...)
 	for index := range entries {
 		if entries[index].Load.Mode == domain.LoadSingle {
 			concurrency := min(caseConcurrency, uint32(len(entries[index].Cases)))

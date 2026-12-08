@@ -6,6 +6,10 @@ import { benchmarkPreviewClient } from "@/features/benchmarks/preview-client"
 import { parseStartupProgress, READY_STARTUP, type StartupProgress } from "./startup-progress"
 import { parseDatabaseRecoveryResult, type DatabaseRecoveryResult } from "./database-recovery-data"
 import { DesktopDataError } from "@/app/data-error"
+import {
+  parseFingerprintInspection, parseFingerprintLibrary,
+  type FingerprintInspection, type FingerprintLibrary,
+} from "@/features/fingerprint/data"
 import { parseDesktopUpdate, UNAVAILABLE_UPDATE, type DesktopUpdateClient } from "@/features/updates/data"
 import { parseReportComparison, type ReportComparison } from "@/features/reports/report-comparison-data"
 import {
@@ -216,6 +220,8 @@ export interface DesktopClient extends CatalogActions, BenchmarkClient, DesktopU
   subscribeReportGeneration(onProgress: (progress: ReportGenerationProgress) => void): () => void
   subscribeRemoteResults(onChange: () => void): () => void
   getReportDetail(reportId: string): Promise<ReportDetail>
+  getModelFingerprint?(): Promise<FingerprintLibrary>
+  inspectFingerprintReport?(reportID: string, record: boolean): Promise<FingerprintInspection>
   compareReports(reportIDs: string[], baselineID: string): Promise<ReportComparison>
   getCaseMatrix?: ReadCaseMatrix
   getCaseMatrixExport?: ReadCaseMatrixExport
@@ -328,6 +334,8 @@ type WailsDesktopBinding = {
   GetReports(): Promise<unknown>
   GetReportGeneration(): Promise<unknown>
   GetReportDetail(reportId: string): Promise<unknown>
+  GetModelFingerprint?(): Promise<unknown>
+  InspectFingerprintReport?(reportID: string, record: boolean): Promise<unknown>
   CompareReports(reportIDs: string[], baselineID: string): Promise<unknown>
   GetCaseMatrix(request: CaseMatrixRequest): Promise<unknown>
   GetCaseMatrixExport(request: CaseMatrixRequest, watermark: string): Promise<unknown>
@@ -968,6 +976,18 @@ function wailsClient(binding: WailsDesktopBinding): DesktopClient {
 		getReportDetail: async (reportId) =>
 			callBinding(() => binding.GetReportDetail(reportId), parseReportDetail),
     compareReports: async (reportIDs, baselineID) => callBinding(() => binding.CompareReports(reportIDs, baselineID), parseReportComparison),
+    getModelFingerprint: async () => callBinding(async () => {
+      if (!binding.GetModelFingerprint) throw new DesktopClientError("reports_unavailable")
+      return binding.GetModelFingerprint()
+    }, parseFingerprintLibrary),
+    inspectFingerprintReport: async (reportID, record) => callBinding(async () => {
+      if (!binding.InspectFingerprintReport) throw new DesktopClientError("reports_unavailable")
+      return binding.InspectFingerprintReport(reportID, record)
+    }, value => {
+      const parsed = parseFingerprintInspection(value)
+      if (parsed.report_id !== reportID) throw new DesktopDataError("fingerprint report mismatch")
+      return parsed
+    }),
     getCaseMatrix: async request => callBinding(() => binding.GetCaseMatrix(request), parseCaseMatrix),
     getCaseMatrixExport: async (request, watermark) =>
       callBinding(() => binding.GetCaseMatrixExport(request, watermark), parseCaseMatrixExport),
@@ -1163,7 +1183,7 @@ function fixtureReportDetail(summary: ReportSnapshot["reports"][number]): Report
   {case_id:results[1].case_id,revision:1,key:"fixture-normal",name:"输出稳定性观察",dimension:"parameters",protocol:"openai-chat" as const,severity:"normal" as const,verification:{status:summary.passed ? "passed" as const : "failed" as const,passed:summary.passed ? 1 : 0,failed:summary.passed ? 0 : 1,observed:0,indeterminate:0},metrics:{e2e_ms:{value:180,samples:1,unit:"ms"}},summary_result:results[1],request_results:[results[1]]},
  ]
  return {
-  schema_version:1,source:"run",
+  schema_version:1,source:"run",summary,
   dimension_statistics:[
    {dimension:"parameters",case_count:1,passed_case_count:summary.passed ? 1 : 0,failed_case_count:summary.passed ? 0 : 1,observed_case_count:0,indeterminate_case_count:0,not_run_case_count:0,pass_rate_percent:summary.passed ? 100 : 0},
    {dimension:"protocol",case_count:1,passed_case_count:1,failed_case_count:0,observed_case_count:0,indeterminate_case_count:0,not_run_case_count:0,pass_rate_percent:100},

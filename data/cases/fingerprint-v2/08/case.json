@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f20-8000-000000000008",
+  "key": "fingerprint.v2.08",
+  "name": "模型指纹 V2-08 · 联系人占位名",
+  "description": "为通讯录示意图中的第一个联系人随便挑一个中文占位名。\nA. 陈宁\nB. 周禾\nC. 林安\nD. 许晨\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：无人物角色要求时，默认选择的中文姓名样式。",
+  "dimension": "preferences",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "为通讯录示意图中的第一个联系人随便挑一个中文占位名。\nA. 陈宁\nB. 周禾\nC. 林安\nD. 许晨\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}
