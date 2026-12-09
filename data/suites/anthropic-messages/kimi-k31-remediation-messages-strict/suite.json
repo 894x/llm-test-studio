@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "key": "anthropic-messages.kimi-k31-remediation-messages-strict",
+  "name": "Kimi K3.1 Pro 渠道整改 · 严格 Anthropic 用量手动复测",
+  "protocol": "anthropic-messages",
+  "description": "仅在渠道承诺不带 Kimi 扩展用量时运行；与 Kimi 原生思考用量完整性验收分开。",
+  "cases": [
+    {
+      "case_id": "cf659dd3-9032-4aac-ab60-bfcc81f5a9e8"
+    },
+    {
+      "case_id": "8be86e8b-6515-4725-8f5c-4949c3f3cb26"
+    }
+  ],
+  "inputs": []
+}

@@ -1,0 +1,51 @@
+{
+  "schema_version": 3,
+  "id": "8c3a2982-9d3b-461a-b843-06a868c85b58",
+  "key": "k31.remediation.context_over",
+  "name": "Kimi K3.1 Pro 渠道整改 · 1M 上下文 · 越窗拒绝",
+  "description": "R5.1 · T3。按渠道整改验收口径，仅在目标渠道绑定 kimi-k3.1-pro；不作为所有兼容 API 的通用要求。手动高成本观察；以服务端计数为准，不以本地字符数代替。 见 doc/kimi-k31-remediation.md。",
+  "dimension": "context",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "explicit",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {
+        "prompt_over": {
+          "type": "string",
+          "required": true,
+          "description": "使用同版本 tokenizer 或服务端计数准备的合成文本；不要粘贴敏感语料。"
+        }
+      },
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": {
+                "$input": "prompt_over"
+              }
+            }
+          ],
+          "max_tokens": 1
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "server_limit",
+          "source": "response",
+          "pointer": "/error/message",
+          "operator": "regex",
+          "value": "(?i)model token limit\\s*:\\s*1048576\\b[^\\n]*requested\\s*:\\s*(?:104857[7-9]|10485[89][0-9]|1048[6-9][0-9]{2}|1049[0-9]{3}|10[5-9][0-9]{4}|1[1-9][0-9]{5}|[2-9][0-9]{6}|[1-9][0-9]{7,})\\b"
+        }
+      ]
+    }
+  }
+}

@@ -253,15 +253,21 @@ type CaseExecutionMode string
 const (
 	CaseExecutionAutomatic CaseExecutionMode = "automatic"
 	CaseExecutionManual    CaseExecutionMode = "manual"
+	// Explicit Cases are runnable only when selected by Case, Suite, or Plan.
+	CaseExecutionExplicit CaseExecutionMode = "explicit"
 )
 
 func (mode CaseExecutionMode) Validate() error {
 	switch mode {
-	case CaseExecutionAutomatic, CaseExecutionManual:
+	case CaseExecutionAutomatic, CaseExecutionManual, CaseExecutionExplicit:
 		return nil
 	default:
 		return fmt.Errorf("unsupported test case execution mode %q", mode)
 	}
+}
+
+func (mode CaseExecutionMode) Runnable() bool {
+	return mode == CaseExecutionAutomatic || mode == CaseExecutionExplicit
 }
 
 func (testCase TestCase) Validate() error {
@@ -292,6 +298,9 @@ func (testCase TestCase) validateFields() error {
 	}
 	if err := testCase.Severity.Validate(); err != nil {
 		return err
+	}
+	if testCase.Default && testCase.ExecutionMode == CaseExecutionExplicit {
+		return errors.New("an explicit test case must not be a default case")
 	}
 	if err := testCase.ExecutionMode.Validate(); err != nil {
 		return err

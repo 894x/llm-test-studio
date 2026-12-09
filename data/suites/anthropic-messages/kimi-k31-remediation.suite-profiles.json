@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "protocol": "anthropic-messages",
+  "profiles": [
+    {
+      "directory": "kimi-k31-remediation",
+      "schema_version": 1,
+      "key": "anthropic-messages.kimi-k31-remediation",
+      "name": "Kimi K3.1 Pro 渠道整改 · 短请求验收 · anthropic-messages",
+      "protocol": "anthropic-messages",
+      "description": "仅对绑定 kimi-k3.1-pro 的目标渠道运行；会产生 API 费用。见 doc/kimi-k31-remediation.md。",
+      "cases": [
+        {
+          "case_id": "064f428a-9fd1-4fc4-bf62-4a5c13b16b19"
+        },
+        {
+          "case_id": "3623a95a-ea27-44fa-aa9e-85cdfcc1a379"
+        },
+        {
+          "case_id": "b6c68390-26b6-4d82-b43c-616bfcaa94b3"
+        },
+        {
+          "case_id": "a6fc8667-95f5-48f1-bf3d-f6d68724a523"
+        },
+        {
+          "case_id": "cd8a2191-8bab-4175-8bab-9e5b9bdecfc0"
+        },
+        {
+          "case_id": "92f8db22-51dc-482e-b91c-24e463a76567"
+        },
+        {
+          "case_id": "6d12301c-fa3a-43e0-b174-9c98d9386d28"
+        },
+        {
+          "case_id": "c29b6529-5586-4d29-bbd3-1b48ef7aa18d"
+        },
+        {
+          "case_id": "ddb46887-02c8-42da-bb7a-9510e7f7678a"
+        },
+        {
+          "case_id": "c2e0440b-02a6-47a6-9aef-c222d6e1b27b"
+        },
+        {
+          "case_id": "887f30ef-9ab0-4c1c-bc18-c028f4de4b8b"
+        },
+        {
+          "case_id": "e941ac40-2f15-427c-adbd-8ead95a551dc"
+        },
+        {
+          "case_id": "6cf5f8f7-0da1-46bd-b6af-749d694eb941"
+        },
+        {
+          "case_id": "b26ed240-7614-4d9d-8b42-7f69c2bf3d6b"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "kimi-k31-remediation-video-url",
+      "schema_version": 1,
+      "key": "anthropic-messages.kimi-k31-remediation-video-url",
+      "name": "Kimi K3.1 Pro 渠道整改 · 视频 URL 手动复测 · anthropic-messages",
+      "protocol": "anthropic-messages",
+      "description": "仅对绑定 kimi-k3.1-pro 的目标渠道运行；会产生 API 费用。见 doc/kimi-k31-remediation.md。",
+      "cases": [
+        {
+          "case_id": "4d295e0b-6326-4030-8f82-b6479c1ea963"
+        }
+      ],
+      "inputs": [
+        {
+          "type": "string",
+          "required": true,
+          "bindings": [
+            {
+              "case_id": "4d295e0b-6326-4030-8f82-b6479c1ea963",
+              "input": "video_url"
+            }
+          ],
+          "key": "video_url",
+          "label": "测试 MP4 的 HTTPS URL"
+        }
+      ]
+    },
+    {
+      "directory": "kimi-k31-remediation-cache",
+      "schema_version": 1,
+      "key": "anthropic-messages.kimi-k31-remediation-cache",
+      "name": "Kimi K3.1 Pro 渠道整改 · 缓存手动复测 · anthropic-messages",
+      "protocol": "anthropic-messages",
+      "description": "仅对绑定 kimi-k3.1-pro 的目标渠道运行；会产生 API 费用。见 doc/kimi-k31-remediation.md。",
+      "cases": [
+        {
+          "case_id": "b3955517-d42b-4c39-b6fd-2071052139a0"
+        },
+        {
+          "case_id": "3e3ac580-65d3-4eb6-aba2-21c9cb46cdea"
+        },
+        {
+          "case_id": "ad06ba9e-2b7e-400b-b781-5f4af0d8fbba"
+        },
+        {
+          "case_id": "162509c7-3985-4aa1-965f-032c141d6892"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "kimi-k31-remediation-messages-strict",
+      "schema_version": 1,
+      "key": "anthropic-messages.kimi-k31-remediation-messages-strict",
+      "name": "Kimi K3.1 Pro 渠道整改 · 严格 Anthropic 用量手动复测",
+      "protocol": "anthropic-messages",
+      "description": "仅在渠道承诺不带 Kimi 扩展用量时运行；与 Kimi 原生思考用量完整性验收分开。",
+      "cases": [
+        {
+          "case_id": "cf659dd3-9032-4aac-ab60-bfcc81f5a9e8"
+        },
+        {
+          "case_id": "8be86e8b-6515-4725-8f5c-4949c3f3cb26"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "kimi-k31-remediation-video-url-recognize",
+      "schema_version": 1,
+      "key": "anthropic-messages.kimi-k31-remediation-video-url-recognize",
+      "name": "Kimi K3.1 Pro 渠道整改 · 视频识别与输入用量（支持视频的渠道）",
+      "protocol": "anthropic-messages",
+      "description": "仅用于宣称支持视频的目标渠道。URL 必须指向测试者控制的纯绿色 MP4；每个用例先发纯文本对照，再发同一提示及视频。",
+      "cases": [
+        {
+          "case_id": "a4d71ab6-bf8d-45ed-8d99-cc112c730516"
+        },
+        {
+          "case_id": "361722ba-bde2-4452-b03b-d3f3b6bb068a"
+        }
+      ],
+      "inputs": [
+        {
+          "type": "string",
+          "required": true,
+          "bindings": [
+            {
+              "case_id": "361722ba-bde2-4452-b03b-d3f3b6bb068a",
+              "input": "video_url"
+            }
+          ],
+          "key": "video_url",
+          "label": "纯绿色 MP4 的公开 HTTPS URL"
+        }
+      ]
+    }
+  ]
+}

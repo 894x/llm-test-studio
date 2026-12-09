@@ -7,6 +7,7 @@ import (
 	"github.com/894x/llm-test-studio/internal/domain"
 )
 
+const FeatureExplicitCaseExecution = "explicit_case_execution"
 const FeatureExecutionOrigin = "execution_origin"
 const FeatureMixedPlanItems = "mixed_plan_items"
 const FeaturePerformanceAffinity = "performance_affinity"
@@ -59,6 +60,9 @@ func (capabilities RunnerCapabilities) SupportsJob(spec JobSpec) bool {
 			}
 			for index, entry := range run.Snapshot.Entries {
 				for _, testCase := range entry.CaseDefinitions {
+					if testCase.ExecutionMode == domain.CaseExecutionExplicit {
+						features = append(features, FeatureExplicitCaseExecution)
+					}
 					if testCase.Description != "" {
 						features = append(features, FeatureCaseDescriptions)
 					}

@@ -1,0 +1,153 @@
+{
+  "schema_version": 3,
+  "id": "a4d71ab6-bf8d-45ed-8d99-cc112c730516",
+  "key": "k31.remediation.messages_video_base64_recognize",
+  "name": "Kimi K3.1 Pro 渠道整改 · Messages 视频 base64 识别与用量",
+  "description": "R3.1 · T2。纯文本对照后增加纯绿色 MP4。仅在显式选择支持视频的渠道时执行，要求识别主色且报告的输入 token 多于对照；不验证实际账单。",
+  "dimension": "multimodal",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "explicit",
+  "definitions": {
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "max_tokens": 1024,
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "用一个英文颜色单词回答视频画面的主色。如果没有视频，只回答 NONE。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "clean",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "control_ok",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "control_without_video",
+          "source": "requests",
+          "pointer": "/0/response/content",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "control_visible",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "text"
+            },
+            {
+              "id": "control_answer",
+              "source": "item",
+              "pointer": "/text",
+              "operator": "regex",
+              "value": "(?i)^\\s*none\\s*$"
+            }
+          ]
+        },
+        {
+          "id": "video_ok",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "recognized",
+          "source": "text",
+          "operator": "regex",
+          "value": "(?i)^\\s*green\\s*$"
+        },
+        {
+          "id": "control_input_tokens",
+          "source": "requests",
+          "pointer": "/0/response/usage/input_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "control_positive",
+          "source": "requests",
+          "pointer": "/0/response/usage/input_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "video_input_tokens",
+          "source": "requests",
+          "pointer": "/1/response/usage/input_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "video_positive",
+          "source": "requests",
+          "pointer": "/1/response/usage/input_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "video_token_increase",
+          "source": "requests",
+          "pointer": "/1/response/usage/input_tokens",
+          "operator": "gt",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/usage/input_tokens"
+          }
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "video",
+            "request": {
+              "body": {
+                "max_tokens": 1024,
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "video",
+                        "source": {
+                          "type": "base64",
+                          "media_type": "video/mp4",
+                          "data": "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"
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": "用一个英文颜色单词回答视频画面的主色。如果没有视频，只回答 NONE。"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

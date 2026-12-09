@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "key": "openai-chat.kimi-k31-remediation",
+  "name": "Kimi K3.1 Pro 渠道整改 · 短请求验收 · openai-chat",
+  "protocol": "openai-chat",
+  "description": "仅对绑定 kimi-k3.1-pro 的目标渠道运行；会产生 API 费用。见 doc/kimi-k31-remediation.md。",
+  "cases": [
+    {
+      "case_id": "880aa785-ab7d-45a0-ab5c-f6f139164316"
+    },
+    {
+      "case_id": "ca46144e-ec2f-4d3f-a70c-46a02dbcb340"
+    },
+    {
+      "case_id": "21cad709-6f06-404e-a264-709258f7f0fc"
+    },
+    {
+      "case_id": "0cb6cc2f-a2da-4ba0-a84e-c39a09634446"
+    },
+    {
+      "case_id": "f48c584a-9d02-4a30-91d5-2c54e53c6b4e"
+    },
+    {
+      "case_id": "064f428a-9fd1-4fc4-bf62-4a5c13b16b19"
+    },
+    {
+      "case_id": "887f30ef-9ab0-4c1c-bc18-c028f4de4b8b"
+    },
+    {
+      "case_id": "1c8d8046-be58-4eb4-8358-298708985ddf"
+    }
+  ],
+  "inputs": []
+}

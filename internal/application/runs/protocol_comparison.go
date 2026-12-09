@@ -320,7 +320,7 @@ func (catalog protocolComparisonCatalog) selectEntry(
 		return protocolSelection{performance: true}, nil
 	case domain.PlanTargetCase:
 		testCase, exists := catalog.cases[entry.TargetID]
-		runnable := testCase.Enabled && testCase.ExecutionMode == domain.CaseExecutionAutomatic
+		runnable := testCase.Enabled && testCase.ExecutionMode.Runnable()
 		if !exists || !runnable {
 			return protocolSelection{}, ErrNotRunnable
 		}
@@ -360,7 +360,7 @@ func (catalog protocolComparisonCatalog) selectSuite(
 		case !testCase.Enabled:
 			skipped[ref.CaseID] = true
 			continue
-		case testCase.ExecutionMode != domain.CaseExecutionAutomatic:
+		case !testCase.ExecutionMode.Runnable():
 			return protocolSelection{}, ErrNotRunnable
 		case !testCase.SupportsProtocol(protocol):
 			skipped[ref.CaseID] = true
