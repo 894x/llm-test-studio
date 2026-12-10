@@ -70,7 +70,7 @@
     "baseline": "参考基线",
     "baselineSamples": "{{count}} 条",
     "baselineInherited": "V{{version}} 沿用 · {{count}} / {{target}} 条",
-    "baselineCollected": "V{{version}} 实采 · {{count}} / {{target}} 条",
+    "baselineCollected": "V{{version}} 参考 · {{count}} / {{target}} 条",
     "incompleteV4Baseline": "有候选模型尚未采齐 960 条 V4 官方参考。本轮渠道采样量与参考基线各自独立，此排名仅供预览。",
     "previewClosest": "预览排名首位",
     "samplingMode": {

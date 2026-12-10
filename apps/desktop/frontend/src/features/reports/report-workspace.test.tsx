@@ -40,7 +40,7 @@ describe("ReportWorkspace", () => {
         sampling_mode: "reasoning_low", category_similarity: [{ category: "preferences", score: 90 }] }],
       reference: { ...primary, references: [primary] },
     })
-    const source = baseline === 480 ? "V3 沿用 · 480 / 960 条" : "V4 实采 · 960 / 960 条"
+    const source = baseline === 480 ? "V3 沿用 · 480 / 960 条" : "V4 参考 · 960 / 960 条"
     const label = baseline === 480 ? "预览相似度" : "相似度"
     const renderExport = vi.fn(async (element: HTMLElement) => {
       expect(element).toHaveTextContent(source)

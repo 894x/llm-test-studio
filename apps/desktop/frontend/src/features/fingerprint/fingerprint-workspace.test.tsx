@@ -354,7 +354,7 @@ it("renders and exports V4 matrix provenance and identifies the recorded referen
   const matrix = await screen.findByRole("table", { name: "对比矩阵" })
   const [, kimiRow, glmRow, relayRow] = within(matrix).getAllByRole("row")
   const inheritedLabel = "V3 沿用 · 480 / 960 条"
-  const collectedLabel = "V4 实采 · 960 / 960 条"
+  const collectedLabel = "V4 参考 · 960 / 960 条"
   const recordedLabel = "已加入官方指纹"
   const kimiScore = await within(kimiRow).findByRole("button", { name: /kimi-k3 与 deepseek-flash/ })
   expect(kimiRow).toHaveTextContent("有效响应 960 / 960")

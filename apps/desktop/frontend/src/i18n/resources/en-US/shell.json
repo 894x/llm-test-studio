@@ -70,7 +70,7 @@
     "baseline": "Reference baseline",
     "baselineSamples": "{{count}} samples",
     "baselineInherited": "V{{version}} inherited · {{count}} / {{target}} samples",
-    "baselineCollected": "V{{version}} collected · {{count}} / {{target}} samples",
+    "baselineCollected": "V{{version}} reference · {{count}} / {{target}} samples",
     "incompleteV4Baseline": "Some candidates lack a full 960-response V4 official reference. Channel samples and reference samples are counted separately. This ranking is a preview.",
     "previewClosest": "Top preview match",
     "samplingMode": {
