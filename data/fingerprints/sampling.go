@@ -22,7 +22,7 @@ func ModelSampling(suiteID, upstreamModel string) (ProbeSampling, error) {
 		return ProbeSampling{}, nil
 	}
 	switch upstreamModel {
-	case "kimi-k3", "kimi-k3.1-pro", "glm-5.3", "glm-5.3-flash", "glm-5.4", "MiniMax-M4", "MiniMax-M3":
+	case "kimi-k3", "kimi-k3.1-pro", "glm-5.3", "glm-5.3-flash", "glm-5.4", "MiniMax-M4", "MiniMax-M3", "qwen4-max", "qwen3.8-max":
 	default:
 		return ProbeSampling{}, nil
 	}

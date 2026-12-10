@@ -13,7 +13,7 @@
 
 各版本分别使用对应的探针、题干、选项和参考库。应用从归档 Run 的 Suite、协议及冻结的 Case 定义确认版本，只接受匹配的探针定义和约定的固定并发采样结构。V2–V4 的 Kimi 和 GLM 请求按对应参考配置设置推理强度和输出上限，归档保留实际使用的请求定义。网关如果改写这些参数，分数也会反映改写后产生的行为差异。 [采样操作和模型参数](model-fingerprint.md)
 
-V2 和 V3 各随附 DeepSeek Flash、Kimi K3、Kimi K3.1 Pro、GLM-5.3、GLM-5.3-Flash 和 GLM-5.4 的官方参考；V4 在此基础上新增 MiniMax-M4 与 MiniMax-M3，共八款官方参考。每个参考在各自题集内有一批完整样本（V2 为 240 条，V3 为 480 条，V4 为 960 条）。V4 替换了 30 道低区分探针，不再沿用 V3 参考，而是直接内置八款模型的完整 960 条官方基线。官方记录及逐题计数可查。 [V2 参考库](../data/fingerprints/v2) · [V3 参考库](../data/fingerprints/v3) · [V4 参考库](../data/fingerprints/v4)
+V2 和 V3 各随附 DeepSeek Flash、Kimi K3、Kimi K3.1 Pro、GLM-5.3、GLM-5.3-Flash 和 GLM-5.4 的官方参考；V4 在此基础上新增 MiniMax-M4、MiniMax-M3、Qwen4-Max 与 Qwen3.8-Max，共十款官方参考。每个参考在各自题集内有一批完整样本（V2 为 240 条，V3 为 480 条，V4 为 960 条）。V4 替换了 30 道低区分探针，不再沿用 V3 参考，而是直接内置十款模型的完整 960 条官方基线。官方记录及逐题计数可查。 [V2 参考库](../data/fingerprints/v2) · [V3 参考库](../data/fingerprints/v3) · [V4 参考库](../data/fingerprints/v4)
 
 ## 哪些响应计入样本
 

@@ -69,7 +69,7 @@ func TestProductionFingerprintV3Runs96ProbesFiveTimesOnLoopback(t *testing.T) {
 }
 
 func TestProductionFingerprintV4Runs96ProbesTenTimesOnLoopback(t *testing.T) {
-	for _, model := range []string{"kimi-k3.1-pro", "MiniMax-M4", "MiniMax-M3"} {
+	for _, model := range []string{"kimi-k3.1-pro", "MiniMax-M4", "MiniMax-M3", "qwen4-max", "qwen3.8-max"} {
 		t.Run(model, func(t *testing.T) {
 			testProductionFingerprintOnLoopback(t, "4", fingerprintbundle.V4PlanID, 96, model)
 		})
@@ -132,6 +132,12 @@ func testProductionFingerprintOnLoopback(
 				body.ReasoningSplit != nil && *body.ReasoningSplit
 			if !aligned {
 				t.Error("MiniMax-M3 request did not use the official sampling options")
+			}
+		case strings.HasPrefix(model, "qwen"):
+			aligned := body.ReasoningEffort == "low" && body.MaxTokens != nil && *body.MaxTokens == 2048 &&
+				body.MaxCompletionTokens == nil && body.Thinking == nil && body.ReasoningSplit == nil
+			if !aligned {
+				t.Error("Qwen request did not use the official sampling options")
 			}
 		case strings.HasPrefix(model, "glm-"):
 			aligned := body.ReasoningEffort == "low" && body.MaxTokens != nil && *body.MaxTokens == 2048 &&
@@ -295,7 +301,7 @@ func testProductionFingerprintOnLoopback(
 		requiredModels = append(requiredModels, "kimi-k3")
 	}
 	if version == "4" {
-		requiredModels = append(requiredModels, "MiniMax-M4", "MiniMax-M3")
+		requiredModels = append(requiredModels, "MiniMax-M4", "MiniMax-M3", "qwen4-max", "qwen3.8-max")
 	}
 	samplesPerModel := probeCount * repeats
 	for _, model := range requiredModels {

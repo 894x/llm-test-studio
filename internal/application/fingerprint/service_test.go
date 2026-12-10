@@ -491,8 +491,8 @@ func TestV4BundledReferencesAndHistoricalIsolation(t *testing.T) {
 	if view.LibraryVersion != "4" || view.SamplesPerProbe != 10 || len(view.Probes) != 96 {
 		t.Fatalf("expected 96 × 10 default, got %+v", view.Profile)
 	}
-	if len(view.References) != 8 || len(view.BuiltinReferences) != 8 || len(view.BuiltinPairs) != 28 {
-		t.Fatalf("expected 8 bundled V4 references and 28 pairs, got refs=%d builtin=%d pairs=%d",
+	if len(view.References) != 10 || len(view.BuiltinReferences) != 10 || len(view.BuiltinPairs) != 45 {
+		t.Fatalf("expected 10 bundled V4 references and 45 pairs, got refs=%d builtin=%d pairs=%d",
 			len(view.References), len(view.BuiltinReferences), len(view.BuiltinPairs))
 	}
 	for _, reference := range view.BuiltinReferences {
@@ -519,7 +519,7 @@ func TestV4BundledReferencesAndHistoricalIsolation(t *testing.T) {
 
 	run := samplingReport(t, service.referenceLibrary, 2, "A")
 	full, err := service.Inspect(t.Context(), run, false)
-	if err != nil || !full.Complete || full.ValidSamples != 960 || len(full.Candidates) != 8 || full.CanRecord {
+	if err != nil || !full.Complete || full.ValidSamples != 960 || len(full.Candidates) != 10 || full.CanRecord {
 		t.Fatalf("V4 complete run: complete=%t samples=%d candidates=%d canRecord=%t err=%v",
 			full.Complete, full.ValidSamples, len(full.Candidates), full.CanRecord, err)
 	}
