@@ -28,6 +28,7 @@ import (
 	"github.com/894x/llm-test-studio/internal/casecodec"
 	"github.com/894x/llm-test-studio/internal/domain"
 	"github.com/894x/llm-test-studio/internal/fileconfig"
+	"github.com/894x/llm-test-studio/internal/protocol"
 	"github.com/894x/llm-test-studio/internal/testspec"
 )
 
@@ -74,21 +75,29 @@ type Probe struct {
 
 type Snapshot struct {
 	Profile
-	Probes               []Probe         `json:"probes"`
-	ReferenceSamples     int             `json:"reference_samples"`
-	ReferenceBatches     int             `json:"reference_batches"`
-	ReferenceConsistency []CategoryScore `json:"reference_consistency,omitempty"`
+	Probes                 []Probe         `json:"probes"`
+	ReferenceSamples       int             `json:"reference_samples"`
+	ReferenceSourceVersion string          `json:"reference_source_version,omitempty"`
+	ReferenceBatches       int             `json:"reference_batches"`
+	ReferenceConsistency   []CategoryScore `json:"reference_consistency,omitempty"`
 }
 
 type Library struct {
 	Snapshot
-	References   []Snapshot    `json:"references"`
-	BuiltinPairs []BuiltinPair `json:"builtin_pairs,omitempty"`
+	References        []Snapshot         `json:"references"`
+	BuiltinPairs      []BuiltinPair      `json:"builtin_pairs,omitempty"`
+	BuiltinReferences []BuiltinReference `json:"builtin_references,omitempty"`
 }
 
 type CategoryScore struct {
 	Category string  `json:"category"`
 	Score    float64 `json:"score"`
+}
+
+type BuiltinReference struct {
+	Model            string `json:"model"`
+	SourceVersion    string `json:"source_version"`
+	ReferenceSamples int    `json:"reference_samples"`
 }
 
 type BuiltinPair struct {
@@ -115,6 +124,7 @@ type Inspection struct {
 	Official           bool              `json:"official"`
 	Complete           bool              `json:"complete"`
 	Recorded           bool              `json:"recorded"`
+	RecordedModel      string            `json:"recorded_model,omitempty"`
 	CanRecord          bool              `json:"can_record"`
 	ValidSamples       int               `json:"valid_samples"`
 	ProbeCounts        map[string]Counts `json:"probe_counts"`
@@ -147,6 +157,7 @@ type libraryDefinition struct {
 	suiteID         string
 	planName        string
 	probeCount      int
+	samplesPerProbe int
 	catalogVersions []string
 	readOnly        bool
 }
@@ -166,21 +177,26 @@ type referenceLibrary struct {
 
 func New(directory string) (*Service, error) {
 	active, err := newReferenceLibrary(directory, libraryDefinition{
-		version: "3", suiteID: fingerprintbundle.V3SuiteID, planName: fingerprintbundle.V3PlanName,
-		probeCount: fingerprintbundle.V3ProbeCount, catalogVersions: []string{"2", "3"},
+		version: "4", suiteID: fingerprintbundle.V4SuiteID, planName: fingerprintbundle.V4PlanName,
+		probeCount: fingerprintbundle.V3ProbeCount, samplesPerProbe: fingerprintbundle.V4SamplesPerProbe,
+		catalogVersions: []string{"2", "3", "4"},
 	})
 	if err != nil {
-		return nil, fmt.Errorf("load V3 fingerprint: %w", err)
+		return nil, fmt.Errorf("load V4 fingerprint: %w", err)
 	}
 	historical := map[string]*referenceLibrary{}
 	for _, definition := range []libraryDefinition{
 		{
 			version: "1", suiteID: fingerprintbundle.ArchivedSuiteID, planName: fingerprintbundle.ArchivedPlanName,
-			probeCount: fingerprintbundle.ProbeCount, readOnly: true,
+			probeCount: fingerprintbundle.ProbeCount, samplesPerProbe: fingerprintbundle.SamplesPerProbe, readOnly: true,
 		},
 		{
 			version: "2", suiteID: fingerprintbundle.SuiteID, planName: fingerprintbundle.PlanName,
-			probeCount: fingerprintbundle.ProbeCount, catalogVersions: []string{"2"},
+			probeCount: fingerprintbundle.ProbeCount, samplesPerProbe: fingerprintbundle.SamplesPerProbe, catalogVersions: []string{"2"},
+		},
+		{
+			version: "3", suiteID: fingerprintbundle.V3SuiteID, planName: fingerprintbundle.V3PlanName,
+			probeCount: fingerprintbundle.V3ProbeCount, samplesPerProbe: fingerprintbundle.SamplesPerProbe, catalogVersions: []string{"2", "3"},
 		},
 	} {
 		library, err := newReferenceLibrary(directory, definition)
@@ -308,7 +324,7 @@ func (service *referenceLibrary) validProfile(profile Profile) bool {
 	return profile.SchemaVersion == stateSchema && profile.Protocol == "openai-chat" &&
 		profile.SuiteID == service.definition.suiteID && profile.LibraryVersion == service.definition.version &&
 		profile.PlanName == service.definition.planName &&
-		profile.SamplesPerProbe == fingerprintbundle.SamplesPerProbe &&
+		profile.SamplesPerProbe == service.definition.samplesPerProbe &&
 		profile.ReferenceSamplesPerProbe >= profile.SamplesPerProbe &&
 		profile.ReferenceSamplesPerProbe%profile.SamplesPerProbe == 0
 }
@@ -358,13 +374,12 @@ func (service *referenceLibrary) loadProbe(testCase domain.TestCase) error {
 func (service *referenceLibrary) Snapshot() (Library, error) {
 	service.mu.Lock()
 	defer service.mu.Unlock()
-	stored, err := service.read()
+	states, err := service.readReferences()
 	if err != nil {
 		return Library{}, err
 	}
-	library := service.library(stored)
-	library.BuiltinPairs, err = service.builtinPairs()
-	if err != nil {
+	library := service.library(states)
+	if err := service.addBuiltinComparison(&library); err != nil {
 		return Library{}, err
 	}
 	return library, nil
@@ -384,12 +399,12 @@ func (service *Service) Inspect(ctx context.Context, detail reporting.Detail, re
 func (service *referenceLibrary) inspectReport(ctx context.Context, detail reporting.Detail, record bool) (Inspection, error) {
 	service.mu.Lock()
 	defer service.mu.Unlock()
-	stored, err := service.read()
+	states, err := service.readReferences()
 	if err != nil {
 		return Inspection{}, err
 	}
 
-	result := service.inspect(detail, stored)
+	result := service.inspect(detail, states)
 	if !record || result.Recorded {
 		return result, nil
 	}
@@ -397,6 +412,8 @@ func (service *referenceLibrary) inspectReport(ctx context.Context, detail repor
 		return result, nil
 	}
 
+	target := service.referenceFor(detail.Report.PlanSnapshot.Channel.UpstreamModelName)
+	stored := states[target.profile.Model]
 	stored.Batches = append(stored.Batches, batch{
 		ID: detail.Report.RunID, Source: "run", CollectedAt: detail.Report.GeneratedAt, Counts: result.ProbeCounts,
 	})
@@ -404,43 +421,51 @@ func (service *referenceLibrary) inspectReport(ctx context.Context, detail repor
 	if err != nil {
 		return Inspection{}, err
 	}
-	if err := fileconfig.WriteAtomically(ctx, service.path, raw); err != nil {
+	if err := fileconfig.WriteAtomically(ctx, target.path, raw); err != nil {
 		return Inspection{}, err
 	}
-	return service.inspect(detail, stored), nil
+	states[target.profile.Model] = stored
+	return service.inspect(detail, states), nil
 }
 
-func (service *referenceLibrary) inspect(detail reporting.Detail, stored state) Inspection {
+func (service *referenceLibrary) inspect(detail reporting.Detail, states map[string]state) Inspection {
 	result := Inspection{
 		SchemaVersion: stateSchema, ReportID: detail.Report.ID,
 		Note:        detail.Report.PlanSnapshot.FingerprintNote,
-		ProbeCounts: map[string]Counts{}, Reference: service.library(stored),
+		ProbeCounts: map[string]Counts{}, Reference: service.library(states),
 		Candidates: []CandidateScore{},
 	}
-	entry, compatible := service.compatibleEntry(detail)
+	entry, compatible, aligned := service.compatibleEntry(detail)
 	result.Compatible = compatible
 	if !compatible {
 		return result
 	}
-	result.Official = service.isOfficial(detail.Report.PlanSnapshot.Channel)
+	channel := detail.Report.PlanSnapshot.Channel
+	target := service.referenceFor(channel.UpstreamModelName)
+	result.Official = target != nil && target.isOfficial(channel) && (target.profile.SamplingRequest == nil || aligned)
 	result.ProbeCounts = service.count(detail.RequestResults, entry.EntryID, detail.Report.RunID)
 	for _, counts := range result.ProbeCounts {
 		result.ValidSamples += sum(counts)
 	}
 	result.Complete = detail.Report.RunStatus == domain.RunCompleted &&
 		result.ValidSamples == len(service.probes)*service.profile.SamplesPerProbe
-	result.Recorded = slices.ContainsFunc(stored.Batches, func(item batch) bool {
-		return item.Source == "run" && item.ID == detail.Report.RunID
-	})
-	referenceReady := len(stored.Batches)*service.profile.SamplesPerProbe >= service.profile.ReferenceSamplesPerProbe
-	result.CanRecord = !service.definition.readOnly && result.Official && result.Complete &&
-		!result.Recorded && !referenceReady
+	if result.Official {
+		stored := states[target.profile.Model]
+		result.Recorded = slices.ContainsFunc(stored.Batches, func(item batch) bool {
+			return item.Source == "run" && item.ID == detail.Report.RunID
+		})
+		if result.Recorded {
+			result.RecordedModel = target.profile.Model
+		}
+		referenceReady := len(stored.Batches)*target.profile.SamplesPerProbe >= target.profile.ReferenceSamplesPerProbe
+		result.CanRecord = !service.definition.readOnly && result.Complete && !result.Recorded && !referenceReady
+	}
 	if result.ValidSamples == 0 {
 		return result
 	}
 	for _, reference := range result.Reference.References {
 		primary := reference.Model == service.profile.Model
-		if !reference.ready() || (primary && result.Recorded) {
+		if !reference.ready() || reference.Model == result.RecordedModel {
 			continue
 		}
 		candidate := compareReference(reference, result.ProbeCounts)
@@ -479,16 +504,16 @@ func rankCandidates(candidates []CandidateScore) {
 	}
 }
 
-func (service *referenceLibrary) compatibleEntry(detail reporting.Detail) (domain.RunEntrySnapshot, bool) {
+func (service *referenceLibrary) compatibleEntry(detail reporting.Detail) (domain.RunEntrySnapshot, bool, bool) {
 	snapshot := detail.Report.PlanSnapshot
 	validRun := detail.Source == reporting.SourceRun && detail.Report.Protocol == service.profile.Protocol
 	switch detail.Report.RunStatus {
 	case domain.RunCompleted, domain.RunCancelled, domain.RunFailed:
 	default:
-		return domain.RunEntrySnapshot{}, false
+		return domain.RunEntrySnapshot{}, false, false
 	}
 	if !validRun || len(snapshot.Entries) != 1 {
-		return domain.RunEntrySnapshot{}, false
+		return domain.RunEntrySnapshot{}, false, false
 	}
 	entry := snapshot.Entries[0]
 	boundedConcurrency := entry.Load.Concurrency >= 1 && entry.Load.Concurrency <= uint32(len(service.probes))
@@ -496,22 +521,22 @@ func (service *referenceLibrary) compatibleEntry(detail reporting.Detail) (domai
 		entry.Load.RequestCount == uint64(len(service.probes)*service.profile.SamplesPerProbe) &&
 		entry.Load.RatePerSecond == 0 && entry.Load.DurationMS == 0 && entry.WarmupCount == 0
 	if !validLoad || entry.TargetID != service.profile.SuiteID || len(entry.CaseDefinitions) != len(service.probes) {
-		return domain.RunEntrySnapshot{}, false
+		return domain.RunEntrySnapshot{}, false, false
 	}
 	sampling, err := fingerprintbundle.ModelSampling(entry.TargetID, snapshot.Channel.UpstreamModelName)
 	if err != nil {
-		return domain.RunEntrySnapshot{}, false
+		return domain.RunEntrySnapshot{}, false, false
 	}
 	matchesOriginal, matchesAligned := true, sampling.Enabled()
 	seen := make(map[string]bool, len(service.probes))
 	for _, testCase := range entry.CaseDefinitions {
 		expected, exists := service.specs[testCase.ID]
 		if !exists || seen[testCase.ID] {
-			return domain.RunEntrySnapshot{}, false
+			return domain.RunEntrySnapshot{}, false, false
 		}
 		definition, err := canonicaljson.Normalize(testCase.Definitions[service.profile.Protocol])
 		if err != nil {
-			return domain.RunEntrySnapshot{}, false
+			return domain.RunEntrySnapshot{}, false, false
 		}
 		seen[testCase.ID] = true
 		if bytes.Equal(expected, definition) {
@@ -524,10 +549,10 @@ func (service *referenceLibrary) compatibleEntry(detail reporting.Detail) (domai
 			}
 		}
 		if !matchesOriginal && !matchesAligned {
-			return domain.RunEntrySnapshot{}, false
+			return domain.RunEntrySnapshot{}, false, false
 		}
 	}
-	return entry, true
+	return entry, true, matchesAligned
 }
 
 func (service *referenceLibrary) isOfficial(channel domain.ChannelSnapshot) bool {
@@ -537,6 +562,13 @@ func (service *referenceLibrary) isOfficial(channel domain.ChannelSnapshot) bool
 	address, err := url.Parse(channel.BaseURL)
 	if err != nil {
 		return false
+	}
+	if service.profile.Model != "deepseek-flash" {
+		if address.RawPath != "" {
+			return false
+		}
+		resolved, err := protocol.ResolveAddress(channel.BaseURL, protocol.OpenAIChatPath, nil)
+		return err == nil && resolved.Endpoint == service.profile.Endpoint
 	}
 	officialOrigin := address.Scheme == "https" && address.Host == "api.deepseek.com" && address.User == nil
 	plainURL := address.RawQuery == "" && !address.ForceQuery && address.Fragment == "" && address.RawPath == ""

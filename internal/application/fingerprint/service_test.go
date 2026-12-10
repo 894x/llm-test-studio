@@ -16,7 +16,7 @@ import (
 )
 
 func TestBuiltinPairsIgnoreWorkspaceOverrides(t *testing.T) {
-	service, err := New(t.TempDir())
+	service, err := v3TestService(t, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestV2WithoutReferencesDoesNotUseArchivedReferences(t *testing.T) {
 }
 
 func TestV3ProbeReplacementsPreservePositionsAndCategories(t *testing.T) {
-	service, err := New(t.TempDir())
+	service, err := v3TestService(t, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +205,7 @@ func TestV2RanksAllBundledOfficialBaselines(t *testing.T) {
 
 func TestReferenceFromArchivedReports(t *testing.T) {
 	root := t.TempDir()
-	service, err := New(root)
+	service, err := v3TestService(t, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +233,7 @@ func TestReferenceFromArchivedReports(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	reopened, err := New(root)
+	reopened, err := v3TestService(t, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func TestReferenceFromArchivedReports(t *testing.T) {
 
 func TestPartialArchivedReportComparesOnlyCoveredProbes(t *testing.T) {
 	root := t.TempDir()
-	service, err := New(root)
+	service, err := v3TestService(t, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -315,7 +315,7 @@ func TestPartialArchivedReportComparesOnlyCoveredProbes(t *testing.T) {
 
 func TestRejectsIncompatibleOrIncompleteReportAndCorruptReference(t *testing.T) {
 	root := t.TempDir()
-	service, err := New(root)
+	service, err := v3TestService(t, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -418,5 +418,153 @@ func samplingReport(t *testing.T, library *referenceLibrary, run int, answer str
 				Entries: []domain.RunEntrySnapshot{entry},
 			},
 		},
+	}
+}
+
+func v3TestService(t *testing.T, root string) (*Service, error) {
+	t.Helper()
+	service, err := New(root)
+	if err == nil {
+		service.referenceLibrary = service.historical[fingerprintbundle.V3SuiteID]
+	}
+	return service, err
+}
+
+func TestV4ProbeReplacementsPreservePositionsAndCategories(t *testing.T) {
+	service, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	v4View, err := service.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	v3View, err := service.historical[fingerprintbundle.V3SuiteID].Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(v4View.Probes) != 96 || len(v3View.Probes) != 96 {
+		t.Fatalf("unexpected probe counts: v4=%d v3=%d", len(v4View.Probes), len(v3View.Probes))
+	}
+	replaced := map[int]bool{
+		33: true, 40: true, 42: true, 48: true, 53: true, 55: true, 58: true,
+		61: true, 62: true, 63: true, 64: true, 65: true,
+		71: true, 72: true, 73: true, 74: true, 75: true, 76: true, 77: true, 78: true, 79: true, 80: true,
+		81: true, 84: true, 88: true, 89: true, 90: true, 91: true, 92: true, 93: true,
+	}
+	categoryCounts := map[string]int{}
+	for index, probe := range v4View.Probes {
+		slot := index + 1
+		categoryCounts[probe.Category]++
+		if probe.Category != v3View.Probes[index].Category {
+			t.Fatalf("slot %02d changed category: got %q, want %q", slot, probe.Category, v3View.Probes[index].Category)
+		}
+		if replaced[slot] {
+			wantID := fmt.Sprintf("89400000-2026-5f40-8000-0000000000%02d", slot)
+			if probe.ID != wantID {
+				t.Fatalf("slot %02d expected V4 replacement %q, got %q", slot, wantID, probe.ID)
+			}
+			continue
+		}
+		if probe.ID != v3View.Probes[index].ID {
+			t.Fatalf("slot %02d unexpectedly changed retained probe: got %q, want %q", slot, probe.ID, v3View.Probes[index].ID)
+		}
+	}
+	wantQuotas := map[string]int{
+		"preferences": 24, "wording": 20, "boundaries": 20,
+		"decision_strategy": 12, "instructions": 8, "code": 6, "reasoning": 6,
+	}
+	if !reflect.DeepEqual(categoryCounts, wantQuotas) {
+		t.Fatalf("V4 category quotas = %v, want %v", categoryCounts, wantQuotas)
+	}
+}
+
+func TestV4BundledReferencesAndHistoricalIsolation(t *testing.T) {
+	service, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	view, err := service.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if view.LibraryVersion != "4" || view.SamplesPerProbe != 10 || len(view.Probes) != 96 {
+		t.Fatalf("expected 96 × 10 default, got %+v", view.Profile)
+	}
+	if len(view.References) != 11 || len(view.BuiltinReferences) != 11 || len(view.BuiltinPairs) != 55 {
+		t.Fatalf("expected 11 bundled V4 references and 55 pairs, got refs=%d builtin=%d pairs=%d",
+			len(view.References), len(view.BuiltinReferences), len(view.BuiltinPairs))
+	}
+	if view.References[0].Model != "deepseek-flash" || view.References[1].Model != "deepseek-v4-pro" {
+		t.Fatalf("expected adjacent DeepSeek references, got %q and %q",
+			view.References[0].Model, view.References[1].Model)
+	}
+	for index, reference := range view.BuiltinReferences {
+		if reference.Model != view.References[index].Model {
+			t.Fatalf("built-in matrix order differs from the channel matrix at column %d", index+1)
+		}
+		if reference.SourceVersion != "4" || reference.ReferenceSamples != 960 {
+			t.Fatalf("incorrect bundled V4 reference metadata: %+v", reference)
+		}
+	}
+	for _, reference := range view.References {
+		if reference.ReferenceSourceVersion != "" || reference.ReferenceSamples != 960 || reference.ReferenceBatches != 1 {
+			t.Fatalf("reference %s did not load native 960-sample V4 baseline: source=%q samples=%d batches=%d",
+				reference.Model, reference.ReferenceSourceVersion, reference.ReferenceSamples, reference.ReferenceBatches)
+		}
+	}
+
+	v3 := service.historical[fingerprintbundle.V3SuiteID]
+	legacy, err := v3.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	historical, err := service.Inspect(t.Context(), samplingReport(t, v3, 1, "B"), false)
+	if err != nil || !historical.Complete || historical.ValidSamples != 480 || historical.Reference.LibraryVersion != "3" {
+		t.Fatalf("V3 archive no longer works: %v", err)
+	}
+
+	run := samplingReport(t, service.referenceLibrary, 2, "A")
+	full, err := service.Inspect(t.Context(), run, false)
+	if err != nil || !full.Complete || full.ValidSamples != 960 || len(full.Candidates) != 11 || full.CanRecord {
+		t.Fatalf("V4 complete run: complete=%t samples=%d candidates=%d canRecord=%t err=%v",
+			full.Complete, full.ValidSamples, len(full.Candidates), full.CanRecord, err)
+	}
+	for _, candidate := range full.Candidates {
+		if candidate.ReferenceSamples != 960 {
+			t.Fatalf("candidate %s did not use 960-sample V4 reference: %+v", candidate.Model, candidate)
+		}
+	}
+	short := run
+	short.RequestResults = run.RequestResults[1:]
+	partial, err := service.Inspect(t.Context(), short, true)
+	if err != nil || partial.Complete || partial.ValidSamples != 959 || partial.Recorded {
+		t.Fatalf("V4 incomplete sample: %v", err)
+	}
+	untouched, err := v3.Snapshot()
+	if err != nil || !reflect.DeepEqual(untouched, legacy) {
+		t.Fatalf("V3 library was changed: %v", err)
+	}
+}
+
+func TestV4RejectsCorruptWorkspaceReferenceWithoutMutation(t *testing.T) {
+	root := t.TempDir()
+	service, err := New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := []byte(`{"schema_version":99,"profile_digest":"unknown","batches":[]}`)
+	if err := os.WriteFile(service.path, raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Snapshot(); err == nil {
+		t.Fatal("unsupported V4 state did not stop the reference read")
+	}
+	if _, err := service.Inspect(t.Context(), samplingReport(t, service.referenceLibrary, 49, "A"), true); err == nil {
+		t.Fatal("unsupported V4 state did not stop inspection")
+	}
+	remaining, err := os.ReadFile(service.path)
+	if err != nil || !bytes.Equal(remaining, raw) {
+		t.Fatalf("unsupported V4 state was altered: %v", err)
 	}
 }

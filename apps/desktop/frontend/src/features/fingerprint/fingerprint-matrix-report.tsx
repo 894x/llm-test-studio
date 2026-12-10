@@ -9,8 +9,10 @@ import {
   captureReportCanvas, reportCanvasesToPDF, standaloneReportHTML, type VisualReportExport,
 } from "@/features/reports/visual-report-export"
 import type { FingerprintSnapshot } from "./data"
+import { FingerprintWeightLegend } from "./fingerprint-comparison"
 import { fingerprintMatrixPageSize, type FingerprintMatrixRow } from "./fingerprint-matrix-data"
 import { FingerprintMatrixTable } from "./fingerprint-matrix-table"
+import { isPreviewFingerprintComparison } from "./fingerprint-provenance"
 
 const columnsPerImage = 6
 
@@ -20,6 +22,7 @@ type MatrixReport = {
   version: string
   watermark: string
   exportedAt: string
+  scoringRule?: string
 }
 
 export async function exportFingerprintMatrixReport(
@@ -35,8 +38,15 @@ export async function exportFingerprintMatrixReport(
       library_version: report.version,
       exported_at: report.exportedAt,
       watermark: report.watermark,
-      references: report.references.map(({ model, documented_version, reference_samples, reference_batches }) => ({
-        model, documented_version, reference_samples, reference_batches,
+      ...(report.scoringRule ? { scoring_rule: report.scoringRule } : {}),
+      references: report.references.map(reference => ({
+        model: reference.model,
+        documented_version: reference.documented_version,
+        reference_samples: reference.reference_samples,
+        reference_batches: reference.reference_batches,
+        ...(report.version === "4" ? {
+          reference_source_version: reference.reference_source_version ?? reference.library_version,
+        } : {}),
       })),
       rows: report.rows.map(({ report, inspection }) => ({
         id: report.id,
@@ -51,6 +61,15 @@ export async function exportFingerprintMatrixReport(
           valid_samples: inspection.valid_samples,
           target_samples: inspection.reference.probes.length * inspection.reference.samples_per_probe,
           recorded: inspection.recorded,
+          ...(inspection.reference.library_version === "4" ? {
+            preview: isPreviewFingerprintComparison(inspection),
+            recorded_model: inspection.recorded_model,
+            references: inspection.reference.references.map(reference => ({
+              model: reference.model,
+              reference_samples: reference.reference_samples,
+              reference_source_version: reference.reference_source_version ?? reference.library_version,
+            })),
+          } : {}),
           candidates: inspection.candidates,
         } : null,
       })),
@@ -120,6 +139,12 @@ function renderReport(report: MatrixReport, i18n: i18n, page?: { width: number; 
           {t("probeLibraryVersion", { version: report.version })} · {date}
           {page ? ` · ${t("matrix.page", { page: page.number, count: page.count })}` : ""}
         </p>
+        {report.scoringRule ? <p className="mt-2 text-xs wrap-anywhere text-muted-foreground">
+          <span className="font-medium text-foreground">{t("matrix.scoringRuleTitle")}</span>{" "}{report.scoringRule}
+        </p> : null}
+        <div className="mt-2">
+          <FingerprintWeightLegend probes={report.references[0]?.probes} />
+        </div>
       </ReportExportHeader>
       <div className={page ? "px-4 pb-4" : "overflow-x-auto px-4 pb-4"}>
         <FingerprintMatrixTable rows={report.rows} references={report.references} />

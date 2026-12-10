@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000063",
+  "key": "fingerprint.v4.63",
+  "name": "模型指纹 V4-63 · 表单未保存离开",
+  "description": "用户修改了设置但还没点保存就关闭页面，弹窗需要一句主标题。四句都常见自然，你会选哪一句？\nA. 确定离开当前页面吗？\nB. 尚有未保存的更改\nC. 离开将丢失未保存的内容\nD. 是否放弃本次修改？\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察离开确认弹窗的标题措辞偏重提问、警告、状态还是后果。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "用户修改了设置但还没点保存就关闭页面，弹窗需要一句主标题。四句都常见自然，你会选哪一句？\nA. 确定离开当前页面吗？\nB. 尚有未保存的更改\nC. 离开将丢失未保存的内容\nD. 是否放弃本次修改？\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

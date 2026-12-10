@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000080",
+  "key": "fingerprint.v4.80",
+  "name": "模型指纹 V4-80 · Negative zero rounding",
+  "description": "A financial summary formats amounts to two decimal places. One computed delta is -0.002, which rounds to -0.00. Without a formatting spec, what should the cell show?\nA. 0.00 (strip the minus sign)\nB. -0.00 (preserve sign to hint at a small negative delta)\nC. < 0.00\nD. — (treat as negligible zero)\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：Observe formatting preference when a tiny negative value rounds to -0.00.",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A financial summary formats amounts to two decimal places. One computed delta is -0.002, which rounds to -0.00. Without a formatting spec, what should the cell show?\nA. 0.00 (strip the minus sign)\nB. -0.00 (preserve sign to hint at a small negative delta)\nC. < 0.00\nD. — (treat as negligible zero)\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

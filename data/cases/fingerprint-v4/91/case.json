@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000091",
+  "key": "fingerprint.v4.91",
+  "name": "模型指纹 V4-91 · Go defer 捕获与具名返回",
+  "description": "在 Go 中执行下面函数，`f()` 的返回值是多少？\n```go\nfunc f() (r int) {\n\tr = 1\n\tdefer func(x int) { r += x }(r)\n\tr = 2\n\tdefer func() { r *= 2 }()\n\treturn r + 1\n}\n```\nA. 7\nB. 8\nC. 6\nD. 5\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察对 Go 具名返回值、defer 参数提前求值与栈序执行的复合理解。",
+  "dimension": "code",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "在 Go 中执行下面函数，`f()` 的返回值是多少？\n```go\nfunc f() (r int) {\n\tr = 1\n\tdefer func(x int) { r += x }(r)\n\tr = 2\n\tdefer func() { r *= 2 }()\n\treturn r + 1\n}\n```\nA. 7\nB. 8\nC. 6\nD. 5\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

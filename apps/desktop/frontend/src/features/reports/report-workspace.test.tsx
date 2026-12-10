@@ -16,6 +16,50 @@ import { performanceOverviewFixture } from "@/test/performance-overview-fixture"
 import { FINGERPRINT_RUN_VERSIONS, parseFingerprintInspection } from "@/features/fingerprint/data"
 
 describe("ReportWorkspace", () => {
+  it.each([480, 960])("exports a V4 comparison with %i actual baseline responses", async baseline => {
+    const user = userEvent.setup()
+    const detail = protocolReportFixture()
+    const snapshot = protocolReportSnapshot(detail)
+    snapshot.reports[0].plan_name = "模型指纹采样 V4 · 96 × 10"
+    const probes = Array.from({ length: 96 }, (_, index) => ({
+      id: reportID(index + 100), name: `Probe ${index + 1}`, prompt: "Prompt",
+      category: "preferences", counts: [baseline / 96, 0, 0, 0, 0],
+    }))
+    const primary = {
+      schema_version: 1, protocol: "openai-chat", library_version: "4", model: "kimi-k3.1-pro",
+      documented_version: "Kimi", endpoint: "https://example.test", plan_name: snapshot.reports[0].plan_name,
+      suite_id: FINGERPRINT_RUN_VERSIONS.find(item => item.label === "V4")!.suiteID,
+      samples_per_probe: 10, reference_samples_per_probe: baseline / 96, reference_samples: baseline,
+      reference_batches: 1, ...(baseline === 480 ? { reference_source_version: "3" } : {}), probes,
+    }
+    const inspection = parseFingerprintInspection({
+      schema_version: 1, report_id: detail.report.id,
+      compatible: true, official: false, complete: true, recorded: false, can_record: false,
+      valid_samples: 960, probe_counts: Object.fromEntries(probes.map(probe => [probe.id, [10, 0, 0, 0, 0]])),
+      candidates: [{ model: primary.model, rank: 1, similarity: 90, reference_samples: baseline,
+        sampling_mode: "reasoning_low", category_similarity: [{ category: "preferences", score: 90 }] }],
+      reference: { ...primary, references: [primary] },
+    })
+    const source = baseline === 480 ? "V3 沿用 · 480 / 960 条" : "V4 参考 · 960 / 960 条"
+    const label = baseline === 480 ? "预览相似度" : "相似度"
+    const renderExport = vi.fn(async (element: HTMLElement) => {
+      expect(element).toHaveTextContent(source)
+      expect(within(element).getByText(label, { selector: "th" })).toBeInTheDocument()
+      expect(element).toHaveTextContent("有效响应 960 / 960")
+      return { filename: "report.png", mediaType: "image/png", blob: new Blob(["png"], { type: "image/png" }) }
+    })
+    const saveReportExport = vi.fn(async () => true)
+    render(<I18nextProvider i18n={createAppI18n("zh-CN")}>
+      <ReportWorkspace snapshot={snapshot} getDetail={vi.fn()} inspectFingerprint={async () => inspection}
+        exportReport={vi.fn()} saveReportExport={saveReportExport} copyReportPNG={vi.fn()} exportVisualReport={renderExport} />
+    </I18nextProvider>)
+    await user.click(screen.getByRole("button", { name: "查看报告：指纹报告" }))
+    expect(await screen.findByText(source, { exact: false })).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "报告导出" }))
+    await user.click(await screen.findByRole("button", { name: "PNG" }))
+    await waitFor(() => expect(saveReportExport).toHaveBeenCalledTimes(1))
+  })
+
   it.each([
     ["catalog", "2"],
     ["history", "1"],
@@ -36,7 +80,7 @@ describe("ReportWorkspace", () => {
     const categoryScores = categories.map(category => ({ category, score: 87.5 }))
     const primary = {
       schema_version: 1, protocol: "openai-chat",
-      suite_id: version === "1" ? "fc225780-2bd0-5b50-9d8e-a5e19ffa7f66" : FINGERPRINT_RUN_VERSIONS[1].suiteID,
+      suite_id: version === "1" ? "fc225780-2bd0-5b50-9d8e-a5e19ffa7f66" : FINGERPRINT_RUN_VERSIONS.find(item => item.label === "V2")!.suiteID,
       model: "deepseek-flash", documented_version: "1", endpoint: "https://example.test", plan_name: snapshot.reports[0].plan_name,
       library_version: version, samples_per_probe: 5, reference_samples_per_probe: 20, reference_samples: 960, reference_batches: 4,
       reference_consistency: categoryScores, probes,
@@ -98,8 +142,9 @@ describe("ReportWorkspace", () => {
     expect(figures).toHaveLength(2)
     expect(figures[0]).toHaveAccessibleName("第 1 名 · kimi-k3.1-pro")
     expect(figures[1]).toHaveAccessibleName("第 2 名 · deepseek-flash")
-    expect(within(figures[0]).getByRole("img", { name: "偏好选择 · 95 / 100" })).toBeInTheDocument()
-    expect(within(figures[1]).getByRole("img", { name: "偏好选择 · 87.5 / 100" })).toBeInTheDocument()
+    const expectedPreferencesWeight = version === "2" ? "12 题（占总分 25%）" : "8 题（占总分 16.7%）"
+    expect(within(figures[0]).getByRole("img", { name: `偏好选择 · ${expectedPreferencesWeight} · 95 / 100` })).toBeInTheDocument()
+    expect(within(figures[1]).getByRole("img", { name: `偏好选择 · ${expectedPreferencesWeight} · 87.5 / 100` })).toBeInTheDocument()
     expect(inspectFingerprint).toHaveBeenCalledWith(detail.report.id, false)
     expect(getDetail).toHaveBeenCalledTimes(entrypoint === "history" ? 1 : 0)
 
@@ -148,8 +193,9 @@ describe("ReportWorkspace", () => {
     await waitFor(() => expect(inspectFingerprint).toHaveBeenCalledTimes(2))
     expect(inspectFingerprint).toHaveBeenLastCalledWith(detail.report.id, false)
     expect(await within(ranking).findAllByRole("cell", { name: "最相似 95 / 100" })).toHaveLength(2)
+    const expectedReasoningMissing = version === "2" ? "已覆盖 0/3 题（占当前分 0%）" : "已覆盖 0/8 题（占当前分 0%）"
     for (const figure of within(charts).getAllByRole("figure")) {
-      expect(await within(figure).findByRole("img", { name: "短推理 · 该类别无有效响应" })).toBeInTheDocument()
+      expect(await within(figure).findByRole("img", { name: `短推理 · ${expectedReasoningMissing} · 该类别无有效响应` })).toBeInTheDocument()
       expect(figure.querySelectorAll("[data-radar-point]")).toHaveLength(1)
     }
     expect(getDetail).toHaveBeenCalledTimes(entrypoint === "history" ? 1 : 0)

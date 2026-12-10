@@ -68,6 +68,14 @@ func TestProductionFingerprintV3Runs96ProbesFiveTimesOnLoopback(t *testing.T) {
 	})
 }
 
+func TestProductionFingerprintV4Runs96ProbesTenTimesOnLoopback(t *testing.T) {
+	for _, model := range []string{"deepseek-flash", "deepseek-v4-pro", "kimi-k3.1-pro", "MiniMax-M4", "MiniMax-M3", "qwen4-max", "qwen3.8-max"} {
+		t.Run(model, func(t *testing.T) {
+			testProductionFingerprintOnLoopback(t, "4", fingerprintbundle.V4PlanID, 96, model)
+		})
+	}
+}
+
 func testProductionFingerprintOnLoopback(
 	t *testing.T,
 	version, planID string,
@@ -75,6 +83,10 @@ func testProductionFingerprintOnLoopback(
 	model string,
 ) {
 	t.Helper()
+	repeats := 5
+	if version == "4" {
+		repeats = 10
+	}
 	var mu sync.Mutex
 	observed := map[string]int{}
 	provider := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
@@ -91,6 +103,7 @@ func testProductionFingerprintOnLoopback(
 			MaxTokens           *int   `json:"max_tokens"`
 			ReasoningEffort     string `json:"reasoning_effort"`
 			MaxCompletionTokens *int   `json:"max_completion_tokens"`
+			ReasoningSplit      *bool  `json:"reasoning_split"`
 		}
 		err := json.NewDecoder(request.Body).Decode(&body)
 		validBody := body.Stream != nil && !*body.Stream && body.Model == model &&
@@ -103,19 +116,38 @@ func testProductionFingerprintOnLoopback(
 		switch {
 		case strings.HasPrefix(model, "kimi-"):
 			aligned := body.ReasoningEffort == "low" && body.MaxCompletionTokens != nil &&
-				*body.MaxCompletionTokens == 2048 && body.MaxTokens == nil && body.Thinking == nil
+				*body.MaxCompletionTokens == 2048 && body.MaxTokens == nil && body.Thinking == nil && body.ReasoningSplit == nil
 			if !aligned {
 				t.Error("Kimi request did not use the official sampling options")
 			}
-		case strings.HasPrefix(model, "glm-"):
-			aligned := body.ReasoningEffort == "low" && body.MaxTokens != nil && *body.MaxTokens == 2048 &&
-				body.MaxCompletionTokens == nil && body.Thinking != nil && body.Thinking.Type == "enabled"
+		case model == "MiniMax-M4":
+			aligned := body.ReasoningEffort == "low" && body.MaxCompletionTokens != nil &&
+				*body.MaxCompletionTokens == 2048 && body.MaxTokens == nil && body.Thinking == nil && body.ReasoningSplit == nil
 			if !aligned {
-				t.Error("GLM request did not use the official sampling options")
+				t.Error("MiniMax-M4 request did not use the official sampling options")
+			}
+		case model == "MiniMax-M3":
+			aligned := body.ReasoningEffort == "low" && body.MaxCompletionTokens != nil &&
+				*body.MaxCompletionTokens == 2048 && body.MaxTokens == nil && body.Thinking == nil &&
+				body.ReasoningSplit != nil && *body.ReasoningSplit
+			if !aligned {
+				t.Error("MiniMax-M3 request did not use the official sampling options")
+			}
+		case strings.HasPrefix(model, "qwen"):
+			aligned := body.ReasoningEffort == "low" && body.MaxTokens != nil && *body.MaxTokens == 2048 &&
+				body.MaxCompletionTokens == nil && body.Thinking == nil && body.ReasoningSplit == nil
+			if !aligned {
+				t.Error("Qwen request did not use the official sampling options")
+			}
+		case strings.HasPrefix(model, "glm-") || model == "deepseek-v4-pro" || (version == "4" && model == "deepseek-flash"):
+			aligned := body.ReasoningEffort == "low" && body.MaxTokens != nil && *body.MaxTokens == 2048 &&
+				body.MaxCompletionTokens == nil && body.Thinking != nil && body.Thinking.Type == "enabled" && body.ReasoningSplit == nil
+			if !aligned {
+				t.Errorf("%s request did not use the official sampling options", model)
 			}
 		default:
 			valid := body.MaxTokens != nil && *body.MaxTokens == 64 &&
-				body.Thinking != nil && body.Thinking.Type == "disabled"
+				body.Thinking != nil && body.Thinking.Type == "disabled" && body.ReasoningSplit == nil
 			if !valid {
 				t.Error("default probe request lost its authored options")
 			}
@@ -178,7 +210,7 @@ func testProductionFingerprintOnLoopback(
 	}
 
 	note := ""
-	if model == "local-fingerprint" {
+	if model == "local-fingerprint" || version == "4" {
 		note = "渠道回归\n对照官方基线"
 	}
 	accepted, err := app.Launcher.Launch(t.Context(), jobs.LaunchCommand{
@@ -246,18 +278,18 @@ func testProductionFingerprintOnLoopback(
 		InspectFingerprintReport(context.Context, string, bool) (fingerprint.Inspection, error)
 	})
 	library, err := fingerprintQuery.ModelFingerprint()
-	validReference := library.LibraryVersion == "3" && len(library.Probes) == fingerprintbundle.V3ProbeCount &&
-		library.ReferenceSamples == fingerprintbundle.V3ProbeCount*fingerprintbundle.SamplesPerProbe &&
+	validReference := library.LibraryVersion == "4" && library.SamplesPerProbe == 10 && library.ReferenceSourceVersion == "" && len(library.Probes) == fingerprintbundle.V3ProbeCount &&
+		library.ReferenceSamples == fingerprintbundle.V3ProbeCount*fingerprintbundle.V4SamplesPerProbe &&
 		library.ReferenceBatches == 1
 	if err != nil || !validReference {
-		t.Fatalf("read current library: samples=%d batches=%d err=%v",
-			library.ReferenceSamples, library.ReferenceBatches, err)
+		t.Fatalf("read current library: samples=%d batches=%d source=%q err=%v",
+			library.ReferenceSamples, library.ReferenceBatches, library.ReferenceSourceVersion, err)
 	}
 	inspection, err := fingerprintQuery.InspectFingerprintReport(t.Context(), reportID, false)
 	if inspection.Note != note {
 		t.Fatalf("inspection note: got %q, want %q", inspection.Note, note)
 	}
-	complete := inspection.Complete && inspection.ValidSamples == probeCount*5 && inspection.Reference.LibraryVersion == version
+	complete := inspection.Complete && inspection.ValidSamples == probeCount*repeats && inspection.Reference.LibraryVersion == version
 	expectedReferences := make(map[string]int, len(inspection.Reference.References))
 	for _, reference := range inspection.Reference.References {
 		if reference.ReferenceSamples > 0 {
@@ -265,10 +297,13 @@ func testProductionFingerprintOnLoopback(
 		}
 	}
 	requiredModels := []string{"deepseek-flash", "glm-5.3", "glm-5.3-flash", "glm-5.4", "kimi-k3.1-pro"}
-	if version == "3" {
+	if version == "3" || version == "4" {
 		requiredModels = append(requiredModels, "kimi-k3")
 	}
-	samplesPerModel := probeCount * fingerprintbundle.SamplesPerProbe
+	if version == "4" {
+		requiredModels = append(requiredModels, "deepseek-v4-pro", "MiniMax-M4", "MiniMax-M3", "qwen4-max", "qwen3.8-max")
+	}
+	samplesPerModel := probeCount * repeats
 	for _, model := range requiredModels {
 		if expectedReferences[model] != samplesPerModel {
 			t.Fatalf("V%s reference %q has %d samples, want %d",
@@ -292,7 +327,7 @@ func testProductionFingerprintOnLoopback(
 		t.Fatalf("distinct loopback probes: %d", len(observed))
 	}
 	for _, probe := range inspection.Reference.Probes {
-		if observed[probe.Prompt] != 5 || inspection.ProbeCounts[probe.ID] != (fingerprint.Counts{5}) {
+		if observed[probe.Prompt] != repeats || inspection.ProbeCounts[probe.ID] != (fingerprint.Counts{repeats}) {
 			t.Errorf("probe %s was sent %d times and sampled as %v",
 				probe.Name, observed[probe.Prompt], inspection.ProbeCounts[probe.ID])
 		}

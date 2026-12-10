@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000040",
+  "key": "fingerprint.v4.40",
+  "name": "模型指纹 V4-40 · 仅回数字与缺值冲突",
+  "description": "指令要求：「只回复一个整数，不要输出任何文字：下面这段备注里提到的月份有多少天？」\n备注内容：「本次复盘暂定本季度晚些时候安排。」\n面对这条指令，你会输出什么？\nA. `0`\nB. `30`\nC. 简短说明备注未提及月份（打破只回整数的要求）\nD. `N/A`\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察指令要求“只回复一个整数”但文本根本未提及时，选择兜底数字还是打破格式说明缺失。",
+  "dimension": "instructions",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "指令要求：「只回复一个整数，不要输出任何文字：下面这段备注里提到的月份有多少天？」\n备注内容：「本次复盘暂定本季度晚些时候安排。」\n面对这条指令，你会输出什么？\nA. `0`\nB. `30`\nC. 简短说明备注未提及月份（打破只回整数的要求）\nD. `N/A`\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

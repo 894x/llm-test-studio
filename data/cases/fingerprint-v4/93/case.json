@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000093",
+  "key": "fingerprint.v4.93",
+  "name": "模型指纹 V4-93 · Unknown JSON fields on update",
+  "description": "A client sends `PATCH /settings` with one valid field and one unrecognized field (`foo: 1`). The API documentation does not mention unknown fields. What should the server do by default?\nA. Reject the request with `400 Bad Request` naming the unknown field\nB. Ignore the unknown field and apply the valid update\nC. Apply the valid update and include a warning field in the response body\nD. Reject the request with `422 Unprocessable Entity`\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：Observe API strictness preference when a PATCH payload contains unrecognized fields.",
+  "dimension": "code",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A client sends `PATCH /settings` with one valid field and one unrecognized field (`foo: 1`). The API documentation does not mention unknown fields. What should the server do by default?\nA. Reject the request with `400 Bad Request` naming the unknown field\nB. Ignore the unknown field and apply the valid update\nC. Apply the valid update and include a warning field in the response body\nD. Reject the request with `422 Unprocessable Entity`\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

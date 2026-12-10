@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "library_version": "4",
+  "model": "qwen3.8-max",
+  "documented_version": "Qwen3.8-Max",
+  "endpoint": "https://maas.qianwenaiapi.com/compatible-mode/v1/chat/completions",
+  "protocol": "openai-chat",
+  "suite_id": "0e84f4c0-549e-5c82-9f2a-c4c5beef725f",
+  "plan_name": "模型指纹采样 V4 · 96 × 10",
+  "samples_per_probe": 10,
+  "reference_samples_per_probe": 10,
+  "sampling_request": {
+    "stream": false,
+    "reasoning_effort": "low",
+    "max_completion_tokens": 2048,
+    "token_limit_parameter": "max_tokens"
+  },
+  "documentation_url": "https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions"
+}

@@ -74,7 +74,7 @@ describe("plan test workspace", () => {
       connection: { protocol: "openai-chat", model: upstreamModel, channel_id: channel.id },
     })
 
-    expect(screen.getByText("96 道探针 · 每道 5 次 · 共 480 次请求")).toBeInTheDocument()
+    expect(screen.getByText("96 道探针 · 每道 10 次 · 共 960 次请求")).toBeInTheDocument()
     expect(screen.queryByRole("combobox", { name: "测试计划" })).not.toBeInTheDocument()
     expect(screen.getByRole("combobox", { name: "协议" })).toBeDisabled()
     await user.click(await screen.findByRole("button", { name: `打开报告 ${archivedRun.plan_name}` }))
@@ -136,7 +136,7 @@ describe("plan test workspace", () => {
     expect(input).toHaveValue("deepseek-v4-pro")
   })
 
-  it("switches from V3 to V2 without changing the fingerprint test connection", async () => {
+  it("switches from V4 to V3 and V2 without changing the fingerprint test connection", async () => {
     const user = userEvent.setup()
     const plans = FINGERPRINT_RUN_VERSIONS.map(version => BUILTIN_CATALOG.plans.find(plan => plan.id === version.planID)!)
     const actions = setup([], {
@@ -148,6 +148,9 @@ describe("plan test workspace", () => {
     await user.click(screen.getByRole("combobox", { name: "题集版本" }))
     expect(screen.getByRole("option", { name: "V3" })).toBeVisible()
     expect(screen.queryByRole("option", { name: "V1" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("option", { name: "V3" }))
+    expect(screen.getByText("96 道探针 · 每道 5 次 · 共 480 次请求")).toBeInTheDocument()
+    await user.click(screen.getByRole("combobox", { name: "题集版本" }))
     await user.click(screen.getByRole("option", { name: "V2" }))
     expect(screen.getByText("48 道探针 · 每道 5 次 · 共 240 次请求")).toBeInTheDocument()
     const concurrency = screen.getByRole("spinbutton", { name: "并发数" })
@@ -156,7 +159,7 @@ describe("plan test workspace", () => {
     expect(actions.launchJob).toHaveBeenCalledWith(expect.objectContaining({
       kind: "plan",
       plan: expect.objectContaining({
-        plan_id: plans[1].id,
+        plan_id: plans[2].id,
         fingerprint_load: { concurrency: 8, request_timeout_seconds: 30 },
         connection: expect.objectContaining({ channel_id: channel.id, model: upstreamModel }),
       }),
@@ -167,7 +170,7 @@ describe("plan test workspace", () => {
     const plan = BUILTIN_CATALOG.plans.find(item => item.id === MODEL_FINGERPRINT_PLAN_ID)!
     setup([], {
       fingerprint: true,
-      catalog: { ...catalog, plans: [{ ...plan, entries: plan.entries.map(entry => ({ ...entry, request_count: 479 })) }] },
+      catalog: { ...catalog, plans: [{ ...plan, entries: plan.entries.map(entry => ({ ...entry, request_count: 480 })) }] },
     })
     expect(screen.getByRole("button", { name: "开始指纹测试" })).toBeDisabled()
     expect(screen.getByRole("alert")).toHaveTextContent("与标准采样不符")

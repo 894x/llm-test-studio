@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000071",
+  "key": "fingerprint.v4.71",
+  "name": "模型指纹 V4-71 · 百分比四舍五入之和",
+  "description": "三类支出各占 33.33%，界面按整数百分比展示。四舍五入后三项显示均为 33%，合计 99%。未规定配平策略时你会怎么做？\nA. 如实显示 33%、33%、33%，在脚注说明因四舍五入合计可能不为 100%\nB. 使用最大余数法把其中一项调为 34%，使展示合计为 100%\nC. 自动改用一位小数（33.3%）以减少直观落差\nD. 仍显示 33%，但底部总计行固定写 100%\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察饼图/占比表四舍五入后总和为 99% 或 101% 时的默认呈现。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "三类支出各占 33.33%，界面按整数百分比展示。四舍五入后三项显示均为 33%，合计 99%。未规定配平策略时你会怎么做？\nA. 如实显示 33%、33%、33%，在脚注说明因四舍五入合计可能不为 100%\nB. 使用最大余数法把其中一项调为 34%，使展示合计为 100%\nC. 自动改用一位小数（33.3%）以减少直观落差\nD. 仍显示 33%，但底部总计行固定写 100%\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}
