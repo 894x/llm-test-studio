@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000072",
+  "key": "fingerprint.v4.72",
+  "name": "模型指纹 V4-72 · 标签大小写去重",
+  "description": "标签系统决定把 `API` 和 `api` 视为同一标签。已有历史数据里两种写法都存在，合并展示时未约定规范大小写，你会默认显示成什么？\nA. 统一转为全小写 `api`\nB. 保留最早创建的写法\nC. 采用出现次数最多的写法\nD. 按字典序或统一首字母规范，并允许管理员改名\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察大小写不敏感标签合并时的展示规范化偏好。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "标签系统决定把 `API` 和 `api` 视为同一标签。已有历史数据里两种写法都存在，合并展示时未约定规范大小写，你会默认显示成什么？\nA. 统一转为全小写 `api`\nB. 保留最早创建的写法\nC. 采用出现次数最多的写法\nD. 按字典序或统一首字母规范，并允许管理员改名\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

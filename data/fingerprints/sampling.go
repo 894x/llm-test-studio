@@ -14,14 +14,15 @@ func ModelSampling(suiteID, upstreamModel string) (ProbeSampling, error) {
 	switch suiteID {
 	case SuiteID:
 		version = "v2"
-	case V3SuiteID, V4SuiteID:
-		// V4 changes the schedule, not the V3 probe request settings.
-		version, suiteID = "v3", V3SuiteID
+	case V3SuiteID:
+		version = "v3"
+	case V4SuiteID:
+		version = "v4"
 	default:
 		return ProbeSampling{}, nil
 	}
 	switch upstreamModel {
-	case "kimi-k3", "kimi-k3.1-pro", "glm-5.3", "glm-5.3-flash", "glm-5.4":
+	case "kimi-k3", "kimi-k3.1-pro", "glm-5.3", "glm-5.3-flash", "glm-5.4", "MiniMax-M4", "MiniMax-M3":
 	default:
 		return ProbeSampling{}, nil
 	}
@@ -67,6 +68,7 @@ type ProbeSampling struct {
 		Type string `json:"type"`
 	} `json:"thinking"`
 	TokenLimitParameter string `json:"token_limit_parameter"`
+	ReasoningSplit      bool   `json:"reasoning_split,omitempty"`
 }
 
 func (sampling ProbeSampling) Enabled() bool {
@@ -92,6 +94,7 @@ func (sampling ProbeSampling) Apply(definition json.RawMessage) (json.RawMessage
 	}
 	delete(body, "thinking")
 	delete(body, "max_tokens")
+	delete(body, "reasoning_split")
 	options, err := json.Marshal(sampling.SamplingRequest)
 	if err != nil {
 		return nil, err
@@ -108,6 +111,9 @@ func (sampling ProbeSampling) Apply(definition json.RawMessage) (json.RawMessage
 		if err != nil {
 			return nil, err
 		}
+	}
+	if sampling.ReasoningSplit {
+		body["reasoning_split"] = json.RawMessage("true")
 	}
 	request["body"], err = json.Marshal(body)
 	if err != nil {

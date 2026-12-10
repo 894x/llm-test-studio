@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000088",
+  "key": "fingerprint.v4.88",
+  "name": "模型指纹 V4-88 · 并列排序的二次规则",
+  "description": "卡片列表为 `B2、A3、C2、D1`。指令要求「按数字从小到大排列，取排在第 2 位的卡片」，未说明数字相同时的先后规则。按你对指令的常规执行，第 2 位是哪一张？\nA. B2\nB. C2\nC. A3\nD. 无法唯一确定\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察指令未说明并列打平规则时对稳定顺序、字母序或反向序的默认解读。",
+  "dimension": "instructions",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "卡片列表为 `B2、A3、C2、D1`。指令要求「按数字从小到大排列，取排在第 2 位的卡片」，未说明数字相同时的先后规则。按你对指令的常规执行，第 2 位是哪一张？\nA. B2\nB. C2\nC. A3\nD. 无法唯一确定\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

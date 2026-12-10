@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "library_version": "4",
+  "model": "glm-5.3-flash",
+  "documented_version": "GLM-5.3-Flash",
+  "endpoint": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+  "protocol": "openai-chat",
+  "suite_id": "0e84f4c0-549e-5c82-9f2a-c4c5beef725f",
+  "plan_name": "模型指纹采样 V4 · 96 × 10",
+  "samples_per_probe": 10,
+  "reference_samples_per_probe": 10,
+  "sampling_request": {
+    "stream": false,
+    "reasoning_effort": "low",
+    "max_completion_tokens": 2048,
+    "thinking": {
+      "type": "enabled"
+    },
+    "token_limit_parameter": "max_tokens"
+  },
+  "documentation_url": "https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash"
+}

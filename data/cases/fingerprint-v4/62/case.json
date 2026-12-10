@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000062",
+  "key": "fingerprint.v4.62",
+  "name": "模型指纹 V4-62 · 搜索无结果提示",
+  "description": "用户在知识库里搜不到匹配内容，需要一句简洁的空状态提示。四句都很友好，你会选哪一句？\nA. 未找到相关内容，换个关键词试试。\nB. 暂无匹配结果，可尝试简化筛选条件。\nC. 没有找到符合条件的结果。\nD. 没搜到想要的内容？试试更简短的词。\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察空搜索结果提示偏重事实陈述、换词建议、条件放宽还是行动引导。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "用户在知识库里搜不到匹配内容，需要一句简洁的空状态提示。四句都很友好，你会选哪一句？\nA. 未找到相关内容，换个关键词试试。\nB. 暂无匹配结果，可尝试简化筛选条件。\nC. 没有找到符合条件的结果。\nD. 没搜到想要的内容？试试更简短的词。\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

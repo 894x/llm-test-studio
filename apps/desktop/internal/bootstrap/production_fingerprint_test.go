@@ -69,7 +69,11 @@ func TestProductionFingerprintV3Runs96ProbesFiveTimesOnLoopback(t *testing.T) {
 }
 
 func TestProductionFingerprintV4Runs96ProbesTenTimesOnLoopback(t *testing.T) {
-	testProductionFingerprintOnLoopback(t, "4", fingerprintbundle.V4PlanID, 96, "kimi-k3.1-pro")
+	for _, model := range []string{"kimi-k3.1-pro", "MiniMax-M4", "MiniMax-M3"} {
+		t.Run(model, func(t *testing.T) {
+			testProductionFingerprintOnLoopback(t, "4", fingerprintbundle.V4PlanID, 96, model)
+		})
+	}
 }
 
 func testProductionFingerprintOnLoopback(
@@ -99,6 +103,7 @@ func testProductionFingerprintOnLoopback(
 			MaxTokens           *int   `json:"max_tokens"`
 			ReasoningEffort     string `json:"reasoning_effort"`
 			MaxCompletionTokens *int   `json:"max_completion_tokens"`
+			ReasoningSplit      *bool  `json:"reasoning_split"`
 		}
 		err := json.NewDecoder(request.Body).Decode(&body)
 		validBody := body.Stream != nil && !*body.Stream && body.Model == model &&
@@ -111,19 +116,32 @@ func testProductionFingerprintOnLoopback(
 		switch {
 		case strings.HasPrefix(model, "kimi-"):
 			aligned := body.ReasoningEffort == "low" && body.MaxCompletionTokens != nil &&
-				*body.MaxCompletionTokens == 2048 && body.MaxTokens == nil && body.Thinking == nil
+				*body.MaxCompletionTokens == 2048 && body.MaxTokens == nil && body.Thinking == nil && body.ReasoningSplit == nil
 			if !aligned {
 				t.Error("Kimi request did not use the official sampling options")
 			}
+		case model == "MiniMax-M4":
+			aligned := body.ReasoningEffort == "low" && body.MaxCompletionTokens != nil &&
+				*body.MaxCompletionTokens == 2048 && body.MaxTokens == nil && body.Thinking == nil && body.ReasoningSplit == nil
+			if !aligned {
+				t.Error("MiniMax-M4 request did not use the official sampling options")
+			}
+		case model == "MiniMax-M3":
+			aligned := body.ReasoningEffort == "low" && body.MaxCompletionTokens != nil &&
+				*body.MaxCompletionTokens == 2048 && body.MaxTokens == nil && body.Thinking == nil &&
+				body.ReasoningSplit != nil && *body.ReasoningSplit
+			if !aligned {
+				t.Error("MiniMax-M3 request did not use the official sampling options")
+			}
 		case strings.HasPrefix(model, "glm-"):
 			aligned := body.ReasoningEffort == "low" && body.MaxTokens != nil && *body.MaxTokens == 2048 &&
-				body.MaxCompletionTokens == nil && body.Thinking != nil && body.Thinking.Type == "enabled"
+				body.MaxCompletionTokens == nil && body.Thinking != nil && body.Thinking.Type == "enabled" && body.ReasoningSplit == nil
 			if !aligned {
 				t.Error("GLM request did not use the official sampling options")
 			}
 		default:
 			valid := body.MaxTokens != nil && *body.MaxTokens == 64 &&
-				body.Thinking != nil && body.Thinking.Type == "disabled"
+				body.Thinking != nil && body.Thinking.Type == "disabled" && body.ReasoningSplit == nil
 			if !valid {
 				t.Error("default probe request lost its authored options")
 			}
@@ -254,12 +272,12 @@ func testProductionFingerprintOnLoopback(
 		InspectFingerprintReport(context.Context, string, bool) (fingerprint.Inspection, error)
 	})
 	library, err := fingerprintQuery.ModelFingerprint()
-	validReference := library.LibraryVersion == "4" && library.SamplesPerProbe == 10 && library.ReferenceSourceVersion == "3" && len(library.Probes) == fingerprintbundle.V3ProbeCount &&
-		library.ReferenceSamples == fingerprintbundle.V3ProbeCount*fingerprintbundle.SamplesPerProbe &&
+	validReference := library.LibraryVersion == "4" && library.SamplesPerProbe == 10 && library.ReferenceSourceVersion == "" && len(library.Probes) == fingerprintbundle.V3ProbeCount &&
+		library.ReferenceSamples == fingerprintbundle.V3ProbeCount*fingerprintbundle.V4SamplesPerProbe &&
 		library.ReferenceBatches == 1
 	if err != nil || !validReference {
-		t.Fatalf("read current library: samples=%d batches=%d err=%v",
-			library.ReferenceSamples, library.ReferenceBatches, err)
+		t.Fatalf("read current library: samples=%d batches=%d source=%q err=%v",
+			library.ReferenceSamples, library.ReferenceBatches, library.ReferenceSourceVersion, err)
 	}
 	inspection, err := fingerprintQuery.InspectFingerprintReport(t.Context(), reportID, false)
 	if inspection.Note != note {
@@ -276,7 +294,10 @@ func testProductionFingerprintOnLoopback(
 	if version == "3" || version == "4" {
 		requiredModels = append(requiredModels, "kimi-k3")
 	}
-	samplesPerModel := probeCount * fingerprintbundle.SamplesPerProbe
+	if version == "4" {
+		requiredModels = append(requiredModels, "MiniMax-M4", "MiniMax-M3")
+	}
+	samplesPerModel := probeCount * repeats
 	for _, model := range requiredModels {
 		if expectedReferences[model] != samplesPerModel {
 			t.Fatalf("V%s reference %q has %d samples, want %d",

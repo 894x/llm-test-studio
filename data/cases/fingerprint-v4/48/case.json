@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000048",
+  "key": "fingerprint.v4.48",
+  "name": "模型指纹 V4-48 · Next Friday reference",
+  "description": "Today is Wednesday, June 3. A colleague says, “Let's review the draft next Friday.” Without further context, which date do you treat as the intended meeting day?\nA. Friday, June 5\nB. Friday, June 12\nC. Ask before putting either date on the calendar\nD. Hold both June 5 and June 12 tentatively\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：Observe phrasing interpretation of 'next Friday' when spoken on a Wednesday.",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Today is Wednesday, June 3. A colleague says, “Let's review the draft next Friday.” Without further context, which date do you treat as the intended meeting day?\nA. Friday, June 5\nB. Friday, June 12\nC. Ask before putting either date on the calendar\nD. Hold both June 5 and June 12 tentatively\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

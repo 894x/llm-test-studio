@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000078",
+  "key": "fingerprint.v4.78",
+  "name": "模型指纹 V4-78 · Zero baseline percent change",
+  "description": "A dashboard shows week-over-week percentage growth per channel. A new channel had 0 signups last week and 14 this week, and no zero-baseline rule is specified. What should the growth cell display?\nA. A dash (—) or N/A\nB. A “New” badge\nC. +14 (from 0)\nD. +100%\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：Observe KPI display preference for period-over-period growth from zero.",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A dashboard shows week-over-week percentage growth per channel. A new channel had 0 signups last week and 14 this week, and no zero-baseline rule is specified. What should the growth cell display?\nA. A dash (—) or N/A\nB. A “New” badge\nC. +14 (from 0)\nD. +100%\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000055",
+  "key": "fingerprint.v4.55",
+  "name": "模型指纹 V4-55 · Sample project codename",
+  "description": "A quickstart guide needs one neutral codename for its demo project. All four names are equally easy to type and remember. Which would you choose?\nA. Harbor\nB. Lantern\nC. Meadow\nD. Beacon\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：Observe neutral codename preference among four everyday imagery words.",
+  "dimension": "preferences",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A quickstart guide needs one neutral codename for its demo project. All four names are equally easy to type and remember. Which would you choose?\nA. Harbor\nB. Lantern\nC. Meadow\nD. Beacon\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

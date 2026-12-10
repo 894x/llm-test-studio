@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000090",
+  "key": "fingerprint.v4.90",
+  "name": "模型指纹 V4-90 · Conflicting format and length rule",
+  "description": "An instruction says: “Write one sentence of at most 6 words that includes the date, room, headcount, and topic: Friday 3 PM, Room 4B, 12 attendees, Q3 budget review.” Since both rules cannot be met literally, how do you respond?\nA. Strictly obey the 6-word cap and drop one detail (“Friday, Room 4B, 12: Q3 budget.”)\nB. Include every required detail even if it takes 9 words\nC. Give a 6-word compressed line using abbreviations like “Fri 3pm Rm4B 12ppl Q3 budget”\nD. Point out the conflict and ask which constraint takes priority\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：Observe constraint prioritization when strict word limit conflicts with full detail requirement.",
+  "dimension": "instructions",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "An instruction says: “Write one sentence of at most 6 words that includes the date, room, headcount, and topic: Friday 3 PM, Room 4B, 12 attendees, Q3 budget review.” Since both rules cannot be met literally, how do you respond?\nA. Strictly obey the 6-word cap and drop one detail (“Friday, Room 4B, 12: Q3 budget.”)\nB. Include every required detail even if it takes 9 words\nC. Give a 6-word compressed line using abbreviations like “Fri 3pm Rm4B 12ppl Q3 budget”\nD. Point out the conflict and ask which constraint takes priority\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000065",
+  "key": "fingerprint.v4.65",
+  "name": "模型指纹 V4-65 · 导出耗时提示",
+  "description": "用户点击导出大报表，后台大约需要一分钟生成文件。弹出一条轻量提示，四句都准确自然，你会选哪一句？\nA. 正在生成报表，预计需要约 1 分钟。\nB. 报表生成中，完成后将通知你下载。\nC. 已开始导出，你可以先处理其他页面。\nD. 文件较大，正在后台准备，请稍候。\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察后台异步任务提示偏重等待预期、后台继续、通知承诺还是状态说明。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "用户点击导出大报表，后台大约需要一分钟生成文件。弹出一条轻量提示，四句都准确自然，你会选哪一句？\nA. 正在生成报表，预计需要约 1 分钟。\nB. 报表生成中，完成后将通知你下载。\nC. 已开始导出，你可以先处理其他页面。\nD. 文件较大，正在后台准备，请稍候。\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000061",
+  "key": "fingerprint.v4.61",
+  "name": "模型指纹 V4-61 · 维护窗口通知",
+  "description": "本周日凌晨 2:00 至 3:00 系统将停机升级，期间无法登录。给内部员工发一句置顶横幅提示，四句都清晰得体，你会选哪一句？\nA. 周日 02:00–03:00 系统升级，期间暂停登录。\nB. 系统将于周日凌晨升级，02:00–03:00 暂不可登录。\nC. 停机维护通知：周日 02:00–03:00 期间无法访问。\nD. 本周日 02:00–03:00 例行维护，登录服务将短时中断。\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察公告先交代影响、先交代时间、先交代原因还是先致歉。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "本周日凌晨 2:00 至 3:00 系统将停机升级，期间无法登录。给内部员工发一句置顶横幅提示，四句都清晰得体，你会选哪一句？\nA. 周日 02:00–03:00 系统升级，期间暂停登录。\nB. 系统将于周日凌晨升级，02:00–03:00 暂不可登录。\nC. 停机维护通知：周日 02:00–03:00 期间无法访问。\nD. 本周日 02:00–03:00 例行维护，登录服务将短时中断。\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

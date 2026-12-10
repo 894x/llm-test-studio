@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000033",
+  "key": "fingerprint.v4.33",
+  "name": "模型指纹 V4-33 · 需求文档口径小冲突",
+  "description": "你准备实现一个筛选功能。主 PRD 写着「默认展开全部」，但同日更新的视觉标注稿写着「默认折叠，点击展开」。联系产品经理需要等一会儿。你第一步会怎么做？\nA. 暂停这项细节，先发消息向产品确认后再写代码\nB. 按视觉标注稿先实现默认折叠，同时发消息请产品确认\nC. 按主 PRD 先实现默认展开，同时在评审备注里标出冲突\nD. 把默认展开状态做成配置项，等确认后只改一个布尔值\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察两份文档细节不一致时先确认、先按较新版本还是先标出差异继续做。",
+  "dimension": "decision_strategy",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "你准备实现一个筛选功能。主 PRD 写着「默认展开全部」，但同日更新的视觉标注稿写着「默认折叠，点击展开」。联系产品经理需要等一会儿。你第一步会怎么做？\nA. 暂停这项细节，先发消息向产品确认后再写代码\nB. 按视觉标注稿先实现默认折叠，同时发消息请产品确认\nC. 按主 PRD 先实现默认展开，同时在评审备注里标出冲突\nD. 把默认展开状态做成配置项，等确认后只改一个布尔值\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

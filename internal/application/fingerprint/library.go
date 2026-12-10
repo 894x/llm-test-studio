@@ -1,30 +1,18 @@
 package fingerprint
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
-	"path/filepath"
-	"slices"
 	"strings"
-
-	fingerprintbundle "github.com/894x/llm-test-studio/data/fingerprints"
 )
 
 func (service *referenceLibrary) library(states map[string]state) Library {
-	primary := service.primarySnapshot(states[service.profile.Model])
+	primary := snapshot(service.profile, service.probes, states[service.profile.Model])
 	references := make([]Snapshot, 0, 1+len(service.bundled))
 	references = append(references, primary)
-	for _, reference := range service.bundled {
-		if local := service.localReferences[reference.Model]; local != nil {
-			if stored := states[reference.Model]; len(stored.Batches) > 0 {
-				reference = snapshot(local.profile, service.probes, stored)
-			}
-		}
-		references = append(references, reference)
-	}
+	references = append(references, service.bundled...)
 	return Library{Snapshot: primary, References: references}
 }
 
@@ -33,7 +21,7 @@ func (service *referenceLibrary) addBuiltinComparison(library *Library) error {
 	if err != nil {
 		return err
 	}
-	primary := service.primarySnapshot(stored)
+	primary := snapshot(service.profile, service.probes, stored)
 	references := make([]Snapshot, 0, 1+len(service.bundled))
 	if primary.ready() {
 		references = append(references, primary)
@@ -134,93 +122,18 @@ func (reference Snapshot) samplingMode() string {
 	return "standard"
 }
 
-// inheritReferences exposes the original V3 distributions without copying, doubling,
-// or importing those samples into the writable V4 reference state.
-func (service *referenceLibrary) inheritReferences(source *referenceLibrary) error {
-	if !slices.Equal(service.probes, source.probes) {
-		return errors.New("reference probe order or metadata differs")
-	}
-	for _, probe := range service.probes {
-		if !bytes.Equal(service.specs[probe.ID], source.specs[probe.ID]) {
-			return errors.New("reference probe request differs")
-		}
-	}
-	stored, err := source.readBundledSeed()
-	if err != nil {
-		return err
-	}
-	project := func(reference Snapshot) Snapshot {
-		reference.ReferenceSourceVersion = reference.LibraryVersion
-		reference.LibraryVersion = service.profile.LibraryVersion
-		reference.SuiteID = service.profile.SuiteID
-		reference.PlanName = service.profile.PlanName
-		reference.SamplesPerProbe = service.profile.SamplesPerProbe
-		return reference
-	}
-	primary := project(snapshot(source.profile, source.probes, stored))
-	service.inheritedPrimary = &primary
-	service.localReferences = make(map[string]*referenceLibrary, len(source.bundled))
-	for _, reference := range source.bundled {
-		inherited := project(reference)
-		service.bundled = append(service.bundled, inherited)
-		profile := inherited.Profile
-		profile.ReferenceSamplesPerProbe = service.profile.ReferenceSamplesPerProbe
-		sampling, err := fingerprintbundle.ModelSampling(profile.SuiteID, profile.Model)
-		if err != nil {
-			return err
-		}
-		if !sampling.Enabled() {
-			return fmt.Errorf("missing V4 sampling options for %q", profile.Model)
-		}
-		// Bind the local state to the full wire options, including GLM's thinking and token fields.
-		raw, err := json.Marshal(struct {
-			Profile
-			WireSampling fingerprintbundle.ProbeSampling `json:"wire_sampling"`
-		}{Profile: profile, WireSampling: sampling})
-		if err != nil {
-			return err
-		}
-		digest, err := service.digest(raw)
-		if err != nil {
-			return err
-		}
-		service.localReferences[profile.Model] = &referenceLibrary{
-			profile: profile, profileDigest: digest, probes: service.probes,
-			path: filepath.Join(filepath.Dir(service.path), profile.Model+"-v4.json"),
-		}
-	}
-	return nil
-}
-
-func (service *referenceLibrary) primarySnapshot(stored state) Snapshot {
-	if len(stored.Batches) == 0 && service.inheritedPrimary != nil {
-		inherited := *service.inheritedPrimary
-		inherited.Probes = slices.Clone(inherited.Probes)
-		return inherited
-	}
-	return snapshot(service.profile, service.probes, stored)
-}
-
 // Read the reference files under the owning library's lock, so comparison and recording use one view.
 func (service *referenceLibrary) readReferences() (map[string]state, error) {
 	primary, err := service.read()
 	if err != nil {
 		return nil, err
 	}
-	states := map[string]state{service.profile.Model: primary}
-	for model, local := range service.localReferences {
-		stored, err := local.read()
-		if err != nil {
-			return nil, fmt.Errorf("read %s V4 reference: %w", model, err)
-		}
-		states[model] = stored
-	}
-	return states, nil
+	return map[string]state{service.profile.Model: primary}, nil
 }
 
 func (service *referenceLibrary) referenceFor(model string) *referenceLibrary {
 	if model == service.profile.Model {
 		return service
 	}
-	return service.localReferences[model]
+	return nil
 }

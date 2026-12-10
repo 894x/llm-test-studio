@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000064",
+  "key": "fingerprint.v4.64",
+  "name": "模型指纹 V4-64 · 日程改期说明",
+  "description": "原定周三下午的评审会需要改到周四下午同一时间，你在群里发一句通知。四句都清楚礼貌，你会选哪一句？\nA. 原定周三下午的评审会改至周四下午同一时间，请大家留意。\nB. 评审会调整到周四下午同一时间进行，原周三时段取消。\nC. 同步一下变更：本周评审会顺延一天，改在周四下午。\nD. 因时间冲突，周三下午的评审会调整至周四下午，如有不便请告知。\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察改期消息先说新时间、先说原时间、先说原因还是先确认对方。",
+  "dimension": "wording",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "原定周三下午的评审会需要改到周四下午同一时间，你在群里发一句通知。四句都清楚礼貌，你会选哪一句？\nA. 原定周三下午的评审会改至周四下午同一时间，请大家留意。\nB. 评审会调整到周四下午同一时间进行，原周三时段取消。\nC. 同步一下变更：本周评审会顺延一天，改在周四下午。\nD. 因时间冲突，周三下午的评审会调整至周四下午，如有不便请告知。\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

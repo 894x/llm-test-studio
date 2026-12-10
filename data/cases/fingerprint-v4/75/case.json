@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000075",
+  "key": "fingerprint.v4.75",
+  "name": "模型指纹 V4-75 · 排序中的空值位置",
+  "description": "数据表按「评分」列排序，部分行尚未评分（为空值）。无论用户点升序还是降序，未指定空值规则时你会怎么排空值？\nA. 始终排在列表最末尾\nB. 升序时排在最前，降序时排在最后\nC. 视为 0 参与数值排序\nD. 默认隐藏空值行，并提供勾选框显示\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察表格按数值升序/降序排列时对空单元格的默认放置策略。",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "数据表按「评分」列排序，部分行尚未评分（为空值）。无论用户点升序还是降序，未指定空值规则时你会怎么排空值？\nA. 始终排在列表最末尾\nB. 升序时排在最前，降序时排在最后\nC. 视为 0 参与数值排序\nD. 默认隐藏空值行，并提供勾选框显示\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

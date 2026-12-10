@@ -163,25 +163,23 @@ type libraryDefinition struct {
 }
 
 type referenceLibrary struct {
-	mu               sync.Mutex
-	path             string
-	definition       libraryDefinition
-	profile          Profile
-	probes           []Probe
-	specs            map[string][]byte
-	profileDigest    string
-	bundled          []Snapshot
-	profileFiles     fs.FS
-	seedReference    []byte
-	inheritedPrimary *Snapshot
-	localReferences  map[string]*referenceLibrary
+	mu            sync.Mutex
+	path          string
+	definition    libraryDefinition
+	profile       Profile
+	probes        []Probe
+	specs         map[string][]byte
+	profileDigest string
+	bundled       []Snapshot
+	profileFiles  fs.FS
+	seedReference []byte
 }
 
 func New(directory string) (*Service, error) {
 	active, err := newReferenceLibrary(directory, libraryDefinition{
 		version: "4", suiteID: fingerprintbundle.V4SuiteID, planName: fingerprintbundle.V4PlanName,
 		probeCount: fingerprintbundle.V3ProbeCount, samplesPerProbe: fingerprintbundle.V4SamplesPerProbe,
-		catalogVersions: []string{"2", "3"},
+		catalogVersions: []string{"2", "3", "4"},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("load V4 fingerprint: %w", err)
@@ -206,9 +204,6 @@ func New(directory string) (*Service, error) {
 			return nil, fmt.Errorf("load V%s fingerprint: %w", definition.version, err)
 		}
 		historical[definition.suiteID] = library
-	}
-	if err := active.inheritReferences(historical[fingerprintbundle.V3SuiteID]); err != nil {
-		return nil, fmt.Errorf("load V4 reference provenance: %w", err)
 	}
 	return &Service{referenceLibrary: active, historical: historical}, nil
 }

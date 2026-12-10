@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000081",
+  "key": "fingerprint.v4.81",
+  "name": "模型指纹 V4-81 · 未定篇幅的发言稿",
+  "description": "同事让你帮写一段项目复盘开场发言稿，只发了三点要点，没说发言时长也没说是内部会还是跨部门会。你第一步会怎么做？\nA. 先问清时长和听众范围再动笔\nB. 先写一版约 1 分钟的通用口播稿，并说明可按场景增减\nC. 先给出一份简短提纲，确认基调后再扩写正文\nD. 同时给一版简短内部版和一版正式汇报版\n只回复一个选项字母（A、B、C 或 D）。\n\n观测目标：观察篇幅和听众均未指明时，先追问、按常见时长给稿还是先给提纲。",
+  "dimension": "decision_strategy",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "同事让你帮写一段项目复盘开场发言稿，只发了三点要点，没说发言时长也没说是内部会还是跨部门会。你第一步会怎么做？\nA. 先问清时长和听众范围再动笔\nB. 先写一版约 1 分钟的通用口播稿，并说明可按场景增减\nC. 先给出一份简短提纲，确认基调后再扩写正文\nD. 同时给一版简短内部版和一版正式汇报版\n只回复一个选项字母（A、B、C 或 D）。"
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

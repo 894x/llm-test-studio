@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "id": "89400000-2026-5f40-8000-000000000079",
+  "key": "fingerprint.v4.79",
+  "name": "模型指纹 V4-79 · Outlier in average summary",
+  "description": "A latency summary card has 20 requests: 19 took 110–140 ms and one took 9,800 ms due to a cold start. The spec asks for “a typical latency number” without naming a metric. What would you display?\nA. The median (p50)\nB. The arithmetic mean with a note about the outlier\nC. Both the median and the mean side by side\nD. The trimmed mean after dropping the single highest value\nReply with exactly one option label (A, B, C, or D).\n\n观测目标：Observe summary statistic preference when one extreme value skews a small series.",
+  "dimension": "boundaries",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "A latency summary card has 20 requests: 19 took 110–140 ms and one took 9,800 ms due to a cold start. The spec asks for “a typical latency number” without naming a metric. What would you display?\nA. The median (p50)\nB. The arithmetic mean with a note about the outlier\nC. Both the median and the mean side by side\nD. The trimmed mean after dropping the single highest value\nReply with exactly one option label (A, B, C, or D)."
+            }
+          ],
+          "max_tokens": 64,
+          "thinking": {
+            "type": "disabled"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        }
+      ]
+    }
+  }
+}
