@@ -2,10 +2,13 @@ import { useId } from "react"
 import { useTranslation } from "react-i18next"
 import { Badge } from "@/components/ui/badge"
 import { RadarChart } from "@/components/ui/radar-chart"
+import { RADAR_SCORE_TIERS, radarWeightTone } from "@/components/ui/radar-weight"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import type { FingerprintCandidate, FingerprintInspection, FingerprintSnapshot } from "./data"
+import type { FingerprintCandidate, FingerprintInspection, FingerprintProbe, FingerprintSnapshot } from "./data"
 import { fingerprintMatrixRadarSize } from "./fingerprint-matrix-score-cell"
-import { fingerprintBaselineLabel, hasPreviewFingerprintBaseline } from "./fingerprint-provenance"
+import {
+  fingerprintBaselineLabel, fingerprintCategoryWeights, formatFingerprintCategoryWeight, hasPreviewFingerprintBaseline,
+} from "./fingerprint-provenance"
 
 export function FingerprintComparisonSummary({ inspection }: { inspection: FingerprintInspection }) {
   const { t, i18n } = useTranslation("shell", { keyPrefix: "fingerprint" })
@@ -83,13 +86,17 @@ export function FingerprintComparisonChart({ snapshot, inspection, candidate, ra
   }) : t("referenceRadar")
   const scope = t(inspection ? inspection.complete ? "channelRadarScope" : "partialRadarScope" : "referenceRadarScope")
   const categories = [...new Set(snapshot.probes.map(probe => probe.category))]
+  const weights = fingerprintCategoryWeights(snapshot.probes, inspection?.probe_counts)
   const scored = new Map(scores.map(axis => [axis.category, axis.score]))
   const axes = (ranked || compact ? categories : scores.map(axis => axis.category)).map(category => {
     const name = t(`categories.${category}`)
     const value = scored.get(category) ?? null
     const valueLabel = value === null ? "—" : value.toLocaleString(i18n.resolvedLanguage, { maximumFractionDigits: 1 })
-    const description = `${name} · ${value === null ? t("noCategoryResponses") : `${valueLabel} / 100`}`
-    return { id: category, name, value, valueLabel, description }
+    const scoreText = value === null ? t("noCategoryResponses") : `${valueLabel} / 100`
+    const weightInfo = weights.get(category)
+    const { meta, detail } = formatFingerprintCategoryWeight(weightInfo, t, i18n.resolvedLanguage)
+    const description = [name, detail, scoreText].filter(Boolean).join(" · ")
+    return { id: category, name, value, valueLabel, meta, weight: weightInfo?.total, description }
   })
 
   return <div className="max-w-lg">
@@ -100,11 +107,48 @@ export function FingerprintComparisonChart({ snapshot, inspection, candidate, ra
         <h2 className="font-semibold">{title}</h2>
         <dl className="max-w-xs space-y-1">
           {axes.map(axis => <div key={axis.id} className="flex justify-between gap-2">
-            <dt>{axis.name}</dt>
-            <dd className="tabular-nums">{axis.valueLabel} / 100</dd>
+            <dt className="min-w-0">
+              <span>{axis.name}</span>
+              {axis.meta ? <span className="ml-1.5 tabular-nums text-muted-foreground">{axis.meta}</span> : null}
+            </dt>
+            <dd className="shrink-0 tabular-nums">{axis.valueLabel} / 100</dd>
           </div>)}
         </dl>
       </section>}
     {ranked || compact ? null : <p className="text-xs text-muted-foreground">{scope}</p>}
+  </div>
+}
+
+export function FingerprintWeightLegend({ probes }: { probes?: FingerprintProbe[] }) {
+  const { t, i18n } = useTranslation("shell", { keyPrefix: "fingerprint" })
+  if (!probes?.length) return null
+  const weights = fingerprintCategoryWeights(probes)
+  const items = [...weights.entries()].filter(([, info]) => info.total > 0)
+  if (items.length < 2) return null
+  const maxWeight = Math.max(...items.map(([, info]) => info.total))
+  return <div role="note" aria-label={t("matrix.weightLegend")}
+    className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className="font-medium text-foreground">{t("matrix.weightLegend")}</span>
+      {items.map(([category, info]) => {
+        const tone = radarWeightTone(info.total, maxWeight)
+        const percent = info.weight === null ? "0" : info.weight.toLocaleString(i18n.resolvedLanguage, { maximumFractionDigits: 1 })
+        return <span key={category} className="inline-flex items-center gap-1.5 tabular-nums">
+          <span aria-hidden="true" className="inline-block size-2.5 shrink-0 rounded-full border border-primary bg-primary"
+            style={{ opacity: Math.min(1, tone.fillOpacity + 0.35) }} />
+          <span>{t(`categories.${category}`)}</span>
+          <span>{percent}%</span>
+        </span>
+      })}
+    </div>
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <span className="font-medium text-foreground">{t("matrix.scoreTierLegend")}</span>
+      {RADAR_SCORE_TIERS.map(({ tier, color }) => (
+        <span key={tier} className="inline-flex items-center gap-1 tabular-nums">
+          <span aria-hidden="true" className="inline-block size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+          <span>{t(`scoreTiers.${tier}`)}</span>
+        </span>
+      ))}
+    </div>
   </div>
 }

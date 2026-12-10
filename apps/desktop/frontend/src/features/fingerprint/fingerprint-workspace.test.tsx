@@ -50,9 +50,12 @@ function createFingerprintFixture() {
 it("compares built-in fingerprints and opens their radar without an archived report", async () => {
   const user = userEvent.setup()
   const { rawLibrary } = createFingerprintFixture()
+  const pairScores: Record<string, number> = {
+    preferences: 76.5, wording: 68, boundaries: 52, decision_strategy: 40, instructions: 80, code: 60, reasoning: 44.9,
+  }
   const pair = {
     left_model: "Example model", right_model: "Second model", similarity: 76.5,
-    category_similarity: rawLibrary.reference_consistency.map(axis => ({ ...axis, score: 76.5 })),
+    category_similarity: rawLibrary.reference_consistency.map(axis => ({ ...axis, score: pairScores[axis.category] ?? 76.5 })),
   }
   const library = parseFingerprintLibrary({
     ...rawLibrary,
@@ -72,9 +75,48 @@ it("compares built-in fingerprints and opens their radar without an archived rep
 
   await user.click(await screen.findByRole("button", { name: "对比矩阵" }))
   await user.click(screen.getByRole("button", { name: "内置指纹对比" }))
+  const headingRow = screen.getByRole("heading", { name: "模型指纹" }).parentElement!
+  expect(within(headingRow).getByRole("group", { name: "对比模式" })).toBeVisible()
+  expect(within(headingRow).getByText("题集 V2")).toBeVisible()
+  const guideButton = screen.getByRole("button", { name: "方法说明" })
+  await user.click(guideButton)
+  const guideDialog = await screen.findByRole("dialog", { name: "模型指纹采集、相似度计分与极坐标图说明" })
+  const guideFrame = within(guideDialog).getByTitle("模型指纹采集、相似度计分与极坐标图说明")
+  expect(guideFrame.getAttribute("srcdoc")).toContain("Jensen–Shannon")
+  expect(guideFrame.getAttribute("srcdoc")).toContain("45 / 60 / 75 / 100")
+  await user.keyboard("{Escape}")
+  await waitFor(() => expect(guideButton).toHaveFocus())
+  const legend = screen.getByRole("note", { name: "扇形权重（12 点顺时针）" })
+  expect(legend).toHaveTextContent("偏好选择")
+  expect(legend).toHaveTextContent("25%")
+  expect(legend).toHaveTextContent("短推理")
+  expect(legend).toHaveTextContent("6.3%")
+  expect(legend).toHaveTextContent("扇形色档")
+  expect(legend).toHaveTextContent("≥ 75")
+  expect(legend).toHaveTextContent("60–74.9")
+  expect(legend).toHaveTextContent("45–59.9")
+  expect(legend).toHaveTextContent("< 45")
   const matrix = screen.getByRole("table", { name: "内置指纹对比" })
   expect(within(matrix).getAllByRole("button")).toHaveLength(12)
-  expect(within(matrix).getByRole("img", { name: "Example model 与 Second model" })).toBeVisible()
+  const pairChart = within(matrix).getByRole("img", { name: "Example model 与 Second model" })
+  expect(pairChart).toBeVisible()
+  expect([...pairChart.querySelectorAll("[data-radar-ring]")].map(el => el.getAttribute("data-radar-ring")))
+    .toEqual(["45", "60", "75", "100"])
+  const prefSector = pairChart.querySelector("[data-radar-sector=preferences]")
+  const wordingSector = pairChart.querySelector("[data-radar-sector=wording]")
+  const boundarySector = pairChart.querySelector("[data-radar-sector=boundaries]")
+  const reasoningSector = pairChart.querySelector("[data-radar-sector=reasoning]")
+  expect(prefSector).toHaveAttribute("data-radar-tier", "high")
+  expect(prefSector).toHaveAttribute("fill", "var(--outcome-pass)")
+  expect(wordingSector).toHaveAttribute("data-radar-tier", "medium")
+  expect(wordingSector).toHaveAttribute("fill", "var(--primary)")
+  expect(boundarySector).toHaveAttribute("data-radar-tier", "low")
+  expect(boundarySector).toHaveAttribute("fill", "var(--outcome-review)")
+  expect(reasoningSector).toHaveAttribute("data-radar-tier", "critical")
+  expect(reasoningSector).toHaveAttribute("fill", "var(--outcome-fail)")
+  const prefOpacity = Number(prefSector?.getAttribute("fill-opacity"))
+  const reasoningOpacity = Number(reasoningSector?.getAttribute("fill-opacity"))
+  expect(prefOpacity).toBeGreaterThan(reasoningOpacity)
   const cell = within(matrix).getByRole("button", { name: /Example model 与 Second model.*76.5/ })
   expect(within(cell).getByText("76.5 / 100")).toHaveClass("bottom-1", "left-1")
   expect(within(cell).getByText("76.5 / 100")).toHaveAttribute("data-highlighted", "true")
@@ -94,7 +136,9 @@ it("compares built-in fingerprints and opens their radar without an archived rep
   const detail = await screen.findByRole("dialog", { name: "Example model 与 Second model" })
   expect(detail).toHaveAttribute("data-side", "center")
   expect(within(detail).getByText("分项相似度")).toBeVisible()
-  expect(within(detail).getByRole("img", { name: /偏好选择.*76.5/ })).toBeVisible()
+  expect(within(detail).getByRole("img", { name: /偏好选择.*12 题（占总分 25%）.*76.5/ })).toBeVisible()
+  expect(within(detail).getAllByText("12 题 · 25%")).toHaveLength(2)
+  expect(within(detail).getAllByText("3 题 · 6.3%")).toHaveLength(4)
   expect(within(detail).getByText("多个选项都合理时，模型更常选择哪一个。")).toBeVisible()
   await user.keyboard("{Escape}")
   await waitFor(() => expect(cell).toHaveFocus())
@@ -148,6 +192,7 @@ it("shows preview similarity and coverage for an archived report with missing ca
   expect(summary).toHaveTextContent("预览相似度")
   expect(summary).toHaveTextContent("100 / 100")
   expect(screen.getByRole("region", { name: "与 Example model 的分项相似度" })).toHaveTextContent("100 / 100")
+  expect(screen.getByRole("region", { name: "与 Example model 的分项相似度" })).toHaveTextContent("1/12 题 · 100%")
   expect(screen.queryByRole("button", { name: "加入官方指纹" })).toBeNull()
 
   await user.click(screen.getByRole("combobox", { name: "参考模型" }))
@@ -228,6 +273,8 @@ it("uses saved comparisons for the matrix and keeps probe versions separate", as
   const dialog = await screen.findByRole("dialog", { name: "First channel 与 Second model" })
   expect(dialog).toHaveAttribute("data-side", "center")
   expect(within(dialog).getByRole("region", { name: "雷达图维度说明" })).toBeVisible()
+  expect(within(dialog).getAllByText("1/12 题 · 100%")).toHaveLength(2)
+  expect(within(dialog).getAllByText("0/10 题 · 0%")).toHaveLength(4)
   expect(within(dialog).getByText("模型如何处理空值、重复值、日期截止和精度等边界情况。")).toBeVisible()
   await user.keyboard("{Escape}")
   await waitFor(() => expect(score).toHaveFocus())
@@ -281,6 +328,7 @@ it("exports every report from the selected matrix, including rows on other pages
   const payload = JSON.parse(Buffer.from(content, "base64").toString("utf8"))
   expect(payload.kind).toBe("fingerprint_matrix")
   expect(payload.watermark).toBe("Matrix export")
+  expect(payload).not.toHaveProperty("scoring_rule")
   expect(payload.references.map((reference: { model: string }) => reference.model)).toEqual(["Example model", "Second model"])
   expect(payload.rows.map((row: { id: string }) => row.id)).toEqual(reports.map(item => item.id))
   expect(payload.rows[8].comparison).toMatchObject({ complete: false, valid_samples: 3, target_samples: 240 })
@@ -333,9 +381,10 @@ it("renders and exports V4 matrix provenance and identifies the recorded referen
     const recordedModel = row.channel_name === "Relay" ? undefined : row.channel_name
     const primary = recordedModel ? inherited : deepseek
     const references = [primary, kimi, glm]
+    const highestScore = recordedModel === kimi.model ? 90 : recordedModel === glm.model ? 74.9 : 74.96
     const candidates = references.filter(reference => reference.model !== recordedModel).map((reference, index) => ({
-      model: reference.model, reference_samples: reference.reference_samples, rank: index + 1, similarity: 90 - index,
-      sampling_mode: "standard", category_similarity: [{ category: "preferences", score: 90 - index }],
+      model: reference.model, reference_samples: reference.reference_samples, rank: index + 1, similarity: highestScore - index,
+      sampling_mode: "standard", category_similarity: [{ category: "preferences", score: highestScore - index }],
     }))
     return parseFingerprintInspection({
       schema_version: 1, report_id: id, compatible: true, complete: true, official: Boolean(recordedModel),
@@ -363,11 +412,18 @@ it("renders and exports V4 matrix provenance and identifies the recorded referen
   expect(within(glmRow).getAllByRole("cell")[2]).toHaveTextContent(recordedLabel)
   expect(kimiRow).not.toHaveTextContent("官方参考样本尚未采齐")
   expect(glmRow).not.toHaveTextContent("官方参考样本尚未采齐")
-  expect(kimiRow).toHaveTextContent(inheritedLabel)
-  expect(kimiRow).toHaveTextContent(collectedLabel)
-  expect(relayRow).toHaveTextContent(collectedLabel)
+  expect(kimiScore).toHaveAccessibleDescription(new RegExp(inheritedLabel))
+  expect(within(kimiRow).getAllByRole("cell")[1]).toHaveTextContent(collectedLabel)
   expect(relayRow).not.toHaveTextContent("预览相似度")
   expect(relayRow).not.toHaveTextContent(inheritedLabel)
+  expect(relayRow).not.toHaveTextContent(collectedLabel)
+  expect(screen.queryByText(/逐题比较答案分布/)).toBeNull()
+  const scoringRule = "逐题比较答案分布，得分为 100 ×（1 − 平均 Jensen–Shannon 距离）。每行最高分以显示值为准，低于 75 分用警告色，达到 75 分用绿色。预览分仅供参考。"
+  const warning = within(glmRow).getByText("74.9 / 100")
+  expect(warning).toHaveClass("text-warning-strong")
+  expect(warning.closest("button")).toHaveAccessibleDescription(/最高分低于 75 分/)
+  expect(within(glmRow).getByText("73.9 / 100")).not.toHaveClass("text-warning-strong")
+  expect(within(relayRow).getByText("75 / 100")).toHaveClass("text-outcome-pass")
   await user.click(kimiScore)
   const detail = await screen.findByRole("dialog")
   expect(detail).toHaveTextContent("预览相似度 · 90 / 100")
@@ -378,6 +434,7 @@ it("renders and exports V4 matrix provenance and identifies the recorded referen
   await user.click(await screen.findByRole("button", { name: "JSON" }))
   await waitFor(() => expect(saveReportExport).toHaveBeenCalledTimes(1))
   const exported = JSON.parse(Buffer.from(saveReportExport.mock.calls[0][2], "base64").toString("utf8"))
+  expect(exported.scoring_rule).toBe(scoringRule)
   expect(exported.rows[0].comparison).toMatchObject({
     preview: true, recorded_model: kimi.model, valid_samples: 960, target_samples: 960,
     references: [
@@ -392,20 +449,22 @@ it("renders and exports V4 matrix provenance and identifies the recorded referen
   await user.click(screen.getByRole("button", { name: "HTML" }))
   await waitFor(() => expect(saveReportExport).toHaveBeenCalledTimes(2))
   const html = new DOMParser().parseFromString(Buffer.from(saveReportExport.mock.calls[1][2], "base64").toString("utf8"), "text/html")
-  const [exportedKimi, exportedGLM, exportedRelay] = html.querySelectorAll("tbody tr")
+  const [exportedKimi, exportedGLM, exportedRelay] = html.querySelectorAll<HTMLTableRowElement>("tbody tr")
+  expect(html.querySelector("article header")?.textContent).toContain(scoringRule)
+  expect(within(exportedGLM).getByText("74.9 / 100").classList.contains("text-warning-strong")).toBe(true)
+  expect(within(exportedRelay).getByText("75 / 100").classList.contains("text-outcome-pass")).toBe(true)
   expect(exportedKimi.textContent).toContain("预览相似度")
-  expect(exportedKimi.textContent).toContain(inheritedLabel)
-  expect(exportedKimi.textContent).toContain(collectedLabel)
   expect(exportedKimi.querySelectorAll("td")[1].textContent).toContain(recordedLabel)
+  expect(exportedKimi.querySelectorAll("td")[1].textContent).toContain(collectedLabel)
   expect(exportedGLM.querySelectorAll("td")[2].textContent).toContain(recordedLabel)
   expect(exportedRelay.textContent).not.toContain("预览相似度")
+  expect(exportedRelay.textContent).not.toContain(collectedLabel)
 
   const fontEmbedding = vi.spyOn(await import("html-to-image"), "getFontEmbedCSS").mockResolvedValue("")
   const capture = vi.spyOn(await import("@/features/reports/visual-report-export"), "captureReportCanvas")
     .mockImplementation(async element => {
+      expect(element).toHaveTextContent(scoringRule)
       expect(element).toHaveTextContent("预览相似度")
-      expect(element).toHaveTextContent(inheritedLabel)
-      expect(element).toHaveTextContent(collectedLabel)
       expect(within(element).getAllByText(recordedLabel)).toHaveLength(2)
       const canvas = document.createElement("canvas")
       canvas.width = Number.parseInt(element.style.width, 10) * 2
@@ -431,6 +490,7 @@ it("renders and exports V4 matrix provenance and identifies the recorded referen
   await user.keyboard("{Escape}")
   await user.click(screen.getByRole("button", { name: "内置指纹对比" }))
   const builtin = await screen.findByRole("table", { name: "内置指纹对比" })
+  expect(screen.queryByText(/逐题比较答案分布/)).toBeNull()
   expect(screen.getByText("题集 V3")).toBeVisible()
   expect(within(builtin).getByRole("columnheader", { name: /kimi-k3.*V3 内置 · 480 条/ })).toBeVisible()
   expect(within(builtin).queryByText(collectedLabel)).toBeNull()

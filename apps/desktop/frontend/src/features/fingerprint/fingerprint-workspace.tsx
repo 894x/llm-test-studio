@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react"
+import CircleHelpIcon from "lucide-react/dist/esm/icons/circle-help.mjs"
 import { useTranslation } from "react-i18next"
 import { type DesktopClient } from "@/app/desktop-client"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -9,8 +10,9 @@ import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { ReportSummary } from "@/features/reports/data"
-import { isFingerprintReport, type FingerprintInspection, type FingerprintLibrary } from "./data"
+import { fingerprintReportVersion, isFingerprintReport, type FingerprintInspection, type FingerprintLibrary } from "./data"
 import { FingerprintComparisonChart, FingerprintComparisonSummary } from "./fingerprint-comparison"
+import { FingerprintGuideSheet } from "./fingerprint-guide-sheet"
 import { FingerprintMatrix } from "./fingerprint-matrix"
 
 type FingerprintClient = Pick<DesktopClient, "getModelFingerprint" | "getReports" | "inspectFingerprintReport"> &
@@ -23,8 +25,12 @@ export function FingerprintWorkspace({ client, onOpenPlans }: {
   const { t } = useTranslation("shell", { keyPrefix: "fingerprint" })
   const reportInput = useId()
   const matrixToggle = useRef<HTMLButtonElement>(null)
+  const guideTrigger = useRef<HTMLButtonElement>(null)
   const [library, setLibrary] = useState<FingerprintLibrary>()
   const [showMatrix, setShowMatrix] = useState(false)
+  const [matrixMode, setMatrixMode] = useState<"reports" | "builtin">("reports")
+  const [matrixSelection, setMatrixSelection] = useState<{ version?: string; page: number }>({ page: 0 })
+  const [guideOpen, setGuideOpen] = useState(false)
   const [selectedModel, setSelectedModel] = useState("")
   const [reports, setReports] = useState<ReportSummary[]>([])
   const [selected, setSelected] = useState("")
@@ -82,10 +88,43 @@ export function FingerprintWorkspace({ client, onOpenPlans }: {
     value: report.id,
     label: `${report.model_name} · ${report.channel_name} · ${new Date(report.generated_at).toLocaleString()}`,
   }))
+  const matrixVersions = library
+    ? [...new Set([library.library_version, ...reports.flatMap(report => fingerprintReportVersion(report) ?? [])])]
+    : []
+  const matrixVersion = library
+    ? (matrixSelection.version && matrixVersions.includes(matrixSelection.version) ? matrixSelection.version : library.library_version)
+    : ""
+  const builtinVersions = new Set(library?.builtin_references?.map(reference => reference.source_version))
+  const builtinHeadingVersion = builtinVersions.size === 1
+    ? builtinVersions.values().next().value
+    : (library?.library_version === "4" ? undefined : library?.library_version)
   return <section aria-label={t("title")} className="flex h-full min-h-0 min-w-0 flex-col gap-3 px-4 py-3">
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-      <h1 className="text-base font-semibold">{t("title")}</h1>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="text-base font-semibold">{t("title")}</h1>
+        {showMatrix && library ? <>
+          <div role="group" aria-label={t("matrix.mode")} className="flex flex-wrap items-center gap-1">
+            <Button size="sm" variant={matrixMode === "reports" ? "secondary" : "ghost"} aria-pressed={matrixMode === "reports"}
+              onClick={() => setMatrixMode("reports")}>{t("matrix.reportMode")}</Button>
+            <Button size="sm" variant={matrixMode === "builtin" ? "secondary" : "ghost"} aria-pressed={matrixMode === "builtin"}
+              onClick={() => setMatrixMode("builtin")}>{t("matrix.builtinMode")}</Button>
+          </div>
+          {matrixMode === "reports" ? (
+            matrixVersions.length > 1
+              ? <SearchableSelect className="w-36" aria-label={t("matrix.version")}
+                  options={matrixVersions.map(value => ({ value, label: t("probeLibraryVersion", { version: value }) }))}
+                  value={matrixVersion} onValueChange={value => setMatrixSelection({ version: value, page: 0 })} />
+              : <span className="text-xs text-muted-foreground">{t("probeLibraryVersion", { version: matrixVersion })}</span>
+          ) : builtinHeadingVersion ? (
+            <span className="text-xs text-muted-foreground">{t("probeLibraryVersion", { version: builtinHeadingVersion })}</span>
+          ) : null}
+        </> : null}
+      </div>
       <div className="flex flex-wrap items-center gap-2">
+        <Button variant="ghost" size="sm" ref={guideTrigger} onClick={() => setGuideOpen(true)}>
+          <CircleHelpIcon aria-hidden="true" className="size-3.5" />
+          {t("guide.trigger")}
+        </Button>
         <Button variant="outline" size="sm" ref={matrixToggle} aria-pressed={showMatrix} disabled={working}
           className="aria-pressed:bg-surface-active" onClick={() => setShowMatrix(value => !value)}>{t("matrix.title")}</Button>
         <Button variant="ghost" size="sm" disabled={loading || working} onClick={() => {
@@ -100,6 +139,8 @@ export function FingerprintWorkspace({ client, onOpenPlans }: {
     {!snapshot && loading ? <Spinner /> : null}
     {library ? <div hidden={!showMatrix} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
       <FingerprintMatrix active={showMatrix && !loading} library={library} reports={reports}
+        mode={matrixMode} version={matrixVersion} page={matrixSelection.page}
+        onPageChange={page => setMatrixSelection({ version: matrixVersion, page })}
         inspect={client.inspectFingerprintReport} saveReportExport={client.saveReportExport} copyReportPNG={client.copyReportPNG}
         onOpen={(result, model) => {
           setSelected(result.report_id)
@@ -175,6 +216,7 @@ export function FingerprintWorkspace({ client, onOpenPlans }: {
         </ScrollArea>
       </div>
     </div> : null}
+    <FingerprintGuideSheet open={guideOpen} trigger={guideTrigger} onClose={() => setGuideOpen(false)} />
   </section>
 }
 

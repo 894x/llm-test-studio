@@ -142,8 +142,9 @@ describe("ReportWorkspace", () => {
     expect(figures).toHaveLength(2)
     expect(figures[0]).toHaveAccessibleName("第 1 名 · kimi-k3.1-pro")
     expect(figures[1]).toHaveAccessibleName("第 2 名 · deepseek-flash")
-    expect(within(figures[0]).getByRole("img", { name: "偏好选择 · 95 / 100" })).toBeInTheDocument()
-    expect(within(figures[1]).getByRole("img", { name: "偏好选择 · 87.5 / 100" })).toBeInTheDocument()
+    const expectedPreferencesWeight = version === "2" ? "12 题（占总分 25%）" : "8 题（占总分 16.7%）"
+    expect(within(figures[0]).getByRole("img", { name: `偏好选择 · ${expectedPreferencesWeight} · 95 / 100` })).toBeInTheDocument()
+    expect(within(figures[1]).getByRole("img", { name: `偏好选择 · ${expectedPreferencesWeight} · 87.5 / 100` })).toBeInTheDocument()
     expect(inspectFingerprint).toHaveBeenCalledWith(detail.report.id, false)
     expect(getDetail).toHaveBeenCalledTimes(entrypoint === "history" ? 1 : 0)
 
@@ -192,8 +193,9 @@ describe("ReportWorkspace", () => {
     await waitFor(() => expect(inspectFingerprint).toHaveBeenCalledTimes(2))
     expect(inspectFingerprint).toHaveBeenLastCalledWith(detail.report.id, false)
     expect(await within(ranking).findAllByRole("cell", { name: "最相似 95 / 100" })).toHaveLength(2)
+    const expectedReasoningMissing = version === "2" ? "已覆盖 0/3 题（占当前分 0%）" : "已覆盖 0/8 题（占当前分 0%）"
     for (const figure of within(charts).getAllByRole("figure")) {
-      expect(await within(figure).findByRole("img", { name: "短推理 · 该类别无有效响应" })).toBeInTheDocument()
+      expect(await within(figure).findByRole("img", { name: `短推理 · ${expectedReasoningMissing} · 该类别无有效响应` })).toBeInTheDocument()
       expect(figure.querySelectorAll("[data-radar-point]")).toHaveLength(1)
     }
     expect(getDetail).toHaveBeenCalledTimes(entrypoint === "history" ? 1 : 0)

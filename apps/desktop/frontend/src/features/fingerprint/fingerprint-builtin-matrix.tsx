@@ -4,8 +4,10 @@ import { RadarChart } from "@/components/ui/radar-chart"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { FingerprintBuiltinPair, FingerprintLibrary } from "./data"
+import { FingerprintWeightLegend } from "./fingerprint-comparison"
 import { FingerprintMatrixDetail } from "./fingerprint-matrix-detail"
 import { FingerprintMatrixScoreCell, fingerprintMatrixRadarSize } from "./fingerprint-matrix-score-cell"
+import { fingerprintCategoryWeights, formatFingerprintCategoryWeight } from "./fingerprint-provenance"
 
 const pairKey = (left: string, right: string) => JSON.stringify([left, right])
 
@@ -27,11 +29,9 @@ export function FingerprintBuiltinMatrix({ active, library }: { active: boolean;
   }
   const references = library.references.filter(reference => highestByModel.has(reference.model))
   const bundled = new Map(library.builtin_references?.map(reference => [reference.model, reference]))
-  const versions = new Set(library.builtin_references?.map(reference => reference.source_version))
-  const sourceVersion = versions.size === 1 ? versions.values().next().value : undefined
-  const headingVersion = sourceVersion ?? (library.library_version === "4" ? undefined : library.library_version)
   const selected = selection === undefined ? undefined : pairs.get(selection)
   const highlighted = hovered ?? focused
+  const weights = fingerprintCategoryWeights(library.probes)
   const score = (value: number) => value.toLocaleString(i18n.resolvedLanguage, { maximumFractionDigits: 1 })
 
   function highlight(left?: string, right?: string) {
@@ -49,7 +49,12 @@ export function FingerprintBuiltinMatrix({ active, library }: { active: boolean;
     const axes = pair.category_similarity.map(({ category, score: value }) => {
       const name = t(`categories.${category}`)
       const valueLabel = score(value)
-      return { id: category, name, value, valueLabel, description: `${name} · ${valueLabel} / 100` }
+      const weightInfo = weights.get(category)
+      const { detail } = formatFingerprintCategoryWeight(weightInfo, t, i18n.resolvedLanguage)
+      return {
+        id: category, name, value, valueLabel, weight: weightInfo?.total,
+        description: [name, detail, `${valueLabel} / 100`].filter(Boolean).join(" · "),
+      }
     })
     return <RadarChart title={title} ariaLabel={title}
       scope={t("matrix.pairScope")} scaleLabel={t("radarScale")} axes={axes}
@@ -57,9 +62,7 @@ export function FingerprintBuiltinMatrix({ active, library }: { active: boolean;
   }
 
   return <>
-    {headingVersion ? <span className="shrink-0 text-xs text-muted-foreground">
-      {t("probeLibraryVersion", { version: headingVersion })}
-    </span> : null}
+    <FingerprintWeightLegend probes={library.probes} />
     {references.length < 2 ? <p role="status" className="text-xs text-muted-foreground">{t("matrix.noBuiltinPairs")}</p>
       : <ScrollArea className="flex-1">
         <Table aria-label={t("matrix.builtinMode")} className="fingerprint-matrix w-max min-w-full text-xs"
@@ -95,7 +98,7 @@ export function FingerprintBuiltinMatrix({ active, library }: { active: boolean;
               return <TableCell key={right} {...highlight(left, right)} data-row-winner={highest || undefined}
                 data-pair-highlighted={pairHighlighted || undefined}
                 className="h-40 p-0 data-[pair-highlighted=true]:[&>div]:bg-outcome-pass/10">
-                <FingerprintMatrixScoreCell score={`${formattedScore} / 100`} highlighted={pairHighlighted}
+                <FingerprintMatrixScoreCell score={`${formattedScore} / 100`} highlight={pairHighlighted ? "pass" : undefined}
                   label={t("matrix.openPair", { left, right, score: formattedScore })}
                   description={pairHighlighted ? t(highest ? "matrix.rowHighest" : "matrix.mirroredHighest", { model: right }) : undefined}
                   onFocus={() => setFocused({ left, right })} onOpen={element => {
@@ -113,7 +116,12 @@ export function FingerprintBuiltinMatrix({ active, library }: { active: boolean;
       detail={selected ? {
         title: t("matrix.pairTitle", { left: selected.left_model, right: selected.right_model }),
         scoreLabel: t("similarityLabel"), similarity: selected.similarity,
-        scope: t("matrix.pairScope"), scores: selected.category_similarity,
+        scope: t("matrix.pairScope"),
+        scores: selected.category_similarity.map(({ category, score: value }) => {
+          const weightInfo = weights.get(category)
+          const { meta, detail: weightDetail } = formatFingerprintCategoryWeight(weightInfo, t, i18n.resolvedLanguage)
+          return { category, score: value, weight: weightInfo?.total, meta, weightDetail }
+        }),
       } : undefined} />
   </>
 }

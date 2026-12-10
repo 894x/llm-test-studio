@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>模型指纹采集、相似度计分与极坐标图说明</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --subtle: rgba(15, 23, 42, 0.035);
+      --fg: rgba(17, 24, 39, 0.92);
+      --muted: rgba(17, 24, 39, 0.62);
+      --border: rgba(15, 23, 42, 0.12);
+      --border-strong: rgba(15, 23, 42, 0.22);
+      --primary: #586b80;
+      --pass: #15803d;
+      --review: #b7791f;
+      --fail: #c24152;
+      --code-bg: rgba(15, 23, 42, 0.055);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not(.light) {
+        color-scheme: dark;
+        --bg: #1a1a1a;
+        --surface: #222222;
+        --subtle: rgba(255, 255, 255, 0.04);
+        --fg: rgba(255, 255, 255, 0.90);
+        --muted: rgba(255, 255, 255, 0.58);
+        --border: rgba(255, 255, 255, 0.10);
+        --border-strong: rgba(255, 255, 255, 0.18);
+        --primary: #7c8ea3;
+        --pass: #4ade80;
+        --review: #f2c97d;
+        --fail: #ff7f91;
+        --code-bg: rgba(255, 255, 255, 0.07);
+      }
+    }
+    :root.dark {
+      color-scheme: dark;
+      --bg: #1a1a1a;
+      --surface: #222222;
+      --subtle: rgba(255, 255, 255, 0.04);
+      --fg: rgba(255, 255, 255, 0.90);
+      --muted: rgba(255, 255, 255, 0.58);
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --primary: #7c8ea3;
+      --pass: #4ade80;
+      --review: #f2c97d;
+      --fail: #ff7f91;
+      --code-bg: rgba(255, 255, 255, 0.07);
+    }
+    :root[data-color-theme="high-contrast"] {
+      --bg: #f5f5f5;
+      --surface: #ffffff;
+      --subtle: #e8e8e8;
+      --fg: #171717;
+      --muted: #4f4f4f;
+      --border: #9b9b9b;
+      --border-strong: #6b6b6b;
+      --primary: #303030;
+      --pass: #12652f;
+      --review: #785000;
+      --fail: #a51e38;
+    }
+    :root.dark[data-color-theme="high-contrast"] {
+      --bg: #121212;
+      --surface: #202020;
+      --subtle: #262626;
+      --fg: #fafafa;
+      --muted: #bdbdbd;
+      --border: #525252;
+      --border-strong: #808080;
+      --primary: #ededed;
+      --pass: #4ade80;
+      --review: #f2c97d;
+      --fail: #ff7f91;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 24px 36px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Geist Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    main { max-width: 820px; margin: 0 auto; }
+    header { margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+    h1 { margin: 0 0 6px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 12.5px; }
+    .toc {
+      display: flex; flex-wrap: wrap; gap: 6px 14px;
+      margin: 12px 0 0; padding: 0; list-style: none; font-size: 12px;
+    }
+    .toc a { color: var(--primary); text-decoration: none; font-weight: 500; }
+    .toc a:hover { text-decoration: underline; }
+    section { margin-top: 22px; }
+    h2 {
+      margin: 0 0 10px; font-size: 14.5px; font-weight: 600;
+      display: flex; align-items: center; gap: 8px;
+    }
+    h2 .num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 20px; height: 20px; border-radius: 5px;
+      background: var(--subtle); border: 1px solid var(--border);
+      font-size: 11px; color: var(--primary); font-variant-numeric: tabular-nums;
+    }
+    h3 { margin: 14px 0 6px; font-size: 13px; font-weight: 600; }
+    p { margin: 0 0 10px; }
+    ul { margin: 0 0 10px; padding-left: 18px; }
+    li { margin-bottom: 4px; }
+    code {
+      font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      font-size: 12px; background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px 16px; margin: 10px 0 14px;
+    }
+    .formula {
+      font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      font-size: 12.5px; background: var(--subtle); border-left: 3px solid var(--primary);
+      padding: 10px 12px; border-radius: 0 6px 6px 0; margin: 10px 0; overflow-x: auto;
+    }
+    table {
+      width: 100%; border-collapse: collapse; margin: 10px 0 14px;
+      font-size: 12px; font-variant-numeric: tabular-nums;
+    }
+    th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--subtle); font-weight: 600; color: var(--fg); }
+    td.num, th.num { text-align: right; white-space: nowrap; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 999px; margin-right: 6px; vertical-align: -1px; }
+    .diagram-grid {
+      display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 18px; align-items: center;
+    }
+    @media (max-width: 640px) { .diagram-grid { grid-template-columns: 1fr; } }
+    .tier-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    .tier-item {
+      display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+      border-radius: 6px; background: var(--subtle); font-size: 12px;
+    }
+    .tier-swatch { width: 12px; height: 12px; border-radius: 999px; flex: none; }
+    .note {
+      font-size: 12px; color: var(--muted); background: var(--subtle);
+      border-radius: 6px; padding: 10px 12px; margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>模型指纹采集、相似度计分与极坐标图说明</h1>
+      <p class="subtitle">适用题集：模型指纹 V4（96 题 × 10 次 = 960 次采样）· 内置 8 款官方模型完整基线</p>
+      <ul class="toc">
+        <li><a href="#sec-overview">1. 核心原理</a></li>
+        <li><a href="#sec-probes">2. 题库结构与 V4 清洗</a></li>
+        <li><a href="#sec-sampling">3. 采样设置与有效样本</a></li>
+        <li><a href="#sec-scoring">4. 相似度计算规则</a></li>
+        <li><a href="#sec-chart">5. 权重扇形极坐标图怎么读</a></li>
+        <li><a href="#sec-limits">6. 判读建议与边界</a></li>
+      </ul>
+    </header>
+
+    <section id="sec-overview">
+      <h2><span class="num">1</span>核心原理</h2>
+      <p>模型指纹衡量的不是“某道题答得对不对”，而是待测渠道与官方参考模型在<strong>同一组固定探针上的选择概率分布有多接近</strong>。</p>
+      <p>不同模型家族及迭代版本经过各自的预训练语料与后训练对齐，在面对无唯一标准解的偏好、措辞、边界默认值、决策策略与多约束取舍时，会稳定呈现出独特的 <code>A / B / C / D</code> 选项分布。通过重复采样统计分布并计算分布距离，就能量化行为相似度并识别渠道背后最接近的参考模型。</p>
+    </section>
+
+    <section id="sec-probes">
+      <h2><span class="num">2</span>题库结构与 V4 清洗（96 题 · 7 维度 · 中英 48:48）</h2>
+      <p>V4 在 V3 的 96 题基础上保留了 66 道跨模型高区分探针，替换了 30 道低区分或仅靠开关思考拉开差距的探针（槽位 <code>33, 40, 42, 48, 53, 55, 58, 61–65, 71–81, 84, 88–93</code>），严格维持 7 类配额与中英文各 48 题平衡，并将单轮采样提升至每题 10 次（共 960 次请求）。</p>
+      <table>
+        <thead>
+          <tr>
+            <th>维度</th>
+            <th class="num">题数</th>
+            <th class="num">总分权重</th>
+            <th class="num">扇形张角</th>
+            <th>主要观测目标</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>偏好选择</td><td class="num">24</td><td class="num">25.0%</td><td class="num">90.0°</td><td>多个可接受选项中默认更倾向哪一个</td></tr>
+          <tr><td>措辞判断</td><td class="num">20</td><td class="num">20.8%</td><td class="num">75.0°</td><td>同一情境下偏好的语气、信息先后顺序与表达风格</td></tr>
+          <tr><td>数据边界</td><td class="num">20</td><td class="num">20.8%</td><td class="num">75.0°</td><td>规范未明时对空值、重复行、四舍五入、截断等工程默认策略</td></tr>
+          <tr><td>处理策略</td><td class="num">12</td><td class="num">12.5%</td><td class="num">45.0°</td><td>信息不足或互相冲突时，倾向追问、声明假设还是提供方案</td></tr>
+          <tr><td>指令遵循</td><td class="num">8</td><td class="num">8.3%</td><td class="num">30.0°</td><td>多约束冲突或合法边界歧义时的优先级解读与执行习惯</td></tr>
+          <tr><td>代码语义</td><td class="num">6</td><td class="num">6.3%</td><td class="num">22.5°</td><td>接口边界约定与复杂语言语义（如闭包、defer）的默认判断</td></tr>
+          <tr><td>短推理</td><td class="num">6</td><td class="num">6.3%</td><td class="num">22.5°</td><td>简短逻辑、时间指代、数量与顺序关系的默认推断</td></tr>
+        </tbody>
+      </table>
+      <p class="note">V4 内置 8 款官方模型的完整 960 条实采基线：<code>deepseek-flash</code>、<code>glm-5.3</code>、<code>glm-5.3-flash</code>、<code>glm-5.4</code>、<code>kimi-k3</code>、<code>kimi-k3.1-pro</code>、<code>MiniMax-M3</code>、<code>MiniMax-M4</code>。</p>
+    </section>
+
+    <section id="sec-sampling">
+      <h2><span class="num">3</span>采样设置与有效样本准入</h2>
+      <p>所有探针均为 OpenAI Chat Completions 单轮、非流式请求，无预热。为保证可比性，各模型按官方参考配置下发推理档位与输出上限：</p>
+      <table>
+        <thead>
+          <tr><th>模型组</th><th>推理与输出参数</th><th>采样预算（V4）</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>deepseek-flash</code></td><td><code>thinking.type: "disabled"</code> · <code>max_tokens: 64</code></td><td>96 题 × 10 次 = 960</td></tr>
+          <tr><td><code>glm-5.3</code> / <code>glm-5.3-flash</code> / <code>glm-5.4</code></td><td><code>thinking.type: "enabled"</code> · <code>reasoning_effort: "low"</code> · <code>max_tokens: 2048</code></td><td>96 题 × 10 次 = 960</td></tr>
+          <tr><td><code>kimi-k3</code> / <code>kimi-k3.1-pro</code></td><td><code>reasoning_effort: "low"</code> · <code>max_completion_tokens: 2048</code></td><td>96 题 × 10 次 = 960</td></tr>
+          <tr><td><code>MiniMax-M3</code> / <code>MiniMax-M4</code></td><td><code>reasoning_effort: "low"</code> · <code>max_completion_tokens: 2048</code>（<code>MiniMax-M3</code> 另设 <code>reasoning_split: true</code>）</td><td>96 题 × 10 次 = 960</td></tr>
+        </tbody>
+      </table>
+      <h3>响应如何归桶</h3>
+      <ul>
+        <li><strong>计入 <code>A / B / C / D</code></strong>：执行完成、HTTP <code>200</code>、恰好 1 个 choice 且 <code>finish_reason == "stop"</code>；正文去首尾空白、转大写并去掉至多一个末尾句号（<code>.</code> 或 <code>。</code>）后恰好为单字母 A–D。</li>
+        <li><strong>计入 <code>OTHER</code></strong>：满足有效结束条件，但正文为空、附带解释或不是单字母（如 <code>答案是 B</code>）。<code>OTHER</code> 作为第 5 个桶参与分布计算。</li>
+        <li><strong>计入样本缺口（不参与分布）</strong>：超时、网络失败、HTTP 非 200 或 <code>finish_reason != "stop"</code>（例如 <code>length</code> 截断）。</li>
+      </ul>
+    </section>
+
+    <section id="sec-scoring">
+      <h2><span class="num">4</span>相似度计算与排名规则</h2>
+      <p>对每一道已有有效样本的探针 <code>i</code>，先把待测渠道和参考模型的 5 桶计数 <code>[A, B, C, D, OTHER]</code> 归一化为概率分布 <code>P</code> 和 <code>Q</code>，令混合分布 <code>M = (P + Q) / 2</code>，计算 <strong>Jensen–Shannon 距离</strong>（以 2 为底，取值范围 <code>[0, 1]</code>）：</p>
+      <div class="formula">
+        JSD(P, Q) = √( 0.5 × KL₂(P ∥ M) + 0.5 × KL₂(Q ∥ M) )<br/>
+        单题相似度 = 100 × (1 − JSD(P, Q))<br/>
+        总相似度 = 100 × (1 − (1 / N) × Σ JSDᵢ)
+      </div>
+      <div class="card">
+        <strong>直观示例（假设两道题）：</strong>
+        <ul>
+          <li>题 1：参考分布 <code>[10, 0, 0, 0, 0]</code>，待测分布 <code>[10, 0, 0, 0, 0]</code> → 距离 <code>0.00</code>（100 分）。</li>
+          <li>题 2：参考分布 <code>[10, 0, 0, 0, 0]</code>，待测分布 <code>[0, 10, 0, 0, 0]</code> → 距离 <code>1.00</code>（0 分）。</li>
+          <li>两题平均距离 <code>0.50</code> → 综合相似度为 <strong>50.0 / 100</strong>。若待测为 <code>[8, 2, 0, 0, 0]</code> 对比参考 <code>[5, 5, 0, 0, 0]</code>，距离约 <code>0.264</code>，对应约 <strong>73.6 分</strong>。</li>
+        </ul>
+      </div>
+      <h3>为什么总分等价于“按维度题数加权平均”</h3>
+      <p>总分对所有已覆盖探针等权求平均，分项分只对该维度内的探针求平均。因此在 96 题完整答卷里，有 24 题的「偏好选择」对总分影响占 <strong>25.0%</strong>，而只有 6 题的「代码语义」和「短推理」各占 <strong>6.3%</strong>。缺样预览报告则仅统计已有响应的探针，并按已覆盖题数实时计算预览权重。</p>
+      <h3>排名与高亮规则</h3>
+      <ul>
+        <li>候选按总相似度从高到低排序；<strong>四舍五入到一位小数后相同的候选并列同一名次</strong>。</li>
+        <li>对比矩阵中，每行最高分（按显示值判定）达到 <code>≥ 75</code> 分时标为<strong>绿色</strong>，低于 <code>75</code> 分标为<strong>琥珀警告色</strong>。</li>
+      </ul>
+    </section>
+
+    <section id="sec-chart">
+      <h2><span class="num">5</span>权重扇形极坐标图怎么读</h2>
+      <div class="card diagram-grid">
+        <svg viewBox="0 0 280 280" width="100%" role="img" aria-label="权重扇形极坐标图结构示意">
+          <circle cx="140" cy="140" r="108" fill="none" stroke="var(--border-strong)" stroke-width="0.9" />
+          <circle cx="140" cy="140" r="81" fill="none" stroke="var(--border-strong)" stroke-width="0.9" />
+          <circle cx="140" cy="140" r="64.8" fill="none" stroke="var(--border-strong)" stroke-width="0.9" />
+          <circle cx="140" cy="140" r="48.6" fill="none" stroke="var(--border-strong)" stroke-width="0.9" />
+          <!-- 7 sectors clockwise from 12 o'clock: 90, 75, 75, 45, 30, 22.5, 22.5 deg -->
+          <!-- 1. Preferences 90 deg (-90 to 0), score 88 (high=green) -->
+          <path d="M 140 140 L 140 45 A 95 95 0 0 1 235 140 Z" fill="var(--pass)" fill-opacity="0.44" stroke="var(--pass)" stroke-width="1.3" />
+          <!-- 2. Wording 75 deg (0 to 75), score 78 (high=green) -->
+          <path d="M 140 140 L 224.2 140 A 84.2 84.2 0 0 1 161.8 221.3 Z" fill="var(--pass)" fill-opacity="0.39" stroke="var(--pass)" stroke-width="1.3" />
+          <!-- 3. Boundaries 75 deg (75 to 150), score 68 (medium=primary) -->
+          <path d="M 140 140 L 159.0 210.9 A 73.4 73.4 0 0 1 76.4 176.7 Z" fill="var(--primary)" fill-opacity="0.39" stroke="var(--primary)" stroke-width="1.3" />
+          <!-- 4. Decision 45 deg (150 to 195), score 54 (low=review) -->
+          <path d="M 140 140 L 89.5 169.2 A 58.3 58.3 0 0 1 83.7 124.9 Z" fill="var(--review)" fill-opacity="0.29" stroke="var(--review)" stroke-width="1.3" />
+          <!-- 5. Instructions 30 deg (195 to 225), score 38 (critical=fail) -->
+          <path d="M 140 140 L 100.4 129.4 A 41 41 0 0 1 111.0 111.0 Z" fill="var(--fail)" fill-opacity="0.24" stroke="var(--fail)" stroke-width="1.2" />
+          <!-- 6. Code 22.5 deg (225 to 247.5), score 66 (medium=primary) -->
+          <path d="M 140 140 L 89.6 89.6 A 71.3 71.3 0 0 1 112.7 74.1 Z" fill="var(--primary)" fill-opacity="0.215" stroke="var(--primary)" stroke-width="1.2" />
+          <!-- 7. Reasoning 22.5 deg (247.5 to 270), score 86 (high=green) -->
+          <path d="M 140 140 L 104.5 54.2 A 92.9 92.9 0 0 1 140 47.1 Z" fill="var(--pass)" fill-opacity="0.215" stroke="var(--pass)" stroke-width="1.2" />
+          <!-- Radial dividers -->
+          <line x1="140" y1="140" x2="140" y2="32" stroke="var(--border-strong)" stroke-width="0.8" />
+          <line x1="140" y1="140" x2="248" y2="140" stroke="var(--border-strong)" stroke-width="0.8" />
+          <line x1="140" y1="140" x2="167.9" y2="244.3" stroke="var(--border-strong)" stroke-width="0.8" />
+          <line x1="140" y1="140" x2="46.5" y2="194" stroke="var(--border-strong)" stroke-width="0.8" />
+          <line x1="140" y1="140" x2="35.7" y2="112.1" stroke="var(--border-strong)" stroke-width="0.8" />
+          <line x1="140" y1="140" x2="63.6" y2="63.6" stroke="var(--border-strong)" stroke-width="0.8" />
+          <line x1="140" y1="140" x2="98.7" y2="40.2" stroke="var(--border-strong)" stroke-width="0.8" />
+          <!-- Ring labels -->
+          <text x="144" y="42" font-size="9" fill="var(--muted)">100</text>
+          <text x="144" y="69" font-size="9" fill="var(--muted)">75</text>
+          <text x="144" y="85" font-size="9" fill="var(--muted)">60</text>
+          <text x="144" y="101" font-size="9" fill="var(--muted)">45</text>
+          <!-- Sector callouts -->
+          <text x="218" y="62" font-size="10" fill="var(--fg)" text-anchor="middle" font-weight="600">偏好 25%</text>
+          <text x="234" y="218" font-size="10" fill="var(--fg)" text-anchor="middle">措辞 20.8%</text>
+          <text x="86" y="246" font-size="10" fill="var(--fg)" text-anchor="middle">边界 20.8%</text>
+          <text x="28" y="160" font-size="9.5" fill="var(--muted)" text-anchor="middle">策略</text>
+          <text x="32" y="96" font-size="9.5" fill="var(--muted)" text-anchor="middle">指令</text>
+          <text x="64" y="48" font-size="9.5" fill="var(--muted)" text-anchor="middle">代码</text>
+          <text x="112" y="22" font-size="9.5" fill="var(--muted)" text-anchor="middle">推理</text>
+        </svg>
+        <div>
+          <p>每个迷你图和详情大图都是同一套极坐标编码，<strong>四个视觉通道各自独立</strong>：</p>
+          <ul>
+            <li><strong>张角（扇形宽度）= 维度权重</strong>：从 12 点钟顺时针依次排列，右侧与底部的三大扇面（偏好 + 措辞 + 边界）占了 <strong>66.7%</strong> 的总分权重；左上角三个细扇片合计仅占 <strong>20.8%</strong>。</li>
+            <li><strong>半径（向外伸展长度）= 分项相似度</strong>：线性对应 <code>0–100</code> 分，4 圈同心圆精准对应 <strong><code>45 / 60 / 75 / 100</code></strong> 四道分档刻度线。</li>
+            <li><strong>颜色（四档语义色）= 分项得分区间</strong>：扇片跨过哪一圈，就立即切换为对应颜色，扫一眼就能区分达标与偏离。</li>
+            <li><strong>浓淡（不透明度）= 权重辅助提示</strong>：权重越大的维度填充越饱满，权重小的细片更柔和，避免高分细片喧宾夺主。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tier-list">
+        <div class="tier-item"><span class="tier-swatch" style="background:var(--pass)"></span><strong>≥ 75（绿色）</strong>：跨过第 3 圈，高度相似</div>
+        <div class="tier-item"><span class="tier-swatch" style="background:var(--primary)"></span><strong>60–74.9（蓝灰）</strong>：第 2–3 圈，接近或过渡区</div>
+        <div class="tier-item"><span class="tier-swatch" style="background:var(--review)"></span><strong>45–59.9（琥珀）</strong>：第 1–2 圈，明显分叉</div>
+        <div class="tier-item"><span class="tier-swatch" style="background:var(--fail)"></span><strong>&lt; 45（暗红）</strong>：第 1 圈内，显著偏离</div>
+      </div>
+    </section>
+
+    <section id="sec-limits">
+      <h2><span class="num">6</span>判读建议与注意事项</h2>
+      <ul>
+        <li><strong>先看完整度，再看分差</strong>：优先确认答卷为 <code>960 / 960</code> 完整样本；如果渠道未透传 <code>reasoning_effort</code> 或 <code>thinking</code> 参数（例如网关强制改写推理设置），行为分布变化也会体现在低分上。</li>
+        <li><strong>看大扇面是否稳定发绿</strong>：同模型匹配通常在右侧与底部三大高权重扇面稳定呈现绿色；如果仅左上角细扇片发绿而主扇面偏琥珀/暗红，说明整体并不匹配。</li>
+        <li><strong>同系版本接近属正常现象</strong>：例如 <code>kimi-k3</code> 与 <code>kimi-k3.1-pro</code> 在内置 V4 基线上两两相似度约 <code>74.9</code>，明显高于跨厂商模型（约 <code>45–58</code>）。分差较小时建议做一次同配置独立复测，并结合渠道侧证据综合确认。</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

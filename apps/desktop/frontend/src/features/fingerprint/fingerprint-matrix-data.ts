@@ -2,6 +2,7 @@ import type { ReportSummary } from "@/features/reports/data"
 import type { FingerprintInspection } from "./data"
 
 export const fingerprintMatrixPageSize = 8
+export const fingerprintMatrixSimilarityThreshold = 75
 export type InspectFingerprint = (reportID: string, record: boolean) => Promise<FingerprintInspection>
 export type FingerprintMatrixRow = { report: ReportSummary; inspection?: FingerprintInspection }
 

@@ -6,7 +6,7 @@ import { formatReportTimestamp } from "@/features/reports/report-timestamp"
 import { cn } from "@/lib/utils"
 import type { FingerprintCandidate, FingerprintInspection, FingerprintSnapshot } from "./data"
 import { FingerprintComparisonChart } from "./fingerprint-comparison"
-import type { FingerprintMatrixRow } from "./fingerprint-matrix-data"
+import { fingerprintMatrixSimilarityThreshold, type FingerprintMatrixRow } from "./fingerprint-matrix-data"
 import { FingerprintMatrixScoreCell } from "./fingerprint-matrix-score-cell"
 import { fingerprintBaselineLabel, isPreviewFingerprintComparison } from "./fingerprint-provenance"
 
@@ -94,19 +94,23 @@ export function FingerprintMatrixTable({ rows, references, loading, onOpen }: {
               {baseline ? <span className="block tabular-nums">{baseline}</span> : null}
             </> : t("referenceUnavailable")}
           </TableCell>
-          const score = `${candidate.similarity.toLocaleString(locale, { maximumFractionDigits: 1 })} / 100`
-          const closest = inspection.candidates.length > 1 && candidate.rank === 1
+          const displayedSimilarity = Math.round(candidate.similarity * 10) / 10
+          const score = `${displayedSimilarity.toLocaleString(locale)} / 100`
+          const closest = candidate.rank === 1 && (isV4 || inspection.candidates.length > 1)
+          const belowThreshold = isV4 && closest && displayedSimilarity < fingerprintMatrixSimilarityThreshold
+          const notes = [
+            baseline,
+            preview ? t("previewSimilarityLabel") : undefined,
+            belowThreshold ? t("matrix.belowThreshold", { threshold: fingerprintMatrixSimilarityThreshold }) : undefined,
+          ].filter(Boolean)
           return <TableCell key={reference.model} {...highlightCell(cell)} className="h-40 p-0">
-            <FingerprintMatrixScoreCell score={score} highlighted={closest}
+            <FingerprintMatrixScoreCell score={score} highlight={closest ? (belowThreshold ? "warning" : "pass") : undefined}
               label={t("matrix.openComparison", { model: reference.model, score, channel: report.channel_name })}
-              description={[baseline, preview ? t("previewSimilarityLabel") : undefined].filter(Boolean).join(" · ") || undefined}
+              description={notes.join(" · ") || undefined}
               onFocus={() => setFocused(cell)}
               onOpen={onOpen ? trigger => onOpen({ report, inspection, reference: comparedReference, candidate }, trigger) : undefined}>
               <FingerprintComparisonChart snapshot={comparedReference} inspection={inspection} candidate={candidate} compact />
             </FingerprintMatrixScoreCell>
-            {baseline ? <p className="px-1 pb-1 text-center tabular-nums whitespace-normal text-muted-foreground">
-              {baseline}
-            </p> : null}
           </TableCell>
         })}
       </TableRow>
