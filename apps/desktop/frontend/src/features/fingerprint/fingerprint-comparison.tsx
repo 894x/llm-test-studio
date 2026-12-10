@@ -127,7 +127,7 @@ export function FingerprintWeightLegend({ probes }: { probes?: FingerprintProbe[
   if (items.length < 2) return null
   const maxWeight = Math.max(...items.map(([, info]) => info.total))
   return <div role="note" aria-label={t("matrix.weightLegend")}
-    className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+    className="flex max-w-full shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span className="font-medium text-foreground">{t("matrix.weightLegend")}</span>
       {items.map(([category, info]) => {

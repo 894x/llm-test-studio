@@ -15,6 +15,8 @@ import { FingerprintMatrixTable } from "./fingerprint-matrix-table"
 import { isPreviewFingerprintComparison } from "./fingerprint-provenance"
 
 const columnsPerImage = 6
+// Leave room for the Windows clipboard's bitmap header and the PNG container.
+const maxClipboardPixels = 32_000_000
 
 type MatrixReport = {
   rows: FingerprintMatrixRow[]
@@ -23,6 +25,13 @@ type MatrixReport = {
   watermark: string
   exportedAt: string
   scoringRule?: string
+}
+
+type MatrixImageLayout = {
+  width: number
+  page?: { number: number; count: number }
+  continued?: boolean
+  continues?: boolean
 }
 
 export async function exportFingerprintMatrixReport(
@@ -85,15 +94,17 @@ export async function exportFingerprintMatrixReport(
     const mediaType = "text/html; charset=utf-8"
     return { filename, mediaType, blob: new Blob([html], { type: mediaType }) }
   }
-  const canvases = renderPages(report, i18n)
+  const canvases = renderCanvases(report, i18n, format)
   const blob = format === "pdf" ? await reportCanvasesToPDF(canvases) : await reportCanvasesToPNG(canvases)
   return { filename, mediaType: blob.type, blob }
 }
 
-async function* renderPages(report: MatrixReport, i18n: i18n) {
+async function* renderCanvases(report: MatrixReport, i18n: i18n, format: "png" | "pdf") {
+  const continuous = format === "png"
   const rowPages = Math.ceil(report.rows.length / fingerprintMatrixPageSize)
-  const columnPages = Math.max(1, Math.ceil(report.references.length / columnsPerImage))
-  const width = Math.max(960, 256 + Math.min(columnsPerImage, report.references.length) * 160)
+  const columnPages = continuous ? 1 : Math.max(1, Math.ceil(report.references.length / columnsPerImage))
+  const width = continuous ? 256 + report.references.length * 160
+    : Math.max(960, 256 + Math.min(columnsPerImage, report.references.length) * 160)
   const { getFontEmbedCSS } = await import("html-to-image")
   let fontEmbedCSS: string | undefined
   const host = document.createElement("div")
@@ -101,19 +112,28 @@ async function* renderPages(report: MatrixReport, i18n: i18n) {
   host.setAttribute("aria-hidden", "true")
   document.body.append(host)
   try {
+    let pixelRatio = 2
+    if (continuous && rowPages > 1) {
+      host.innerHTML = renderReport(report, i18n, { width })
+      const height = (host.firstElementChild as HTMLElement).scrollHeight
+      pixelRatio = Math.min(pixelRatio, Math.sqrt(maxClipboardPixels / (width * height)))
+    }
     for (let rowPage = 0; rowPage < rowPages; rowPage++) {
       const rowStart = rowPage * fingerprintMatrixPageSize
       const rows = report.rows.slice(rowStart, rowStart + fingerprintMatrixPageSize)
       for (let columnPage = 0; columnPage < columnPages; columnPage++) {
         const columnStart = columnPage * columnsPerImage
-        const references = report.references.slice(columnStart, columnStart + columnsPerImage)
-        const page = { width, number: rowPage * columnPages + columnPage + 1, count: rowPages * columnPages }
-        host.innerHTML = renderReport({ ...report, rows, references }, i18n, page)
+        const references = continuous ? report.references : report.references.slice(columnStart, columnStart + columnsPerImage)
+        // PNG bands share the same columns and join directly below the first table header.
+        const layout = continuous
+          ? { width, continued: rowPage > 0, continues: rowPage < rowPages - 1 }
+          : { width, page: { number: rowPage * columnPages + columnPage + 1, count: rowPages * columnPages } }
+        host.innerHTML = renderReport({ ...report, rows, references }, i18n, layout)
         const element = host.firstElementChild as HTMLElement
         fontEmbedCSS ??= await getFontEmbedCSS(element)
-        const canvas = await captureReportCanvas(element, { fontEmbedCSS, skipAutoScale: true })
+        const canvas = await captureReportCanvas(element, { fontEmbedCSS, skipAutoScale: true, pixelRatio })
         try {
-          if (canvas.width !== width * 2 || canvas.height !== element.scrollHeight * 2) {
+          if (canvas.width !== Math.floor(width * pixelRatio) || canvas.height !== Math.floor(element.scrollHeight * pixelRatio)) {
             throw new Error("The webview could not render a complete fingerprint matrix page")
           }
           yield canvas
@@ -128,13 +148,14 @@ async function* renderPages(report: MatrixReport, i18n: i18n) {
   }
 }
 
-function renderReport(report: MatrixReport, i18n: i18n, page?: { width: number; number: number; count: number }) {
+function renderReport(report: MatrixReport, i18n: i18n, layout?: MatrixImageLayout) {
   const t = i18n.getFixedT(null, "shell", "fingerprint")
   const date = formatReportTimestamp(report.exportedAt, i18n.resolvedLanguage ?? i18n.language)
+  const page = layout?.page
   return renderToStaticMarkup(<I18nextProvider i18n={i18n}>
     <article data-report-export-document data-fingerprint-matrix-export className="relative bg-background text-foreground"
-      style={page ? { width: page.width } : undefined}>
-      <ReportExportHeader title={t("matrix.export.title")}>
+      style={layout ? { width: layout.width } : undefined}>
+      {!layout?.continued ? <ReportExportHeader title={t("matrix.export.title")}>
         <p className="mt-1 text-xs text-muted-foreground">
           {t("probeLibraryVersion", { version: report.version })} · {date}
           {page ? ` · ${t("matrix.page", { page: page.number, count: page.count })}` : ""}
@@ -145,9 +166,10 @@ function renderReport(report: MatrixReport, i18n: i18n, page?: { width: number; 
         <div className="mt-2">
           <FingerprintWeightLegend probes={report.references[0]?.probes} />
         </div>
-      </ReportExportHeader>
-      <div className={page ? "px-4 pb-4" : "overflow-x-auto px-4 pb-4"}>
-        <FingerprintMatrixTable rows={report.rows} references={report.references} />
+      </ReportExportHeader> : null}
+      <div className={!layout ? "overflow-x-auto px-4 pb-4" : layout.continues ? "px-4" : "px-4 pb-4"}>
+        <FingerprintMatrixTable rows={report.rows} references={report.references}
+          fixedColumns={Boolean(layout && !page)} hideHeader={layout?.continued} />
       </div>
       <ReportExportWatermark watermark={report.watermark} />
     </article>

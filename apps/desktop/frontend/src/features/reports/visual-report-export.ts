@@ -29,7 +29,7 @@ export async function exportVisualReport(
 
 export async function captureReportCanvas(
   element: HTMLElement,
-  options?: { fontEmbedCSS?: string; skipAutoScale?: boolean },
+  options?: { fontEmbedCSS?: string; skipAutoScale?: boolean; pixelRatio?: number },
 ): Promise<HTMLCanvasElement> {
   const { toCanvas } = await import("html-to-image")
   return toCanvas(element, {

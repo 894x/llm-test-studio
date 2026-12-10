@@ -344,6 +344,65 @@ it("exports every report from the selected matrix, including rows on other pages
   expect(html.querySelector("tbody tr td button")).toBeNull()
 })
 
+it("copies the full fingerprint matrix as one PNG with one header and no folded columns", async () => {
+  const user = userEvent.setup()
+  const { inspection, report } = createFingerprintFixture()
+  const references = Array.from({ length: 7 }, (_, index) => ({
+    ...inspection.reference.references[0], model: `Reference ${index + 1}`,
+  }))
+  const library = { ...inspection.reference, references }
+  const reports = Array.from({ length: 9 }, (_, index) => ({
+    ...report, id: `01010101-0101-4101-8101-${String(index + 1).padStart(12, "0")}`, channel_name: `Channel ${index + 1}`,
+  }))
+  const copyReportPNG = vi.fn(async (_data: string) => {})
+  const client = {
+    getModelFingerprint: async () => library,
+    getReports: async () => ({ schema_version: 1 as const, reports }),
+    inspectFingerprintReport: async (reportID: string) => ({ ...inspection, report_id: reportID, reference: library }),
+    saveReportExport: vi.fn(), copyReportPNG,
+  }
+  const captures: HTMLElement[] = []
+  const fontEmbedding = vi.spyOn(await import("html-to-image"), "getFontEmbedCSS").mockResolvedValue("")
+  const capture = vi.spyOn(await import("@/features/reports/visual-report-export"), "captureReportCanvas")
+    .mockImplementation(async element => {
+      captures.push(element)
+      const canvas = document.createElement("canvas")
+      canvas.width = Number.parseInt(element.style.width, 10) * 2
+      canvas.height = element.scrollHeight * 2
+      return canvas
+    })
+  const assemble = vi.spyOn(await import("@/features/reports/report-png-stack"), "reportCanvasesToPNG")
+    .mockImplementation(async pages => {
+      for await (const page of pages) expect(page.width).toBeGreaterThan(0)
+      return new Blob(["matrix"], { type: "image/png" })
+    })
+  try {
+    render(<I18nextProvider i18n={createAppI18n("zh-CN")}>
+      <FingerprintWorkspace client={client} onOpenPlans={vi.fn()} />
+    </I18nextProvider>)
+    await user.click(screen.getByRole("button", { name: "对比矩阵" }))
+    const exportButton = await screen.findByRole("button", { name: "报告导出" })
+    await waitFor(() => expect(exportButton).toBeEnabled())
+    const matrix = screen.getByRole("table", { name: "对比矩阵" })
+    const headers = within(matrix).getAllByRole("columnheader").map(header => header.textContent)
+    await user.click(exportButton)
+    await user.click(await screen.findByRole("button", { name: "复制 PNG" }))
+    await waitFor(() => expect(copyReportPNG).toHaveBeenCalledWith("bWF0cml4"))
+
+    const exportedHeaders = captures.flatMap(element => [...element.querySelectorAll("thead th")])
+    expect(exportedHeaders.map(header => header.textContent)).toEqual(headers)
+    const exportedRows = captures.flatMap(element => [...element.querySelectorAll("tbody tr")])
+    expect(exportedRows.map(row => row.querySelector("th span")?.textContent)).toEqual(reports.map(item => item.channel_name))
+    expect(exportedRows.map(row => row.querySelectorAll("td").length)).toEqual(reports.map(() => references.length))
+    expect(captures.flatMap(element => [...element.querySelectorAll("h1")])).toHaveLength(1)
+    expect(captures.map(element => element.querySelector("header")?.textContent).join("")).not.toMatch(/第 \d+ \/ \d+ 页/)
+  } finally {
+    fontEmbedding.mockRestore()
+    capture.mockRestore()
+    assemble.mockRestore()
+  }
+})
+
 
 it("renders and exports V4 matrix provenance and identifies the recorded reference model", async () => {
   const user = userEvent.setup()

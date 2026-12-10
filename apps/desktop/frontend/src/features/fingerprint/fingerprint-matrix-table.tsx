@@ -18,10 +18,12 @@ export type FingerprintReportComparison = {
   candidate: FingerprintCandidate
 }
 
-export function FingerprintMatrixTable({ rows, references, loading, onOpen }: {
+export function FingerprintMatrixTable({ rows, references, loading, fixedColumns, hideHeader, onOpen }: {
   rows: FingerprintMatrixRow[]
   references: FingerprintSnapshot[]
   loading?: boolean
+  fixedColumns?: boolean
+  hideHeader?: boolean
   onOpen?: (comparison: FingerprintReportComparison, trigger: HTMLButtonElement) => void
 }) {
   const { t, i18n } = useTranslation("shell", { keyPrefix: "fingerprint" })
@@ -41,10 +43,14 @@ export function FingerprintMatrixTable({ rows, references, loading, onOpen }: {
   }
 
   return <Table aria-label={t("matrix.title")} aria-busy={loading}
-    className={cn("w-max min-w-full text-xs", onOpen && "fingerprint-matrix")}
+    className={cn("text-xs", fixedColumns ? "table-fixed" : "w-max min-w-full", onOpen && "fingerprint-matrix")}
     onMouseLeave={() => setHovered(undefined)}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(undefined) }}>
-    <TableHeader className={onOpen ? undefined : "static"}><TableRow>
+    {fixedColumns ? <colgroup>
+      <col className="w-56" />
+      {references.map(reference => <col key={reference.model} className="w-40" />)}
+    </colgroup> : null}
+    {!hideHeader ? <TableHeader className={onOpen ? undefined : "static"}><TableRow>
       <TableHead scope="col" onMouseEnter={() => setHovered(undefined)}
         className={cn("w-56 min-w-56", onOpen && "sticky left-0 z-10")}>{t("matrix.channelTest")}</TableHead>
       {references.map(reference => <TableHead key={reference.model} scope="col" {...highlightCell({ model: reference.model })}
@@ -52,7 +58,7 @@ export function FingerprintMatrixTable({ rows, references, loading, onOpen }: {
         {reference.model}
         <span className="block font-normal text-muted-foreground">{reference.documented_version}</span>
       </TableHead>)}
-    </TableRow></TableHeader>
+    </TableRow></TableHeader> : null}
     <TableBody>{rows.map(({ report, inspection }) => {
       const rowStatus = loading ? undefined : !inspection ? t(onOpen ? "matrix.readError" : "matrix.export.unavailable")
         : !inspection.compatible ? t("incompatible")
