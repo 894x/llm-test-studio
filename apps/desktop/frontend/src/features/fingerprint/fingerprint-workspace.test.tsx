@@ -295,3 +295,143 @@ it("exports every report from the selected matrix, including rows on other pages
   expect(html.querySelector("tbody tr:last-child")?.textContent).toContain("Export channel 9")
   expect(html.querySelector("tbody tr td button")).toBeNull()
 })
+
+
+it("renders and exports V4 matrix provenance and identifies the recorded reference model", async () => {
+  const user = userEvent.setup()
+  const { report } = createFingerprintFixture()
+  const planName = "模型指纹采样 V4 · 96 × 10"
+  const probes = Array.from({ length: 96 }, (_, index) => ({
+    id: `01010101-0101-4101-8101-${String(index + 1).padStart(12, "0")}`,
+    name: `Probe ${index + 1}`, category: "preferences", prompt: "Prompt", counts: [10, 0, 0, 0, 0],
+  }))
+  const collected = {
+    schema_version: 1, protocol: "openai-chat", suite_id: MODEL_FINGERPRINT_SUITE_ID,
+    plan_name: planName, library_version: "4", endpoint: "https://example.test",
+    samples_per_probe: 10, reference_samples_per_probe: 10, reference_samples: 960, reference_batches: 1, probes,
+  }
+  const deepseek = { ...collected, model: "deepseek-flash", documented_version: "DeepSeek Flash" }
+  const inherited = {
+    ...deepseek, reference_samples_per_probe: 5, reference_samples: 480, reference_source_version: "3",
+    probes: probes.map(probe => ({ ...probe, counts: [5, 0, 0, 0, 0] })),
+  }
+  const kimi = { ...collected, model: "kimi-k3", documented_version: "Kimi K3" }
+  const glm = { ...collected, model: "glm-5.4", documented_version: "GLM-5.4" }
+  const library = parseFingerprintLibrary({
+    ...deepseek, references: [deepseek, kimi, glm],
+    builtin_references: [deepseek, kimi, glm].map(({ model }) => ({ model, source_version: "3", reference_samples: 480 })),
+    builtin_pairs: [
+      { left_model: deepseek.model, right_model: kimi.model, similarity: 80, category_similarity: [{ category: "preferences", score: 80 }] },
+    ],
+  })
+  const rows = [kimi.model, glm.model, "Relay"].map((model, index) => ({
+    ...report, plan_name: planName, channel_name: model, model_name: model,
+    id: `01010101-0101-4101-8101-${String(index + 101).padStart(12, "0")}`,
+  }))
+  const inspect = vi.fn(async (id: string) => {
+    const row = rows.find(item => item.id === id)!
+    const recordedModel = row.channel_name === "Relay" ? undefined : row.channel_name
+    const primary = recordedModel ? inherited : deepseek
+    const references = [primary, kimi, glm]
+    const candidates = references.filter(reference => reference.model !== recordedModel).map((reference, index) => ({
+      model: reference.model, reference_samples: reference.reference_samples, rank: index + 1, similarity: 90 - index,
+      sampling_mode: "standard", category_similarity: [{ category: "preferences", score: 90 - index }],
+    }))
+    return parseFingerprintInspection({
+      schema_version: 1, report_id: id, compatible: true, complete: true, official: Boolean(recordedModel),
+      recorded: Boolean(recordedModel), recorded_model: recordedModel, can_record: false, valid_samples: 960,
+      probe_counts: Object.fromEntries(probes.map(probe => [probe.id, probe.counts])),
+      reference: { ...primary, references }, candidates,
+    })
+  })
+  const saveReportExport = vi.fn(async (_filename: string, _mediaType: string, _data: string, _locale: string) => true)
+  render(<I18nextProvider i18n={createAppI18n("zh-CN")}>
+    <FingerprintWorkspace client={{ getModelFingerprint: async () => library, inspectFingerprintReport: inspect,
+      getReports: async () => ({ schema_version: 1, reports: rows }), saveReportExport }} onOpenPlans={vi.fn()} />
+  </I18nextProvider>)
+
+  await user.click(screen.getByRole("button", { name: "对比矩阵" }))
+  const matrix = await screen.findByRole("table", { name: "对比矩阵" })
+  const [, kimiRow, glmRow, relayRow] = within(matrix).getAllByRole("row")
+  const inheritedLabel = "V3 沿用 · 480 / 960 条"
+  const collectedLabel = "V4 实采 · 960 / 960 条"
+  const recordedLabel = "已加入官方指纹"
+  const kimiScore = await within(kimiRow).findByRole("button", { name: /kimi-k3 与 deepseek-flash/ })
+  expect(kimiRow).toHaveTextContent("有效响应 960 / 960")
+  expect(kimiRow).toHaveTextContent("预览相似度")
+  expect(within(kimiRow).getAllByRole("cell")[1]).toHaveTextContent(recordedLabel)
+  expect(within(glmRow).getAllByRole("cell")[2]).toHaveTextContent(recordedLabel)
+  expect(kimiRow).not.toHaveTextContent("官方参考样本尚未采齐")
+  expect(glmRow).not.toHaveTextContent("官方参考样本尚未采齐")
+  expect(kimiRow).toHaveTextContent(inheritedLabel)
+  expect(kimiRow).toHaveTextContent(collectedLabel)
+  expect(relayRow).toHaveTextContent(collectedLabel)
+  expect(relayRow).not.toHaveTextContent("预览相似度")
+  expect(relayRow).not.toHaveTextContent(inheritedLabel)
+  await user.click(kimiScore)
+  const detail = await screen.findByRole("dialog")
+  expect(detail).toHaveTextContent("预览相似度 · 90 / 100")
+  expect(detail).toHaveTextContent(inheritedLabel)
+  await user.keyboard("{Escape}")
+
+  await user.click(screen.getByRole("button", { name: "报告导出" }))
+  await user.click(await screen.findByRole("button", { name: "JSON" }))
+  await waitFor(() => expect(saveReportExport).toHaveBeenCalledTimes(1))
+  const exported = JSON.parse(Buffer.from(saveReportExport.mock.calls[0][2], "base64").toString("utf8"))
+  expect(exported.rows[0].comparison).toMatchObject({
+    preview: true, recorded_model: kimi.model, valid_samples: 960, target_samples: 960,
+    references: [
+      { model: deepseek.model, reference_samples: 480, reference_source_version: "3" },
+      { model: kimi.model, reference_samples: 960, reference_source_version: "4" },
+      { model: glm.model, reference_samples: 960, reference_source_version: "4" },
+    ],
+  })
+  expect(exported.rows[1].comparison).toMatchObject({ preview: true, recorded_model: glm.model })
+  expect(exported.rows[2].comparison.preview).toBe(false)
+
+  await user.click(screen.getByRole("button", { name: "HTML" }))
+  await waitFor(() => expect(saveReportExport).toHaveBeenCalledTimes(2))
+  const html = new DOMParser().parseFromString(Buffer.from(saveReportExport.mock.calls[1][2], "base64").toString("utf8"), "text/html")
+  const [exportedKimi, exportedGLM, exportedRelay] = html.querySelectorAll("tbody tr")
+  expect(exportedKimi.textContent).toContain("预览相似度")
+  expect(exportedKimi.textContent).toContain(inheritedLabel)
+  expect(exportedKimi.textContent).toContain(collectedLabel)
+  expect(exportedKimi.querySelectorAll("td")[1].textContent).toContain(recordedLabel)
+  expect(exportedGLM.querySelectorAll("td")[2].textContent).toContain(recordedLabel)
+  expect(exportedRelay.textContent).not.toContain("预览相似度")
+
+  const fontEmbedding = vi.spyOn(await import("html-to-image"), "getFontEmbedCSS").mockResolvedValue("")
+  const capture = vi.spyOn(await import("@/features/reports/visual-report-export"), "captureReportCanvas")
+    .mockImplementation(async element => {
+      expect(element).toHaveTextContent("预览相似度")
+      expect(element).toHaveTextContent(inheritedLabel)
+      expect(element).toHaveTextContent(collectedLabel)
+      expect(within(element).getAllByText(recordedLabel)).toHaveLength(2)
+      const canvas = document.createElement("canvas")
+      canvas.width = Number.parseInt(element.style.width, 10) * 2
+      canvas.height = element.scrollHeight * 2
+      return canvas
+    })
+  const assemble = vi.spyOn(await import("@/features/reports/report-png-stack"), "reportCanvasesToPNG")
+    .mockImplementation(async pages => {
+      for await (const page of pages) expect(page.width).toBeGreaterThan(0)
+      return new Blob(["matrix"], { type: "image/png" })
+    })
+  try {
+    await user.click(screen.getByRole("button", { name: "PNG" }))
+    await waitFor(() => expect(saveReportExport).toHaveBeenCalledTimes(3))
+    expect(capture).toHaveBeenCalledTimes(1)
+    expect(saveReportExport.mock.calls[2][1]).toBe("image/png")
+  } finally {
+    fontEmbedding.mockRestore()
+    capture.mockRestore()
+    assemble.mockRestore()
+  }
+
+  await user.keyboard("{Escape}")
+  await user.click(screen.getByRole("button", { name: "内置指纹对比" }))
+  const builtin = await screen.findByRole("table", { name: "内置指纹对比" })
+  expect(screen.getByText("题集 V3")).toBeVisible()
+  expect(within(builtin).getByRole("columnheader", { name: /kimi-k3.*V3 内置 · 480 条/ })).toBeVisible()
+  expect(within(builtin).queryByText(collectedLabel)).toBeNull()
+})

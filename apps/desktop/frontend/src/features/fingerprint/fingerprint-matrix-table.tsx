@@ -8,6 +8,7 @@ import type { FingerprintCandidate, FingerprintInspection, FingerprintSnapshot }
 import { FingerprintComparisonChart } from "./fingerprint-comparison"
 import type { FingerprintMatrixRow } from "./fingerprint-matrix-data"
 import { FingerprintMatrixScoreCell } from "./fingerprint-matrix-score-cell"
+import { fingerprintBaselineLabel, isPreviewFingerprintComparison } from "./fingerprint-provenance"
 
 type MatrixCell = { reportID?: string; model?: string }
 export type FingerprintReportComparison = {
@@ -56,6 +57,9 @@ export function FingerprintMatrixTable({ rows, references, loading, onOpen }: {
       const rowStatus = loading ? undefined : !inspection ? t(onOpen ? "matrix.readError" : "matrix.export.unavailable")
         : !inspection.compatible ? t("incompatible")
           : !inspection.valid_samples ? t("noValidResponses") : undefined
+      const isV4 = inspection?.reference.library_version === "4"
+      const preview = Boolean(isV4 && inspection && isPreviewFingerprintComparison(inspection))
+      const rowReferences = new Map(inspection?.reference.references.map(reference => [reference.model, reference]))
       return <TableRow key={report.id}>
         <TableHead scope="row" {...highlightCell({ reportID: report.id })}
           className={cn("h-auto bg-background py-2 text-xs", onOpen && "sticky left-0 z-10")}>
@@ -65,25 +69,44 @@ export function FingerprintMatrixTable({ rows, references, loading, onOpen }: {
             {onOpen ? new Date(report.generated_at).toLocaleString(locale) : formatReportTimestamp(report.generated_at, locale)}
           </time>
           {rowStatus ? <p className="max-w-52 font-normal text-muted-foreground">{rowStatus}</p>
-            : inspection && !inspection.complete ? <Badge className="mt-1" variant="secondary">{t("partialSample")}</Badge> : null}
+            : inspection ? <div className="mt-1 flex flex-wrap gap-1">
+              {isV4 ? <span className="w-full font-normal tabular-nums text-muted-foreground">
+                {t("responseCoverage", {
+                  count: inspection.valid_samples,
+                  target: inspection.reference.probes.length * inspection.reference.samples_per_probe,
+                })}
+              </span> : null}
+              {!inspection.complete ? <Badge variant="secondary">{t("partialSample")}</Badge> : null}
+              {preview ? <Badge variant="secondary">{t("previewSimilarityLabel")}</Badge> : null}
+            </div> : null}
         </TableHead>
         {references.map(reference => {
           const cell = { reportID: report.id, model: reference.model }
           const candidate = inspection?.candidates.find(item => item.model === reference.model)
-          if (!inspection || !candidate) return <TableCell key={reference.model} {...highlightCell(cell)}
-            className="h-40 text-center text-muted-foreground">
-            {rowStatus || loading ? "—" : inspection?.recorded && inspection.reference.model === reference.model
-              ? t("recorded") : t("referenceUnavailable")}
+          const comparedReference = rowReferences.get(reference.model)
+          const baseline = isV4 && comparedReference && comparedReference.reference_samples > 0
+            ? fingerprintBaselineLabel(comparedReference, t) : undefined
+          const recorded = inspection?.recorded_model === reference.model
+          if (!inspection || !candidate || !comparedReference) return <TableCell key={reference.model} {...highlightCell(cell)}
+            className="h-40 whitespace-normal text-center text-muted-foreground">
+            {rowStatus || loading ? "—" : recorded ? <>
+              <span>{t("recorded")}</span>
+              {baseline ? <span className="block tabular-nums">{baseline}</span> : null}
+            </> : t("referenceUnavailable")}
           </TableCell>
           const score = `${candidate.similarity.toLocaleString(locale, { maximumFractionDigits: 1 })} / 100`
           const closest = inspection.candidates.length > 1 && candidate.rank === 1
           return <TableCell key={reference.model} {...highlightCell(cell)} className="h-40 p-0">
             <FingerprintMatrixScoreCell score={score} highlighted={closest}
               label={t("matrix.openComparison", { model: reference.model, score, channel: report.channel_name })}
+              description={[baseline, preview ? t("previewSimilarityLabel") : undefined].filter(Boolean).join(" · ") || undefined}
               onFocus={() => setFocused(cell)}
-              onOpen={onOpen ? trigger => onOpen({ report, inspection, reference, candidate }, trigger) : undefined}>
-              <FingerprintComparisonChart snapshot={reference} inspection={inspection} candidate={candidate} compact />
+              onOpen={onOpen ? trigger => onOpen({ report, inspection, reference: comparedReference, candidate }, trigger) : undefined}>
+              <FingerprintComparisonChart snapshot={comparedReference} inspection={inspection} candidate={candidate} compact />
             </FingerprintMatrixScoreCell>
+            {baseline ? <p className="px-1 pb-1 text-center tabular-nums whitespace-normal text-muted-foreground">
+              {baseline}
+            </p> : null}
           </TableCell>
         })}
       </TableRow>

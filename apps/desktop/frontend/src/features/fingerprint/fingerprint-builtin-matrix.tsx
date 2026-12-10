@@ -26,6 +26,10 @@ export function FingerprintBuiltinMatrix({ active, library }: { active: boolean;
     highestByModel.set(right, Math.max(highestByModel.get(right) ?? -1, rounded))
   }
   const references = library.references.filter(reference => highestByModel.has(reference.model))
+  const bundled = new Map(library.builtin_references?.map(reference => [reference.model, reference]))
+  const versions = new Set(library.builtin_references?.map(reference => reference.source_version))
+  const sourceVersion = versions.size === 1 ? versions.values().next().value : undefined
+  const headingVersion = sourceVersion ?? (library.library_version === "4" ? undefined : library.library_version)
   const selected = selection === undefined ? undefined : pairs.get(selection)
   const highlighted = hovered ?? focused
   const score = (value: number) => value.toLocaleString(i18n.resolvedLanguage, { maximumFractionDigits: 1 })
@@ -53,9 +57,9 @@ export function FingerprintBuiltinMatrix({ active, library }: { active: boolean;
   }
 
   return <>
-    <span className="shrink-0 text-xs text-muted-foreground">
-      {t("probeLibraryVersion", { version: library.library_version })}
-    </span>
+    {headingVersion ? <span className="shrink-0 text-xs text-muted-foreground">
+      {t("probeLibraryVersion", { version: headingVersion })}
+    </span> : null}
     {references.length < 2 ? <p role="status" className="text-xs text-muted-foreground">{t("matrix.noBuiltinPairs")}</p>
       : <ScrollArea className="flex-1">
         <Table aria-label={t("matrix.builtinMode")} className="fingerprint-matrix w-max min-w-full text-xs"
@@ -65,8 +69,16 @@ export function FingerprintBuiltinMatrix({ active, library }: { active: boolean;
             <TableHead scope="col" className="sticky left-0 z-10 min-w-32" onMouseEnter={() => setHovered(undefined)}>
               {t("referenceModel")}
             </TableHead>
-            {references.map(({ model }) => <TableHead key={model} scope="col" {...highlight(undefined, model)}
-                className="w-40 min-w-40 max-w-40 text-center whitespace-normal [overflow-wrap:anywhere]">{model}</TableHead>)}
+            {references.map(({ model }) => {
+              const baseline = bundled.get(model)
+              return <TableHead key={model} scope="col" {...highlight(undefined, model)}
+                className="w-40 min-w-40 max-w-40 text-center whitespace-normal [overflow-wrap:anywhere]">
+                {model}
+                {baseline ? <span className="block font-normal tabular-nums text-muted-foreground">
+                  {t("matrix.builtinBaseline", { version: baseline.source_version, count: baseline.reference_samples })}
+                </span> : null}
+              </TableHead>
+            })}
           </TableRow></TableHeader>
           <TableBody>{references.map(({ model: left }) => <TableRow key={left}>
             <TableHead scope="row" {...highlight(left)} className="sticky left-0 z-10 h-auto bg-background text-xs

@@ -17,6 +17,7 @@
       "mode": "Comparison mode",
       "reportMode": "Channel reports",
       "builtinMode": "Built-in fingerprints",
+      "builtinBaseline": "V{{version}} bundled · {{count}} samples",
       "noBuiltinPairs": "At least two complete built-in fingerprints are needed for this probe set.",
       "rowHighest": "Highest score in this row",
       "mirroredHighest": "Mirror of the highest score in the {{model}} row",

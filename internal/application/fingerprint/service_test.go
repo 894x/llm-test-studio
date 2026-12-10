@@ -451,6 +451,14 @@ func TestV4SamplingAndInheritedReferences(t *testing.T) {
 	if len(view.References) != 6 || !reflect.DeepEqual(view.BuiltinPairs, legacy.BuiltinPairs) {
 		t.Fatal("lost inherited comparison")
 	}
+	if len(view.BuiltinReferences) != 6 || !reflect.DeepEqual(view.BuiltinReferences, legacy.BuiltinReferences) {
+		t.Fatal("lost V3 provenance for the built-in comparison")
+	}
+	for _, reference := range view.BuiltinReferences {
+		if reference.SourceVersion != "3" || reference.ReferenceSamples != 480 {
+			t.Fatalf("incorrect bundled reference: %+v", reference)
+		}
+	}
 	for i, reference := range view.References {
 		if reference.ReferenceSourceVersion != "3" || reference.ReferenceSamples != 480 || !reflect.DeepEqual(reference.Probes, legacy.References[i].Probes) {
 			t.Fatalf("reference %s inflated or changed V3 counts", reference.Model)
@@ -472,7 +480,8 @@ func TestV4SamplingAndInheritedReferences(t *testing.T) {
 		t.Fatalf("V4 incomplete sample: %v", err)
 	}
 	saved, err := service.Inspect(t.Context(), run, true)
-	if err != nil || !saved.Recorded || saved.Reference.ReferenceSamples != 960 || len(saved.Candidates) != 5 {
+	recordedPrimary := saved.Recorded && saved.RecordedModel == service.profile.Model
+	if err != nil || !recordedPrimary || saved.Reference.ReferenceSamples != 960 || len(saved.Candidates) != 5 {
 		t.Fatalf("local V4 reference not saved or compared against itself: %v", err)
 	}
 	reopened, err := New(filepath.Dir(service.path))
@@ -500,6 +509,7 @@ func TestV4SecondaryReferenceRequiresFullAlignedOfficialRun(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	recordedReports := make([]reporting.Detail, 0, len(legacy.References)-1)
 	for _, reference := range legacy.References[1:] {
 		t.Run(reference.Model, func(t *testing.T) {
 			run := samplingReport(t, service.referenceLibrary, 17, "A")
@@ -511,6 +521,13 @@ func TestV4SecondaryReferenceRequiresFullAlignedOfficialRun(t *testing.T) {
 				result, err := service.Inspect(t.Context(), detail, record)
 				if err != nil || !result.Compatible || result.Official != official || result.Recorded != recorded {
 					t.Fatalf("compatible=%t official=%t recorded=%t err=%v", result.Compatible, result.Official, result.Recorded, err)
+				}
+				expectedModel := ""
+				if recorded {
+					expectedModel = reference.Model
+				}
+				if result.RecordedModel != expectedModel {
+					t.Fatalf("recorded model = %q, want %q", result.RecordedModel, expectedModel)
 				}
 				return result
 			}
@@ -546,6 +563,7 @@ func TestV4SecondaryReferenceRequiresFullAlignedOfficialRun(t *testing.T) {
 				}
 			}
 			check(run, true, true, true) // Re-recording the same run is idempotent.
+			recordedReports = append(recordedReports, run)
 		})
 	}
 
@@ -565,6 +583,18 @@ func TestV4SecondaryReferenceRequiresFullAlignedOfficialRun(t *testing.T) {
 			t.Fatalf("%s counts did not come from the V4 run", reference.Model)
 		}
 	}
+	for _, report := range recordedReports {
+		inspection, err := reopened.Inspect(t.Context(), report, false)
+		model := report.Report.PlanSnapshot.Channel.UpstreamModelName
+		if err != nil || !inspection.Recorded || inspection.RecordedModel != model {
+			t.Fatalf("reopened recording for %s: recorded=%t model=%q err=%v", model, inspection.Recorded, inspection.RecordedModel, err)
+		}
+		for _, candidate := range inspection.Candidates {
+			if candidate.Model == model {
+				t.Fatalf("reopened reference compared to its own recording: %s", model)
+			}
+		}
+	}
 	observation := samplingReport(t, reopened.referenceLibrary, 100, "A")
 	result, err := reopened.Inspect(t.Context(), observation, false)
 	if err != nil || len(result.Candidates) != 6 {
@@ -577,6 +607,9 @@ func TestV4SecondaryReferenceRequiresFullAlignedOfficialRun(t *testing.T) {
 	}
 	if view.ReferenceSamples != 480 || !reflect.DeepEqual(view.BuiltinPairs, legacy.BuiltinPairs) {
 		t.Fatal("upgrading a reference changed the untouched primary or the bundled matrix")
+	}
+	if !reflect.DeepEqual(view.BuiltinReferences, legacy.BuiltinReferences) {
+		t.Fatal("upgrading a local reference changed the bundled baseline provenance")
 	}
 }
 

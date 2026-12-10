@@ -12,6 +12,7 @@ import { fingerprintMatrixPageSize as pageSize, readFingerprintMatrixRows, type 
 import { FingerprintMatrixExport } from "./fingerprint-matrix-export"
 import { FingerprintMatrixDetail } from "./fingerprint-matrix-detail"
 import { FingerprintMatrixTable, type FingerprintReportComparison } from "./fingerprint-matrix-table"
+import { fingerprintBaselineLabel, isPreviewFingerprintComparison } from "./fingerprint-provenance"
 
 export function FingerprintMatrix({ active, library, reports, inspect, saveReportExport, copyReportPNG, onOpen }: {
   active: boolean
@@ -91,7 +92,8 @@ export function FingerprintMatrix({ active, library, reports, inspect, saveRepor
     <FingerprintMatrixDetail active={active} trigger={detailTrigger} onClose={() => setDetail(undefined)}
       detail={detail ? {
         title: t("matrix.pairTitle", { left: detail.report.channel_name, right: detail.candidate.model }),
-        scoreLabel: t(detail.inspection.complete ? "similarityLabel" : "previewSimilarityLabel"),
+        scoreLabel: t(isPreviewFingerprintComparison(detail.inspection) ? "previewSimilarityLabel" : "similarityLabel"),
+        baseline: detail.reference.library_version === "4" ? fingerprintBaselineLabel(detail.reference, t) : undefined,
         similarity: detail.candidate.similarity,
         scope: t(detail.inspection.complete ? "channelRadarScope" : "partialRadarScope"),
         scores: [...new Set(detail.reference.probes.map(probe => probe.category))].map(category => ({

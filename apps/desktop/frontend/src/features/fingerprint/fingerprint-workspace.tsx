@@ -60,7 +60,8 @@ export function FingerprintWorkspace({ client, onOpenPlans }: {
       setInspection(value)
       if (record) {
         setLibrary(current => current?.library_version === value.reference.library_version
-          ? { ...value.reference, builtin_pairs: current.builtin_pairs } : current)
+          ? { ...value.reference, builtin_pairs: current.builtin_pairs, builtin_references: current.builtin_references }
+          : current)
       }
       if (!record) setSelectedModel(value.candidates[0]?.model ?? "")
     } catch {

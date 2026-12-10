@@ -11,6 +11,7 @@ export function FingerprintMatrixDetail({ active, detail, trigger, onClose }: {
     title: string
     similarity: number
     scoreLabel: string
+    baseline?: string
     scope: string
     scores: { category: string; score: number | null }[]
     onShowReport?: () => void
@@ -43,7 +44,10 @@ export function FingerprintMatrixDetail({ active, detail, trigger, onClose }: {
       {detail ? <>
         <SheetHeader className="shrink-0 pr-12">
           <SheetTitle ref={title} tabIndex={-1} className="outline-none [overflow-wrap:anywhere]">{detail.title}</SheetTitle>
-          <SheetDescription className="tabular-nums">{detail.scoreLabel} · {formatScore(detail.similarity)} / 100</SheetDescription>
+          <SheetDescription className="tabular-nums">
+            {detail.scoreLabel} · {formatScore(detail.similarity)} / 100
+            {detail.baseline ? <span className="block">{detail.baseline}</span> : null}
+          </SheetDescription>
         </SheetHeader>
         <ScrollArea contentWidth="viewport" className="min-h-0 flex-1">
           <div className="grid items-start gap-5 px-4 pb-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

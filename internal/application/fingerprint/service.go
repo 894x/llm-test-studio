@@ -84,13 +84,20 @@ type Snapshot struct {
 
 type Library struct {
 	Snapshot
-	References   []Snapshot    `json:"references"`
-	BuiltinPairs []BuiltinPair `json:"builtin_pairs,omitempty"`
+	References        []Snapshot         `json:"references"`
+	BuiltinPairs      []BuiltinPair      `json:"builtin_pairs,omitempty"`
+	BuiltinReferences []BuiltinReference `json:"builtin_references,omitempty"`
 }
 
 type CategoryScore struct {
 	Category string  `json:"category"`
 	Score    float64 `json:"score"`
+}
+
+type BuiltinReference struct {
+	Model            string `json:"model"`
+	SourceVersion    string `json:"source_version"`
+	ReferenceSamples int    `json:"reference_samples"`
 }
 
 type BuiltinPair struct {
@@ -117,6 +124,7 @@ type Inspection struct {
 	Official           bool              `json:"official"`
 	Complete           bool              `json:"complete"`
 	Recorded           bool              `json:"recorded"`
+	RecordedModel      string            `json:"recorded_model,omitempty"`
 	CanRecord          bool              `json:"can_record"`
 	ValidSamples       int               `json:"valid_samples"`
 	ProbeCounts        map[string]Counts `json:"probe_counts"`
@@ -376,8 +384,7 @@ func (service *referenceLibrary) Snapshot() (Library, error) {
 		return Library{}, err
 	}
 	library := service.library(states)
-	library.BuiltinPairs, err = service.builtinPairs()
-	if err != nil {
+	if err := service.addBuiltinComparison(&library); err != nil {
 		return Library{}, err
 	}
 	return library, nil
@@ -452,6 +459,9 @@ func (service *referenceLibrary) inspect(detail reporting.Detail, states map[str
 		result.Recorded = slices.ContainsFunc(stored.Batches, func(item batch) bool {
 			return item.Source == "run" && item.ID == detail.Report.RunID
 		})
+		if result.Recorded {
+			result.RecordedModel = target.profile.Model
+		}
 		referenceReady := len(stored.Batches)*target.profile.SamplesPerProbe >= target.profile.ReferenceSamplesPerProbe
 		result.CanRecord = !service.definition.readOnly && result.Complete && !result.Recorded && !referenceReady
 	}
@@ -460,7 +470,7 @@ func (service *referenceLibrary) inspect(detail reporting.Detail, states map[str
 	}
 	for _, reference := range result.Reference.References {
 		primary := reference.Model == service.profile.Model
-		if !reference.ready() || (result.Recorded && reference.Model == target.profile.Model) {
+		if !reference.ready() || reference.Model == result.RecordedModel {
 			continue
 		}
 		candidate := compareReference(reference, result.ProbeCounts)

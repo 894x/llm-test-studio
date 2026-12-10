@@ -67,6 +67,13 @@ export type FingerprintSnapshot = {
 export type FingerprintLibrary = FingerprintSnapshot & {
   references: FingerprintSnapshot[]
   builtin_pairs?: FingerprintBuiltinPair[]
+  builtin_references?: FingerprintBuiltinReference[]
+}
+
+type FingerprintBuiltinReference = {
+  model: string
+  source_version: string
+  reference_samples: number
 }
 
 export type FingerprintBuiltinPair = {
@@ -83,6 +90,7 @@ export type FingerprintInspection = {
   official: boolean
   complete: boolean
   recorded: boolean
+  recorded_model?: string
   can_record: boolean
   valid_samples: number
   probe_counts: Record<string, Counts>
@@ -177,8 +185,25 @@ export function parseFingerprintLibrary(value: unknown): FingerprintLibrary {
   if (!sameProbes || models.size !== references.length || references[0].model !== primary.model) {
     throw new DesktopDataError("invalid fingerprint references")
   }
+  const library: FingerprintLibrary = { ...primary, references }
+  if (value.builtin_references !== undefined) {
+    if (!Array.isArray(value.builtin_references)) throw new DesktopDataError("invalid built-in fingerprint references")
+    const seenModels = new Set<string>()
+    library.builtin_references = value.builtin_references.map((reference: unknown) => {
+      if (!object(reference) || !label(reference.model) || !models.has(reference.model) || seenModels.has(reference.model) ||
+          !whole(reference.reference_samples) || reference.reference_samples === 0 ||
+          (reference.source_version !== primary.library_version &&
+            !(primary.library_version === "4" && reference.source_version === "3"))) {
+        throw new DesktopDataError("invalid built-in fingerprint reference")
+      }
+      seenModels.add(reference.model)
+      return {
+        model: reference.model, source_version: reference.source_version, reference_samples: reference.reference_samples,
+      }
+    })
+  }
   const builtinPairs = value.builtin_pairs
-  if (builtinPairs === undefined) return { ...primary, references }
+  if (builtinPairs === undefined) return library
   if (!Array.isArray(builtinPairs)) throw new DesktopDataError("invalid built-in fingerprint pairs")
 
   const modelOrder = new Map(references.map((reference, index) => [reference.model, index]))
@@ -201,7 +226,7 @@ export function parseFingerprintLibrary(value: unknown): FingerprintLibrary {
       category_similarity: categoryScores(pair.category_similarity, categories),
     }
   })
-  return { ...primary, references, builtin_pairs: parsed }
+  return { ...library, builtin_pairs: parsed }
 }
 
 export function parseFingerprintInspection(value: unknown): FingerprintInspection {
@@ -213,6 +238,12 @@ export function parseFingerprintInspection(value: unknown): FingerprintInspectio
     throw new DesktopDataError("invalid fingerprint inspection")
   }
   const reference = parseFingerprintLibrary(value.reference)
+  const recordedModel = value.recorded_model
+  const invalidRecordedModel = recordedModel !== undefined && (!value.recorded ||
+    typeof recordedModel !== "string" || !reference.references.some(item => item.model === recordedModel))
+  if (invalidRecordedModel || (value.recorded && reference.library_version === "4" && recordedModel === undefined)) {
+    throw new DesktopDataError("invalid recorded fingerprint model")
+  }
   const probeCounts: Record<string, Counts> = {}
   for (const [id, valueCounts] of Object.entries(value.probe_counts)) {
     if (!reference.probes.some(probe => probe.id === id) || !counts(valueCounts)) {
@@ -232,6 +263,7 @@ export function parseFingerprintInspection(value: unknown): FingerprintInspectio
         !whole(candidate.reference_samples) || candidate.reference_samples === 0 || !Array.isArray(candidate.category_similarity) ||
         (candidate.sampling_mode !== "thinking_disabled" && candidate.sampling_mode !== "reasoning_low" &&
           candidate.sampling_mode !== "standard") ||
+        candidate.model === recordedModel ||
         !reference.references.some(item => item.model === candidate.model && item.reference_samples === candidate.reference_samples)) {
       throw new DesktopDataError("invalid fingerprint candidate")
     }
@@ -246,6 +278,8 @@ export function parseFingerprintInspection(value: unknown): FingerprintInspectio
     report_id: value.report_id, compatible: value.compatible, official: value.official,
     ...(typeof value.note === "string" ? { note: value.note } : {}),
     complete: value.complete, recorded: value.recorded, can_record: value.can_record,
+    // Released V1–V3 payloads could only record the primary model.
+    ...(value.recorded ? { recorded_model: typeof recordedModel === "string" ? recordedModel : reference.model } : {}),
     valid_samples: value.valid_samples, probe_counts: probeCounts, candidates, reference,
   }
 }

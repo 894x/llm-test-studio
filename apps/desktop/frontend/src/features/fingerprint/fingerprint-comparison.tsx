@@ -5,6 +5,7 @@ import { RadarChart } from "@/components/ui/radar-chart"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { FingerprintCandidate, FingerprintInspection, FingerprintSnapshot } from "./data"
 import { fingerprintMatrixRadarSize } from "./fingerprint-matrix-score-cell"
+import { fingerprintBaselineLabel, hasPreviewFingerprintBaseline } from "./fingerprint-provenance"
 
 export function FingerprintComparisonSummary({ inspection }: { inspection: FingerprintInspection }) {
   const { t, i18n } = useTranslation("shell", { keyPrefix: "fingerprint" })
@@ -13,11 +14,8 @@ export function FingerprintComparisonSummary({ inspection }: { inspection: Finge
   const closest = candidates.filter(candidate => candidate.rank === 1)
   const differingBaselines = candidates.some(candidate => candidate.sampling_mode !== candidates[0].sampling_mode ||
     candidate.reference_samples !== candidates[0].reference_samples)
-  const isV4 = reference.library_version === "4"
-  const v4Target = reference.probes.length * reference.samples_per_probe
   const references = new Map(reference.references.map(snapshot => [snapshot.model, snapshot]))
-  const previewBaseline = isV4 && candidates.some(candidate =>
-    references.get(candidate.model)?.reference_source_version || candidate.reference_samples < v4Target)
+  const previewBaseline = hasPreviewFingerprintBaseline(inspection)
   const covered = Object.values(inspection.probe_counts).filter(counts => counts.some(count => count > 0)).length
   const formatScore = (score: number) => score.toLocaleString(i18n.resolvedLanguage, { maximumFractionDigits: 1 })
   if (!inspection.compatible) return <p role="status" className="text-xs text-muted-foreground">{t("incompatible")}</p>
@@ -39,17 +37,14 @@ export function FingerprintComparisonSummary({ inspection }: { inspection: Finge
         </TableRow></TableHeader>
         <TableBody>{candidates.map(candidate => {
           const isClosest = candidates.length > 1 && candidate.rank === 1
-          const source = references.get(candidate.model)?.reference_source_version
+          const snapshot = references.get(candidate.model)
           const score = `${formatScore(candidate.similarity)} / 100`
           return <TableRow key={candidate.model}>
             <TableCell className="tabular-nums">{candidate.rank}</TableCell>
             <TableCell className="font-medium whitespace-normal [overflow-wrap:anywhere]">{candidate.model}</TableCell>
             <TableCell className="whitespace-normal text-muted-foreground">
-              {t(`samplingMode.${candidate.sampling_mode}`)} · {isV4
-                ? t(source ? "baselineInherited" : "baselineCollected", {
-                  version: source ?? reference.library_version, count: candidate.reference_samples, target: v4Target,
-                })
-                : t("baselineSamples", { count: candidate.reference_samples })}
+              {t(`samplingMode.${candidate.sampling_mode}`)} · {snapshot
+                ? fingerprintBaselineLabel(snapshot, t) : t("baselineSamples", { count: candidate.reference_samples })}
             </TableCell>
             <TableCell className="text-right font-medium tabular-nums" aria-label={isClosest ? t("closestScore", { score }) : undefined}>
               {isClosest ? <Badge>{score}</Badge> : score}

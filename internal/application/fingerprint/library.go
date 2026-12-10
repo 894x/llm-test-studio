@@ -28,10 +28,10 @@ func (service *referenceLibrary) library(states map[string]state) Library {
 	return Library{Snapshot: primary, References: references}
 }
 
-func (service *referenceLibrary) builtinPairs() ([]BuiltinPair, error) {
+func (service *referenceLibrary) addBuiltinComparison(library *Library) error {
 	stored, err := service.readBundledSeed()
 	if err != nil {
-		return nil, err
+		return err
 	}
 	primary := service.primarySnapshot(stored)
 	references := make([]Snapshot, 0, 1+len(service.bundled))
@@ -44,21 +44,29 @@ func (service *referenceLibrary) builtinPairs() ([]BuiltinPair, error) {
 		}
 	}
 
-	pairs := make([]BuiltinPair, 0, len(references)*(len(references)-1)/2)
+	library.BuiltinPairs = make([]BuiltinPair, 0, len(references)*(len(references)-1)/2)
+	library.BuiltinReferences = make([]BuiltinReference, 0, len(references))
 	for leftIndex, left := range references {
+		version := left.ReferenceSourceVersion
+		if version == "" {
+			version = left.LibraryVersion
+		}
+		library.BuiltinReferences = append(library.BuiltinReferences, BuiltinReference{
+			Model: left.Model, SourceVersion: version, ReferenceSamples: left.ReferenceSamples,
+		})
 		for _, right := range references[leftIndex+1:] {
 			counts := make(map[string]Counts, len(right.Probes))
 			for _, probe := range right.Probes {
 				counts[probe.ID] = probe.Counts
 			}
 			score, categories := similarity(left.Probes, counts)
-			pairs = append(pairs, BuiltinPair{
+			library.BuiltinPairs = append(library.BuiltinPairs, BuiltinPair{
 				LeftModel: left.Model, RightModel: right.Model,
 				Similarity: score, CategorySimilarity: categories,
 			})
 		}
 	}
-	return pairs, nil
+	return nil
 }
 
 func (service *referenceLibrary) loadBundledReferences() ([]Snapshot, error) {

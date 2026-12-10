@@ -11,6 +11,7 @@ import {
 import type { FingerprintSnapshot } from "./data"
 import { fingerprintMatrixPageSize, type FingerprintMatrixRow } from "./fingerprint-matrix-data"
 import { FingerprintMatrixTable } from "./fingerprint-matrix-table"
+import { isPreviewFingerprintComparison } from "./fingerprint-provenance"
 
 const columnsPerImage = 6
 
@@ -35,8 +36,14 @@ export async function exportFingerprintMatrixReport(
       library_version: report.version,
       exported_at: report.exportedAt,
       watermark: report.watermark,
-      references: report.references.map(({ model, documented_version, reference_samples, reference_batches }) => ({
-        model, documented_version, reference_samples, reference_batches,
+      references: report.references.map(reference => ({
+        model: reference.model,
+        documented_version: reference.documented_version,
+        reference_samples: reference.reference_samples,
+        reference_batches: reference.reference_batches,
+        ...(report.version === "4" ? {
+          reference_source_version: reference.reference_source_version ?? reference.library_version,
+        } : {}),
       })),
       rows: report.rows.map(({ report, inspection }) => ({
         id: report.id,
@@ -51,6 +58,15 @@ export async function exportFingerprintMatrixReport(
           valid_samples: inspection.valid_samples,
           target_samples: inspection.reference.probes.length * inspection.reference.samples_per_probe,
           recorded: inspection.recorded,
+          ...(inspection.reference.library_version === "4" ? {
+            preview: isPreviewFingerprintComparison(inspection),
+            recorded_model: inspection.recorded_model,
+            references: inspection.reference.references.map(reference => ({
+              model: reference.model,
+              reference_samples: reference.reference_samples,
+              reference_source_version: reference.reference_source_version ?? reference.library_version,
+            })),
+          } : {}),
           candidates: inspection.candidates,
         } : null,
       })),

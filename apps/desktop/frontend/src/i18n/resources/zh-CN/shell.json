@@ -17,6 +17,7 @@
       "mode": "对比模式",
       "reportMode": "渠道报告",
       "builtinMode": "内置指纹对比",
+      "builtinBaseline": "V{{version}} 内置 · {{count}} 条",
       "noBuiltinPairs": "当前题集需要至少两份完整的内置指纹才能对比。",
       "rowHighest": "本行最高分",
       "mirroredHighest": "{{model}} 所在行最高分的镜像",
