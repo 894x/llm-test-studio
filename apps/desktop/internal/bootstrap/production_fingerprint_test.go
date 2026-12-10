@@ -69,7 +69,7 @@ func TestProductionFingerprintV3Runs96ProbesFiveTimesOnLoopback(t *testing.T) {
 }
 
 func TestProductionFingerprintV4Runs96ProbesTenTimesOnLoopback(t *testing.T) {
-	for _, model := range []string{"kimi-k3.1-pro", "MiniMax-M4", "MiniMax-M3", "qwen4-max", "qwen3.8-max"} {
+	for _, model := range []string{"deepseek-flash", "deepseek-v4-pro", "kimi-k3.1-pro", "MiniMax-M4", "MiniMax-M3", "qwen4-max", "qwen3.8-max"} {
 		t.Run(model, func(t *testing.T) {
 			testProductionFingerprintOnLoopback(t, "4", fingerprintbundle.V4PlanID, 96, model)
 		})
@@ -139,11 +139,11 @@ func testProductionFingerprintOnLoopback(
 			if !aligned {
 				t.Error("Qwen request did not use the official sampling options")
 			}
-		case strings.HasPrefix(model, "glm-"):
+		case strings.HasPrefix(model, "glm-") || model == "deepseek-v4-pro" || (version == "4" && model == "deepseek-flash"):
 			aligned := body.ReasoningEffort == "low" && body.MaxTokens != nil && *body.MaxTokens == 2048 &&
 				body.MaxCompletionTokens == nil && body.Thinking != nil && body.Thinking.Type == "enabled" && body.ReasoningSplit == nil
 			if !aligned {
-				t.Error("GLM request did not use the official sampling options")
+				t.Errorf("%s request did not use the official sampling options", model)
 			}
 		default:
 			valid := body.MaxTokens != nil && *body.MaxTokens == 64 &&
@@ -301,7 +301,7 @@ func testProductionFingerprintOnLoopback(
 		requiredModels = append(requiredModels, "kimi-k3")
 	}
 	if version == "4" {
-		requiredModels = append(requiredModels, "MiniMax-M4", "MiniMax-M3", "qwen4-max", "qwen3.8-max")
+		requiredModels = append(requiredModels, "deepseek-v4-pro", "MiniMax-M4", "MiniMax-M3", "qwen4-max", "qwen3.8-max")
 	}
 	samplesPerModel := probeCount * repeats
 	for _, model := range requiredModels {

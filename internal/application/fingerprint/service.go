@@ -442,7 +442,7 @@ func (service *referenceLibrary) inspect(detail reporting.Detail, states map[str
 	}
 	channel := detail.Report.PlanSnapshot.Channel
 	target := service.referenceFor(channel.UpstreamModelName)
-	result.Official = target != nil && target.isOfficial(channel) && (target == service || aligned)
+	result.Official = target != nil && target.isOfficial(channel) && (target.profile.SamplingRequest == nil || aligned)
 	result.ProbeCounts = service.count(detail.RequestResults, entry.EntryID, detail.Report.RunID)
 	for _, counts := range result.ProbeCounts {
 		result.ValidSamples += sum(counts)

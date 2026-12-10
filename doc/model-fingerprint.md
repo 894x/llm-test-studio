@@ -12,7 +12,7 @@ V4 是快速测试的默认版本：在 V3 的 96 道题基础上**保留 66 道
 
 V3 内置 DeepSeek Flash、Kimi K3、Kimi K3.1 Pro、GLM-5.3、GLM-5.3-Flash 和 GLM-5.4 的官方基线。每个模型采一批，96 道探针各 5 条有效响应，共 480 条。六个基线于北京时间 2026 年 12 月 9 日采集。V3 报告可逐一对比该版本的候选模型。V1–V3 的历史报告继续按各自版本查询原有参考库。
 
-V4 内置 DeepSeek Flash、Kimi K3、Kimi K3.1 Pro、GLM-5.3、GLM-5.3-Flash、GLM-5.4、MiniMax-M4、MiniMax-M3、Qwen4-Max 和 Qwen3.8-Max 共十款官方基线。每个模型均覆盖清洗后的 96 道探针、每题 10 条有效响应，共 960 条，采集于北京时间 2026 年 12 月 10–11 日。报告、对比矩阵与内置矩阵均直接使用这十份 V4 完整官方基线（`V4 参考 · 960 / 960 条`），不再沿用 V3 参考。V1–V3 的历史报告继续按各自版本查询原有参考库，已归档的原始样本、旧导出文件与 V1–V3 参考均不改写。
+V4 内置 DeepSeek Flash、DeepSeek-V4-Pro、Kimi K3、Kimi K3.1 Pro、GLM-5.3、GLM-5.3-Flash、GLM-5.4、MiniMax-M4、MiniMax-M3、Qwen4-Max 和 Qwen3.8-Max 共十一款官方基线。每个模型均覆盖清洗后的 96 道探针、每题 10 条有效响应，共 960 条，采集于北京时间 2026 年 12 月 10–11 日。报告、对比矩阵与内置矩阵均直接使用这十一份 V4 完整官方基线（`V4 参考 · 960 / 960 条`），不再沿用 V3 参考。V1–V3 的历史报告继续按各自版本查询原有参考库，已归档的原始样本、旧导出文件与 V1–V3 参考均不改写。
 
 ## 参考指纹与报告
 
@@ -22,7 +22,7 @@ Kimi K3.1 Pro 的 V2 基线于同日 02:42–02:46 从 Moonshot 官方接口采�
 
 Kimi K3 的 V2 基线于同日 02:57–03:01 从 Moonshot 官方接口以 `kimi-k3` 和 `reasoning_effort: low` 采集。48 道探针各有 5 条有效响应，作为独立候选，与 DeepSeek Flash、Kimi K3.1 Pro 一起参与排序。[Moonshot Chat Completions 文档](https://platform.kimi.com/docs/api/chat)
 
-V2–V4 按模型应用对应题集的采样参数，保留原题干与选项。Kimi K3、K3.1 Pro 与 V4 的 MiniMax-M4 使用 `reasoning_effort: low` 和 `max_completion_tokens: 2048`；V4 的 MiniMax-M3 在此基础上启用 `reasoning_split: true` 以将思考内容从正文中拆分；V4 的 Qwen4-Max、Qwen3.8-Max 使用 `reasoning_effort: low` 和 `max_tokens: 2048`。GLM-5.3、GLM-5.3-Flash、GLM-5.4 使用 `thinking.type: enabled`、`reasoning_effort: low` 和 `max_tokens: 2048`。DeepSeek Flash 使用 `thinking.type: disabled` 和 `max_tokens: 64`。所有请求均为单轮非流式。相似度反映各模型在所记录生成设置下的答案分布。渠道需支持并透传这些参数。旧报告保留各自当时的请求和答卷。
+V2–V4 按模型应用对应题集的采样参数，保留原题干与选项。Kimi K3、K3.1 Pro 与 V4 的 MiniMax-M4 使用 `reasoning_effort: low` 和 `max_completion_tokens: 2048`；V4 的 MiniMax-M3 在此基础上启用 `reasoning_split: true` 以将思考内容从正文中拆分；V4 的 Qwen4-Max、Qwen3.8-Max 使用 `reasoning_effort: low` 和 `max_tokens: 2048`。GLM-5.3、GLM-5.3-Flash、GLM-5.4 以及 V4 的 DeepSeek Flash、DeepSeek-V4-Pro 使用 `thinking.type: enabled`、`reasoning_effort: low` 和 `max_tokens: 2048`（V4 全部十一款内置参考统一采用低思考档）。V2–V3 的 DeepSeek Flash 保持 `thinking.type: disabled` 和 `max_tokens: 64`。所有请求均为单轮非流式。相似度反映各模型在所记录生成设置下的答案分布。渠道需支持并透传这些参数。旧报告保留各自当时的请求和答卷。
 
 内置参考样本按题集版本和批次保存于 `data/fingerprints/v2`、`data/fingerprints/v3` 与 `data/fingerprints/v4`。每个模型使用成对的 `<模型>.json` 采样配置和 `<模型>-reference.json` 计数文件。配置和 Case 请求定义参与摘要校验。用于录入的 Run 不与自身的参考计数评分，同一个 Run 只计一次。渠道对比矩阵在对应单元格标注已录入。
 

@@ -154,7 +154,7 @@
   <main>
     <header>
       <h1>模型指纹采集、相似度计分与极坐标图说明</h1>
-      <p class="subtitle">适用题集：模型指纹 V4（96 题 × 10 次 = 960 次采样）· 内置 10 款官方模型完整基线</p>
+      <p class="subtitle">适用题集：模型指纹 V4（96 题 × 10 次 = 960 次采样）· 内置 11 款官方模型完整基线</p>
       <ul class="toc">
         <li><a href="#sec-overview">1. 核心原理</a></li>
         <li><a href="#sec-probes">2. 题库结构与 V4 清洗</a></li>
@@ -194,7 +194,7 @@
           <tr><td>短推理</td><td class="num">6</td><td class="num">6.3%</td><td class="num">22.5°</td><td>简短逻辑、时间指代、数量与顺序关系的默认推断</td></tr>
         </tbody>
       </table>
-      <p class="note">V4 内置 10 款官方模型的完整 960 条实采基线：<code>deepseek-flash</code>、<code>glm-5.3</code>、<code>glm-5.3-flash</code>、<code>glm-5.4</code>、<code>kimi-k3</code>、<code>kimi-k3.1-pro</code>、<code>MiniMax-M3</code>、<code>MiniMax-M4</code>、<code>qwen3.8-max</code>、<code>qwen4-max</code>。</p>
+      <p class="note">V4 内置 11 款官方模型的完整 960 条实采基线：<code>deepseek-flash</code>、<code>deepseek-v4-pro</code>、<code>glm-5.3</code>、<code>glm-5.3-flash</code>、<code>glm-5.4</code>、<code>kimi-k3</code>、<code>kimi-k3.1-pro</code>、<code>MiniMax-M3</code>、<code>MiniMax-M4</code>、<code>qwen3.8-max</code>、<code>qwen4-max</code>。</p>
     </section>
 
     <section id="sec-sampling">
@@ -205,7 +205,7 @@
           <tr><th>模型组</th><th>推理与输出参数</th><th>采样预算（V4）</th></tr>
         </thead>
         <tbody>
-          <tr><td><code>deepseek-flash</code></td><td><code>thinking.type: "disabled"</code> · <code>max_tokens: 64</code></td><td>96 题 × 10 次 = 960</td></tr>
+          <tr><td><code>deepseek-flash</code> / <code>deepseek-v4-pro</code></td><td><code>thinking.type: "enabled"</code> · <code>reasoning_effort: "low"</code> · <code>max_tokens: 2048</code></td><td>96 题 × 10 次 = 960</td></tr>
           <tr><td><code>glm-5.3</code> / <code>glm-5.3-flash</code> / <code>glm-5.4</code></td><td><code>thinking.type: "enabled"</code> · <code>reasoning_effort: "low"</code> · <code>max_tokens: 2048</code></td><td>96 题 × 10 次 = 960</td></tr>
           <tr><td><code>kimi-k3</code> / <code>kimi-k3.1-pro</code></td><td><code>reasoning_effort: "low"</code> · <code>max_completion_tokens: 2048</code></td><td>96 题 × 10 次 = 960</td></tr>
           <tr><td><code>MiniMax-M3</code> / <code>MiniMax-M4</code></td><td><code>reasoning_effort: "low"</code> · <code>max_completion_tokens: 2048</code>（<code>MiniMax-M3</code> 另设 <code>reasoning_split: true</code>）</td><td>96 题 × 10 次 = 960</td></tr>
