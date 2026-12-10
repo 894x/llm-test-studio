@@ -1,41 +1,33 @@
 import { DesktopDataError } from "@/app/data-error"
 import { isUUID } from "@/features/catalog/data"
 
-export const MODEL_FINGERPRINT_PLAN_ID = "c9cf69b1-3e14-54b8-9ede-6dc6fb10ca63"
-export const MODEL_FINGERPRINT_SUITE_ID = "6675f7eb-c98c-5e92-a46a-ce854d3123b6"
-export const MODEL_FINGERPRINT_PROBE_COUNT = 96
-export const MODEL_FINGERPRINT_REPEATS = 5
-const v2PlanID = "2f499b73-4ead-5027-81ff-f5fc519ed2b3"
-const archivedPlanID = "7f626c44-a953-5ba6-9a92-cdb84099d573"
-export const FINGERPRINT_RUN_VERSIONS = [
-  { label: "V3", planID: MODEL_FINGERPRINT_PLAN_ID, suiteID: MODEL_FINGERPRINT_SUITE_ID, probeCount: MODEL_FINGERPRINT_PROBE_COUNT },
-  { label: "V2", planID: v2PlanID, suiteID: "cace24b9-e6d1-5659-aa37-8f062457de6a", probeCount: 48 },
-] as const
 const categories = ["preferences", "wording", "instructions", "code", "boundaries", "reasoning"]
 const currentCategories = [...categories, "decision_strategy"]
+const archivedPlanID = "7f626c44-a953-5ba6-9a92-cdb84099d573"
 const fingerprintVersions = {
   "1": {
     suiteID: "fc225780-2bd0-5b50-9d8e-a5e19ffa7f66",
-    planName: "模型指纹采样 · 48 × 5",
-    probeCount: 48,
-    categories,
+    planName: "模型指纹采样 · 48 × 5", probeCount: 48, repeats: 5, categories,
   },
   "2": {
-    suiteID: FINGERPRINT_RUN_VERSIONS[1].suiteID,
-    planName: "模型指纹采样 V2 · 48 × 5",
-    probeCount: FINGERPRINT_RUN_VERSIONS[1].probeCount,
-    categories: currentCategories,
+    label: "V2", planID: "2f499b73-4ead-5027-81ff-f5fc519ed2b3", suiteID: "cace24b9-e6d1-5659-aa37-8f062457de6a",
+    planName: "模型指纹采样 V2 · 48 × 5", probeCount: 48, repeats: 5, categories: currentCategories,
   },
   "3": {
-    suiteID: MODEL_FINGERPRINT_SUITE_ID,
-    planName: "模型指纹采样 V3 · 96 × 5",
-    probeCount: MODEL_FINGERPRINT_PROBE_COUNT,
-    categories: currentCategories,
+    label: "V3", planID: "c9cf69b1-3e14-54b8-9ede-6dc6fb10ca63", suiteID: "6675f7eb-c98c-5e92-a46a-ce854d3123b6",
+    planName: "模型指纹采样 V3 · 96 × 5", probeCount: 96, repeats: 5, categories: currentCategories,
+  },
+  "4": {
+    label: "V4", planID: "bce09561-5ba2-415a-8ed5-41f8ae9a12f1", suiteID: "0e84f4c0-549e-5c82-9f2a-c4c5beef725f",
+    planName: "模型指纹采样 V4 · 96 × 10", probeCount: 96, repeats: 10, categories: currentCategories,
   },
 } as const
+export const FINGERPRINT_RUN_VERSIONS = [fingerprintVersions["4"], fingerprintVersions["3"], fingerprintVersions["2"]] as const
+export const MODEL_FINGERPRINT_PLAN_ID = fingerprintVersions["4"].planID
+export const MODEL_FINGERPRINT_SUITE_ID = fingerprintVersions["4"].suiteID
 
 export function isFingerprintPlanID(planID: string | undefined): boolean {
-  return planID === MODEL_FINGERPRINT_PLAN_ID || planID === v2PlanID || planID === archivedPlanID
+  return planID === archivedPlanID || FINGERPRINT_RUN_VERSIONS.some(version => version.planID === planID)
 }
 
 export function fingerprintReportVersion(report: { source: string; plan_name: string }): string | undefined {
@@ -64,6 +56,7 @@ export type FingerprintSnapshot = {
   plan_name: string
   library_version: string
   samples_per_probe: number
+  reference_source_version?: "3"
   reference_samples_per_probe: number
   reference_samples: number
   reference_batches: number
@@ -142,15 +135,16 @@ function categoryScores(value: unknown, expected: ReadonlySet<string>, complete 
 
 function parseFingerprintSnapshot(value: unknown): FingerprintSnapshot {
   const libraryVersion = object(value) ? value.library_version : undefined
-  if (libraryVersion !== "1" && libraryVersion !== "2" && libraryVersion !== "3") {
+  if (libraryVersion !== "1" && libraryVersion !== "2" && libraryVersion !== "3" && libraryVersion !== "4") {
     throw new DesktopDataError("invalid fingerprint library version")
   }
   const expected = fingerprintVersions[libraryVersion]
   if (!object(value) || value.schema_version !== 1 || value.protocol !== "openai-chat" ||
       value.suite_id !== expected.suiteID || !label(value.model) || !label(value.documented_version) ||
       !label(value.endpoint) || value.plan_name !== expected.planName ||
-      value.samples_per_probe !== MODEL_FINGERPRINT_REPEATS || !whole(value.reference_samples_per_probe) ||
+      value.samples_per_probe !== expected.repeats || !whole(value.reference_samples_per_probe) ||
       !whole(value.reference_samples) || !whole(value.reference_batches) ||
+      (value.reference_source_version !== undefined && (libraryVersion !== "4" || value.reference_source_version !== "3")) ||
       !Array.isArray(value.probes) || value.probes.length !== expected.probeCount) {
     throw new DesktopDataError("invalid fingerprint library")
   }
@@ -163,9 +157,10 @@ function parseFingerprintSnapshot(value: unknown): FingerprintSnapshot {
   })
   return {
     model: value.model, documented_version: value.documented_version, endpoint: value.endpoint,
-    plan_name: expected.planName, library_version: libraryVersion, samples_per_probe: value.samples_per_probe,
+    plan_name: expected.planName, library_version: libraryVersion, samples_per_probe: expected.repeats,
     reference_samples_per_probe: value.reference_samples_per_probe, reference_samples: value.reference_samples,
     reference_batches: value.reference_batches,
+    reference_source_version: value.reference_source_version,
     reference_consistency: categoryScores(value.reference_consistency, new Set(probes.map(probe => probe.category))), probes,
   }
 }

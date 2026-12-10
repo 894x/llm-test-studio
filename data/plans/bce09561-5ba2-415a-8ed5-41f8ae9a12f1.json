@@ -1,0 +1,34 @@
+{
+  "file_schema_version": 2,
+  "schema_version": 1,
+  "id": "bce09561-5ba2-415a-8ed5-41f8ae9a12f1",
+  "revision": 1,
+  "created_at": "2026-12-10T00:00:00Z",
+  "updated_at": "2026-12-10T00:00:00Z",
+  "name": "模型指纹采样 V4 · 96 × 10",
+  "protocol": "openai-chat",
+  "seed": 896,
+  "entries": [
+    {
+      "entry_id": "97a40400-be12-45b9-941c-21694d4fbce1",
+      "name": "模型指纹 V4 · 每题 10 次",
+      "on_failure": "continue",
+      "target_kind": "suite",
+      "target_id": "0e84f4c0-549e-5c82-9f2a-c4c5beef725f",
+      "parameters": {},
+      "load": {
+        "mode": "fixed_concurrency",
+        "concurrency": 1,
+        "request_count": 960,
+        "rate_per_second": 0,
+        "duration_ms": 0,
+        "request_timeout_ms": 30000
+      },
+      "sla": {
+        "thresholds": {}
+      },
+      "warmup_count": 0,
+      "settings": {}
+    }
+  ]
+}

@@ -201,13 +201,10 @@ func (service *Preparer) buildTarget(
 	if err != nil {
 		return PreparedRun{}, nil, err
 	}
-	if command.FingerprintLoad != nil {
-		entry := entries[0]
-		if entry.Load.RequestCount != uint64(len(entry.Cases))*fingerprintbundle.SamplesPerProbe {
+	if schedule, known := fingerprintbundle.SamplingSchedule(plan.ID); known {
+		if command.FingerprintLoad != nil && len(entries[0].Cases) != int(schedule.ProbeCount) {
 			return PreparedRun{}, nil, fmt.Errorf("%w: fingerprint sampling requires all bundled probes", ErrNotRunnable)
 		}
-	}
-	if plan.ID == fingerprintbundle.PlanID || plan.ID == fingerprintbundle.V3PlanID {
 		if err := applyFingerprintSampling(entries, mapping.UpstreamModelName); err != nil {
 			return PreparedRun{}, nil, fmt.Errorf("prepare fingerprint request: %w", err)
 		}

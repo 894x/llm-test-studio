@@ -13,6 +13,11 @@ export function FingerprintComparisonSummary({ inspection }: { inspection: Finge
   const closest = candidates.filter(candidate => candidate.rank === 1)
   const differingBaselines = candidates.some(candidate => candidate.sampling_mode !== candidates[0].sampling_mode ||
     candidate.reference_samples !== candidates[0].reference_samples)
+  const isV4 = reference.library_version === "4"
+  const v4Target = reference.probes.length * reference.samples_per_probe
+  const references = new Map(reference.references.map(snapshot => [snapshot.model, snapshot]))
+  const previewBaseline = isV4 && candidates.some(candidate =>
+    references.get(candidate.model)?.reference_source_version || candidate.reference_samples < v4Target)
   const covered = Object.values(inspection.probe_counts).filter(counts => counts.some(count => count > 0)).length
   const formatScore = (score: number) => score.toLocaleString(i18n.resolvedLanguage, { maximumFractionDigits: 1 })
   if (!inspection.compatible) return <p role="status" className="text-xs text-muted-foreground">{t("incompatible")}</p>
@@ -22,7 +27,7 @@ export function FingerprintComparisonSummary({ inspection }: { inspection: Finge
     {candidates.length ? <>
       <dl className="rounded-lg bg-surface-subtle px-3 py-2.5">
         <dt className="text-xs text-muted-foreground">{t(candidates.length === 1 ? "referenceModel" :
-          closest.length > 1 ? "closestTie" : "closestModel")}</dt>
+          previewBaseline ? "previewClosest" : closest.length > 1 ? "closestTie" : "closestModel")}</dt>
         <dd className="text-base font-semibold [overflow-wrap:anywhere]">{closest.map(candidate => candidate.model).join(" · ")}</dd>
       </dl>
       <Table aria-label={t("candidateRanking")} className="table-fixed text-xs">
@@ -30,16 +35,21 @@ export function FingerprintComparisonSummary({ inspection }: { inspection: Finge
           <TableHead scope="col" className="w-12">{t("rank")}</TableHead>
           <TableHead scope="col">{t("referenceModel")}</TableHead>
           <TableHead scope="col">{t("baseline")}</TableHead>
-          <TableHead scope="col" className="w-[28%] text-right">{t(inspection.complete ? "similarityLabel" : "previewSimilarityLabel")}</TableHead>
+          <TableHead scope="col" className="w-[28%] text-right">{t(inspection.complete && !previewBaseline ? "similarityLabel" : "previewSimilarityLabel")}</TableHead>
         </TableRow></TableHeader>
         <TableBody>{candidates.map(candidate => {
           const isClosest = candidates.length > 1 && candidate.rank === 1
+          const source = references.get(candidate.model)?.reference_source_version
           const score = `${formatScore(candidate.similarity)} / 100`
           return <TableRow key={candidate.model}>
             <TableCell className="tabular-nums">{candidate.rank}</TableCell>
             <TableCell className="font-medium whitespace-normal [overflow-wrap:anywhere]">{candidate.model}</TableCell>
             <TableCell className="whitespace-normal text-muted-foreground">
-              {t(`samplingMode.${candidate.sampling_mode}`)} · {t("baselineSamples", { count: candidate.reference_samples })}
+              {t(`samplingMode.${candidate.sampling_mode}`)} · {isV4
+                ? t(source ? "baselineInherited" : "baselineCollected", {
+                  version: source ?? reference.library_version, count: candidate.reference_samples, target: v4Target,
+                })
+                : t("baselineSamples", { count: candidate.reference_samples })}
             </TableCell>
             <TableCell className="text-right font-medium tabular-nums" aria-label={isClosest ? t("closestScore", { score }) : undefined}>
               {isClosest ? <Badge>{score}</Badge> : score}
@@ -55,6 +65,7 @@ export function FingerprintComparisonSummary({ inspection }: { inspection: Finge
         <span>{t("probeCoverage", { count: covered, target: reference.probes.length })}</span>
         {inspection.complete ? null : <Badge variant="secondary">{t("partialSample")}</Badge>}
       </div>
+      {previewBaseline ? <p>{t("incompleteV4Baseline")}</p> : null}
       {candidates.length ? <p>{candidates.length === 1 ? t("singleReference") : differingBaselines ? t("samplingDifference") : null} {t(inspection.complete ? "uncalibrated" : "previewNotice")}</p> :
         <p>{t(inspection.recorded ? "recorded" : inspection.valid_samples === 0 ? "noValidResponses" :
           inspection.can_record ? "referenceSampleReady" : "referenceUnavailable")}</p>}

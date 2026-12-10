@@ -14,8 +14,9 @@ func ModelSampling(suiteID, upstreamModel string) (ProbeSampling, error) {
 	switch suiteID {
 	case SuiteID:
 		version = "v2"
-	case V3SuiteID:
-		version = "v3"
+	case V3SuiteID, V4SuiteID:
+		// V4 changes the schedule, not the V3 probe request settings.
+		version, suiteID = "v3", V3SuiteID
 	default:
 		return ProbeSampling{}, nil
 	}

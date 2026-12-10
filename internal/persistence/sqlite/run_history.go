@@ -25,6 +25,7 @@ func (repository *Repository) ListFingerprintRunHistory(ctx context.Context, aft
 		fingerprintbundle.ArchivedPlanID,
 		fingerprintbundle.PlanID,
 		fingerprintbundle.V3PlanID,
+		fingerprintbundle.V4PlanID,
 	)
 }
 
@@ -125,7 +126,7 @@ var runHistoryIDsQuery = historyIDsWindow + `
 var fingerprintRunHistoryIDsQuery = historyIDsWindow + `
  AND EXISTS (SELECT 1 FROM execution_run_revisions current_run
    WHERE current_run.run_id=root.id AND current_run.revision=root.current_revision
-     AND current_run.plan_id IN (?4,?5,?6))
+     AND current_run.plan_id IN (?4,?5,?6,?7))
  ORDER BY stamp DESC, root.id DESC LIMIT ?3`
 
 // AvailableReports checks local archive existence without decoding report bodies.

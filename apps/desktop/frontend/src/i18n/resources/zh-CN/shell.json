@@ -68,6 +68,10 @@
     "rank": "排名",
     "baseline": "参考基线",
     "baselineSamples": "{{count}} 条",
+    "baselineInherited": "V{{version}} 沿用 · {{count}} / {{target}} 条",
+    "baselineCollected": "V{{version}} 实采 · {{count}} / {{target}} 条",
+    "incompleteV4Baseline": "有候选模型尚未采齐 960 条 V4 官方参考。本轮渠道采样量与参考基线各自独立，此排名仅供预览。",
+    "previewClosest": "预览排名首位",
     "samplingMode": {
       "thinking_disabled": "关闭思考",
       "reasoning_low": "低推理档",
@@ -84,6 +88,7 @@
     "singleReference": "本报告有 1 个可比较的参考模型。",
     "recorded": "已加入官方指纹",
     "noValidResponses": "暂无可用于对比的有效响应。",
+    "referenceInherited": "沿用 V{{version}} 官方参考，每题 5 个样本，未重新采样。",
     "referenceSampleReady": "这批官方样本可以加入参考指纹。",
     "referenceUnavailable": "官方参考样本尚未采齐。",
     "reportTitle": "指纹报告",

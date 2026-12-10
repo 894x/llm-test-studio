@@ -72,7 +72,8 @@ export function FingerprintWorkspace({ client, onOpenPlans }: {
 
   const displayLibrary = inspection?.reference ?? library
   const snapshot = displayLibrary?.references.find(reference => reference.model === selectedModel) ?? displayLibrary
-  const target = snapshot ? snapshot.probes.length * snapshot.reference_samples_per_probe : 0
+  const target = snapshot ? snapshot.probes.length * (snapshot.library_version === "4"
+    ? snapshot.samples_per_probe : snapshot.reference_samples_per_probe) : 0
   const status = !snapshot?.reference_samples ? "pending" : snapshot.reference_samples >= target ? "ready" : "collecting"
   const candidate = inspection?.candidates.find(item => item.model === snapshot?.model)
   const hasChart = Boolean((inspection ? candidate?.category_similarity : snapshot?.reference_consistency)?.length)
@@ -117,6 +118,9 @@ export function FingerprintWorkspace({ client, onOpenPlans }: {
           <Badge variant="secondary">{t(status)}</Badge>
           <span className="tabular-nums text-muted-foreground">{t("reference", { count: snapshot.reference_samples, target })}</span>
         </div>
+        {snapshot.reference_source_version ? <p className="text-muted-foreground">
+          {t("referenceInherited", { version: snapshot.reference_source_version })}
+        </p> : null}
         <p className="text-muted-foreground [overflow-wrap:anywhere]">{snapshot.endpoint}</p>
         <p className="text-muted-foreground">{t("settings", {
           version: snapshot.library_version, probes: snapshot.probes.length, repeats: snapshot.samples_per_probe,

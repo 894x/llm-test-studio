@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
@@ -16,7 +17,7 @@ import (
 )
 
 func TestBuiltinPairsIgnoreWorkspaceOverrides(t *testing.T) {
-	service, err := New(t.TempDir())
+	service, err := v3TestService(t, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +88,7 @@ func TestV2WithoutReferencesDoesNotUseArchivedReferences(t *testing.T) {
 }
 
 func TestV3ProbeReplacementsPreservePositionsAndCategories(t *testing.T) {
-	service, err := New(t.TempDir())
+	service, err := v3TestService(t, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +206,7 @@ func TestV2RanksAllBundledOfficialBaselines(t *testing.T) {
 
 func TestReferenceFromArchivedReports(t *testing.T) {
 	root := t.TempDir()
-	service, err := New(root)
+	service, err := v3TestService(t, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +234,7 @@ func TestReferenceFromArchivedReports(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	reopened, err := New(root)
+	reopened, err := v3TestService(t, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +278,7 @@ func TestReferenceFromArchivedReports(t *testing.T) {
 
 func TestPartialArchivedReportComparesOnlyCoveredProbes(t *testing.T) {
 	root := t.TempDir()
-	service, err := New(root)
+	service, err := v3TestService(t, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -315,7 +316,7 @@ func TestPartialArchivedReportComparesOnlyCoveredProbes(t *testing.T) {
 
 func TestRejectsIncompatibleOrIncompleteReportAndCorruptReference(t *testing.T) {
 	root := t.TempDir()
-	service, err := New(root)
+	service, err := v3TestService(t, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -418,5 +419,189 @@ func samplingReport(t *testing.T, library *referenceLibrary, run int, answer str
 				Entries: []domain.RunEntrySnapshot{entry},
 			},
 		},
+	}
+}
+
+func v3TestService(t *testing.T, root string) (*Service, error) {
+	t.Helper()
+	service, err := New(root)
+	if err == nil {
+		service.referenceLibrary = service.historical[fingerprintbundle.V3SuiteID]
+	}
+	return service, err
+}
+
+func TestV4SamplingAndInheritedReferences(t *testing.T) {
+	service, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	view, err := service.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if view.LibraryVersion != "4" || view.SamplesPerProbe != 10 || len(view.Probes) != 96 {
+		t.Fatalf("expected 96 × 10 default, got %+v", view.Profile)
+	}
+	v3 := service.historical[fingerprintbundle.V3SuiteID]
+	legacy, err := v3.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(view.References) != 6 || !reflect.DeepEqual(view.BuiltinPairs, legacy.BuiltinPairs) {
+		t.Fatal("lost inherited comparison")
+	}
+	for i, reference := range view.References {
+		if reference.ReferenceSourceVersion != "3" || reference.ReferenceSamples != 480 || !reflect.DeepEqual(reference.Probes, legacy.References[i].Probes) {
+			t.Fatalf("reference %s inflated or changed V3 counts", reference.Model)
+		}
+	}
+	historical, err := service.Inspect(t.Context(), samplingReport(t, v3, 1, "B"), false)
+	if err != nil || !historical.Complete || historical.ValidSamples != 480 || historical.Reference.LibraryVersion != "3" {
+		t.Fatalf("V3 archive no longer works: %v", err)
+	}
+	run := samplingReport(t, service.referenceLibrary, 2, "A")
+	full, err := service.Inspect(t.Context(), run, false)
+	if err != nil || !full.Complete || full.ValidSamples != 960 || len(full.Candidates) != 6 || !full.CanRecord {
+		t.Fatalf("V4 complete run: complete=%t samples=%d candidates=%d canRecord=%t err=%v", full.Complete, full.ValidSamples, len(full.Candidates), full.CanRecord, err)
+	}
+	short := run
+	short.RequestResults = run.RequestResults[1:]
+	partial, err := service.Inspect(t.Context(), short, true)
+	if err != nil || partial.Complete || partial.ValidSamples != 959 || partial.Recorded {
+		t.Fatalf("V4 incomplete sample: %v", err)
+	}
+	saved, err := service.Inspect(t.Context(), run, true)
+	if err != nil || !saved.Recorded || saved.Reference.ReferenceSamples != 960 || len(saved.Candidates) != 5 {
+		t.Fatalf("local V4 reference not saved or compared against itself: %v", err)
+	}
+	reopened, err := New(filepath.Dir(service.path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	savedView, err := reopened.Snapshot()
+	if err != nil || savedView.ReferenceSamples != 960 || !reflect.DeepEqual(savedView.BuiltinPairs, legacy.BuiltinPairs) {
+		t.Fatalf("reopen lost V4 reference or changed built-in matrix: %v", err)
+	}
+	untouched, err := v3.Snapshot()
+	if err != nil || !reflect.DeepEqual(untouched, legacy) {
+		t.Fatalf("V3 library was changed: %v", err)
+	}
+}
+
+func TestV4SecondaryReferenceRequiresFullAlignedOfficialRun(t *testing.T) {
+	root := t.TempDir()
+	service, err := New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy, err := service.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, reference := range legacy.References[1:] {
+		t.Run(reference.Model, func(t *testing.T) {
+			run := samplingReport(t, service.referenceLibrary, 17, "A")
+			channel := &run.Report.PlanSnapshot.Channel
+			channel.UpstreamModelName = reference.Model
+			channel.BaseURL = reference.Endpoint
+			check := func(detail reporting.Detail, record, official, recorded bool) Inspection {
+				t.Helper()
+				result, err := service.Inspect(t.Context(), detail, record)
+				if err != nil || !result.Compatible || result.Official != official || result.Recorded != recorded {
+					t.Fatalf("compatible=%t official=%t recorded=%t err=%v", result.Compatible, result.Official, result.Recorded, err)
+				}
+				return result
+			}
+			check(run, true, false, false) // Generic requests do not match the official sampling profile.
+			sampling, err := fingerprintbundle.ModelSampling(reference.SuiteID, reference.Model)
+			if err != nil || !sampling.Enabled() {
+				t.Fatalf("missing official sampling profile: %v", err)
+			}
+			for _, item := range run.Report.PlanSnapshot.Entries[0].CaseDefinitions {
+				original := item.Definitions[domain.ProtocolOpenAIChat]
+				aligned, err := sampling.Apply(original)
+				if err != nil {
+					t.Fatal(err)
+				}
+				item.Definitions[domain.ProtocolOpenAIChat] = aligned
+			}
+			channel.BaseURL = "https://relay.example.test/v1/chat/completions"
+			check(run, true, false, false)
+			channel.BaseURL = reference.Endpoint + "?proxy_override=true"
+			check(run, true, false, false)
+			channel.BaseURL = reference.Endpoint
+			short := run
+			short.RequestResults = run.RequestResults[1:]
+			if result := check(short, true, true, false); result.CanRecord || result.ValidSamples != 959 {
+				t.Fatal("an incomplete run must not create a V4 reference")
+			}
+			if !check(run, false, true, false).CanRecord {
+				t.Fatal("the full official run cannot be added")
+			}
+			for _, candidate := range check(run, true, true, true).Candidates {
+				if candidate.Model == reference.Model {
+					t.Fatal("reference was compared to itself")
+				}
+			}
+			check(run, true, true, true) // Re-recording the same run is idempotent.
+		})
+	}
+
+	reopened, err := New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view, err := reopened.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, reference := range view.References[1:] {
+		if reference.ReferenceSamples != 960 || reference.ReferenceBatches != 1 || reference.ReferenceSourceVersion != "" {
+			t.Fatalf("%s did not retain its own V4 baseline: %d samples", reference.Model, reference.ReferenceSamples)
+		}
+		if reference.Model != legacy.References[i+1].Model || reference.Probes[0].Counts != (Counts{10}) {
+			t.Fatalf("%s counts did not come from the V4 run", reference.Model)
+		}
+	}
+	observation := samplingReport(t, reopened.referenceLibrary, 100, "A")
+	result, err := reopened.Inspect(t.Context(), observation, false)
+	if err != nil || len(result.Candidates) != 6 {
+		t.Fatalf("read V4 comparison: %v", err)
+	}
+	for _, candidate := range result.Candidates {
+		if candidate.Model != reopened.profile.Model && (candidate.ReferenceSamples != 960 || candidate.Similarity != 100) {
+			t.Fatalf("comparison did not use the collected V4 reference: %+v", candidate)
+		}
+	}
+	if view.ReferenceSamples != 480 || !reflect.DeepEqual(view.BuiltinPairs, legacy.BuiltinPairs) {
+		t.Fatal("upgrading a reference changed the untouched primary or the bundled matrix")
+	}
+}
+
+func TestV4RejectsUnsupportedSecondaryReferenceWithoutMutation(t *testing.T) {
+	root := t.TempDir()
+	service, err := New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, "kimi-k3.1-pro-v4.json")
+	raw := []byte(`{"schema_version":99,"profile_digest":"unknown","batches":[]}`)
+	if err := os.WriteFile(path, raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Snapshot(); err == nil {
+		t.Fatal("unsupported V4 state did not stop the reference read")
+	}
+	if _, err := service.Inspect(t.Context(), samplingReport(t, service.referenceLibrary, 49, "A"), true); err == nil {
+		t.Fatal("unsupported V4 state did not stop recording")
+	}
+	remaining, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(remaining, raw) {
+		t.Fatalf("unsupported V4 state was altered: %v", err)
+	}
+	if _, err := os.Stat(service.path); !os.IsNotExist(err) {
+		t.Fatalf("primary reference write was not blocked: %v", err)
 	}
 }

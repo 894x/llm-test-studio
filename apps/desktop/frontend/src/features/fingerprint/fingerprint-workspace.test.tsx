@@ -101,16 +101,16 @@ it("compares built-in fingerprints and opens their radar without an archived rep
   expect(inspectFingerprintReport).not.toHaveBeenCalled()
 })
 
-it("shows the V3 reference target before official samples are collected", async () => {
+it("shows the real V3 reference counts alongside V4 sampling", async () => {
   const { inspection } = createFingerprintFixture()
   const oldProbes = inspection.reference.probes
   const primary = {
     schema_version: 1, protocol: "openai-chat", suite_id: MODEL_FINGERPRINT_SUITE_ID,
     model: "deepseek-flash", documented_version: "Example version", endpoint: "https://example.test",
-    plan_name: "模型指纹采样 V3 · 96 × 5", library_version: "3", samples_per_probe: 5,
-    reference_samples_per_probe: 5, reference_samples: 0, reference_batches: 0,
+    plan_name: "模型指纹采样 V4 · 96 × 10", library_version: "4", samples_per_probe: 10,
+    reference_samples_per_probe: 5, reference_samples: 480, reference_batches: 1, reference_source_version: "3",
     probes: [...oldProbes, ...oldProbes.map(probe => ({ ...probe, id: probe.id.replace(/^0/, "1") }))]
-      .map(probe => ({ ...probe, counts: [0, 0, 0, 0, 0] })),
+      .map(probe => ({ ...probe, counts: [5, 0, 0, 0, 0] })),
   }
   const library = parseFingerprintLibrary({ ...primary, references: [primary] })
   const emptyReports = async () => ({ schema_version: 1 as const, reports: [] })
@@ -119,8 +119,9 @@ it("shows the V3 reference target before official samples are collected", async 
       onOpenPlans={vi.fn()} />
   </I18nextProvider>)
 
-  expect(await screen.findByText("官方响应 0 / 480")).toBeVisible()
-  expect(screen.getByText("指纹库 3 · 每次 96 道探针 × 5 次")).toBeVisible()
+  expect(await screen.findByText("官方响应 480 / 960")).toBeVisible()
+  expect(screen.getByText("指纹库 4 · 每次 96 道探针 × 10 次")).toBeVisible()
+  expect(screen.getByText("沿用 V3 官方参考，每题 5 个样本，未重新采样。")).toBeVisible()
 })
 
 it("shows preview similarity and coverage for an archived report with missing categories", async () => {

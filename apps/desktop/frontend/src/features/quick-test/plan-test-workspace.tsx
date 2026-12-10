@@ -26,7 +26,7 @@ import { useRunHistory, type RunHistoryClient } from "@/features/runs/use-run-hi
 import { PerformanceProfileSummary } from "./performance-profile-summary"
 import { PlanOptionPreview } from "./task-option-preview"
 import type { ComparisonSummary } from "@/features/comparisons/data"
-import { FINGERPRINT_RUN_VERSIONS, isFingerprintPlanID, MAX_FINGERPRINT_NOTE_LENGTH, MODEL_FINGERPRINT_REPEATS } from "@/features/fingerprint/data"
+import { FINGERPRINT_RUN_VERSIONS, isFingerprintPlanID, MAX_FINGERPRINT_NOTE_LENGTH } from "@/features/fingerprint/data"
 import { canCompareProtocols, canStartProtocolComparison, runnableComparisonProtocols } from "./protocol-comparison-data"
 import { ProtocolComparisonPreviewFields, ProtocolComparisonSwitch } from "./protocol-comparison-fields"
 import { useProtocolComparisonPreview } from "./use-protocol-comparison-preview"
@@ -374,8 +374,8 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
           </div>
           {fingerprint ? <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <p>{t("fingerprint.budget", {
-              probes: selectedFingerprint.probeCount, repeats: MODEL_FINGERPRINT_REPEATS,
-              requests: selectedFingerprint.probeCount * MODEL_FINGERPRINT_REPEATS,
+              probes: selectedFingerprint.probeCount, repeats: selectedFingerprint.repeats,
+              requests: selectedFingerprint.probeCount * selectedFingerprint.repeats,
             })}</p>
             {!plansReady || catalogResources?.plans.failed ? <ResourceStatus resource={catalogResources?.plans} kind="plans" /> : null}
           </div> : null}
@@ -467,7 +467,7 @@ function isFingerprintPlan(plan: CatalogPlan): boolean {
   const hasFingerprintSuite = plan.entries.length === 1 && entry?.target_kind === "suite" &&
     entry.target_id === version.suiteID && entry.case_count === version.probeCount
   return hasFingerprintSuite && entry.load_mode === "fixed_concurrency" &&
-    entry.request_count === version.probeCount * MODEL_FINGERPRINT_REPEATS && entry.concurrency === 1 && entry.warmup_count === 0
+    entry.request_count === version.probeCount * version.repeats && entry.concurrency === 1 && entry.warmup_count === 0
 }
 
 function PlanJobObserver({ client, jobID, onChange }: { client: JobClient; jobID: string; onChange: (job: JobView, commands?: ControlView[]) => void }) {

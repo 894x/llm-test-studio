@@ -68,6 +68,10 @@ func TestProductionFingerprintV3Runs96ProbesFiveTimesOnLoopback(t *testing.T) {
 	})
 }
 
+func TestProductionFingerprintV4Runs96ProbesTenTimesOnLoopback(t *testing.T) {
+	testProductionFingerprintOnLoopback(t, "4", fingerprintbundle.V4PlanID, 96, "kimi-k3.1-pro")
+}
+
 func testProductionFingerprintOnLoopback(
 	t *testing.T,
 	version, planID string,
@@ -75,6 +79,10 @@ func testProductionFingerprintOnLoopback(
 	model string,
 ) {
 	t.Helper()
+	repeats := 5
+	if version == "4" {
+		repeats = 10
+	}
 	var mu sync.Mutex
 	observed := map[string]int{}
 	provider := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
@@ -178,7 +186,7 @@ func testProductionFingerprintOnLoopback(
 	}
 
 	note := ""
-	if model == "local-fingerprint" {
+	if model == "local-fingerprint" || version == "4" {
 		note = "渠道回归\n对照官方基线"
 	}
 	accepted, err := app.Launcher.Launch(t.Context(), jobs.LaunchCommand{
@@ -246,7 +254,7 @@ func testProductionFingerprintOnLoopback(
 		InspectFingerprintReport(context.Context, string, bool) (fingerprint.Inspection, error)
 	})
 	library, err := fingerprintQuery.ModelFingerprint()
-	validReference := library.LibraryVersion == "3" && len(library.Probes) == fingerprintbundle.V3ProbeCount &&
+	validReference := library.LibraryVersion == "4" && library.SamplesPerProbe == 10 && library.ReferenceSourceVersion == "3" && len(library.Probes) == fingerprintbundle.V3ProbeCount &&
 		library.ReferenceSamples == fingerprintbundle.V3ProbeCount*fingerprintbundle.SamplesPerProbe &&
 		library.ReferenceBatches == 1
 	if err != nil || !validReference {
@@ -257,7 +265,7 @@ func testProductionFingerprintOnLoopback(
 	if inspection.Note != note {
 		t.Fatalf("inspection note: got %q, want %q", inspection.Note, note)
 	}
-	complete := inspection.Complete && inspection.ValidSamples == probeCount*5 && inspection.Reference.LibraryVersion == version
+	complete := inspection.Complete && inspection.ValidSamples == probeCount*repeats && inspection.Reference.LibraryVersion == version
 	expectedReferences := make(map[string]int, len(inspection.Reference.References))
 	for _, reference := range inspection.Reference.References {
 		if reference.ReferenceSamples > 0 {
@@ -265,7 +273,7 @@ func testProductionFingerprintOnLoopback(
 		}
 	}
 	requiredModels := []string{"deepseek-flash", "glm-5.3", "glm-5.3-flash", "glm-5.4", "kimi-k3.1-pro"}
-	if version == "3" {
+	if version == "3" || version == "4" {
 		requiredModels = append(requiredModels, "kimi-k3")
 	}
 	samplesPerModel := probeCount * fingerprintbundle.SamplesPerProbe
@@ -292,7 +300,7 @@ func testProductionFingerprintOnLoopback(
 		t.Fatalf("distinct loopback probes: %d", len(observed))
 	}
 	for _, probe := range inspection.Reference.Probes {
-		if observed[probe.Prompt] != 5 || inspection.ProbeCounts[probe.ID] != (fingerprint.Counts{5}) {
+		if observed[probe.Prompt] != repeats || inspection.ProbeCounts[probe.ID] != (fingerprint.Counts{repeats}) {
 			t.Errorf("probe %s was sent %d times and sampled as %v",
 				probe.Name, observed[probe.Prompt], inspection.ProbeCounts[probe.ID])
 		}
