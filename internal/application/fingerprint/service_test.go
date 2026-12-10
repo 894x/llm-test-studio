@@ -495,7 +495,14 @@ func TestV4BundledReferencesAndHistoricalIsolation(t *testing.T) {
 		t.Fatalf("expected 11 bundled V4 references and 55 pairs, got refs=%d builtin=%d pairs=%d",
 			len(view.References), len(view.BuiltinReferences), len(view.BuiltinPairs))
 	}
-	for _, reference := range view.BuiltinReferences {
+	if view.References[0].Model != "deepseek-flash" || view.References[1].Model != "deepseek-v4-pro" {
+		t.Fatalf("expected adjacent DeepSeek references, got %q and %q",
+			view.References[0].Model, view.References[1].Model)
+	}
+	for index, reference := range view.BuiltinReferences {
+		if reference.Model != view.References[index].Model {
+			t.Fatalf("built-in matrix order differs from the channel matrix at column %d", index+1)
+		}
 		if reference.SourceVersion != "4" || reference.ReferenceSamples != 960 {
 			t.Fatalf("incorrect bundled V4 reference metadata: %+v", reference)
 		}

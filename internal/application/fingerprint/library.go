@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 	"strings"
 )
 
@@ -62,6 +63,9 @@ func (service *referenceLibrary) loadBundledReferences() ([]Snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
+	slices.SortStableFunc(files, func(left, right string) int {
+		return strings.Compare(strings.ToLower(left), strings.ToLower(right))
+	})
 	references := make([]Snapshot, 0, len(files))
 	for _, file := range files {
 		model := strings.TrimSuffix(file, "-reference.json")
