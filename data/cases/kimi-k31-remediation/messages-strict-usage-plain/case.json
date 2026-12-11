@@ -1,0 +1,99 @@
+{
+  "schema_version": 3,
+  "id": "cf659dd3-9032-4aac-ab60-bfcc81f5a9e8",
+  "key": "k31.remediation.messages_strict_usage_plain",
+  "name": "Kimi K3.1 Pro 渠道整改 · 严格 Anthropic 用量无扩展 · 非流式",
+  "description": "R4.3 · T1 · 仅用于目标渠道承诺不暴露 Kimi 扩展字段时。允许原生标准用量，不允许整个 output_tokens_details；不与 Kimi 原生思考用量完整性探针合并。",
+  "dimension": "protocol",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "explicit",
+  "definitions": {
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly: OK"
+            }
+          ],
+          "max_tokens": 2048,
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol_clean",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "visible",
+          "source": "text",
+          "operator": "non_empty"
+        },
+        {
+          "id": "id_prefix",
+          "source": "response",
+          "pointer": "/id",
+          "operator": "regex",
+          "value": "^msg_.+"
+        },
+        {
+          "id": "stop_sequence",
+          "any": [
+            {
+              "id": "no_sequence",
+              "source": "response",
+              "pointer": "/stop_sequence",
+              "operator": "type",
+              "value": "null"
+            },
+            {
+              "id": "matched_sequence",
+              "source": "response",
+              "pointer": "/stop_sequence",
+              "operator": "type",
+              "value": "string"
+            }
+          ]
+        },
+        {
+          "id": "usage",
+          "source": "response",
+          "pointer": "/usage",
+          "operator": "type",
+          "value": "object"
+        },
+        {
+          "id": "no_inference_geo",
+          "source": "response",
+          "pointer": "/usage/inference_geo",
+          "operator": "not_exists"
+        },
+        {
+          "id": "no_output_tokens_extension",
+          "source": "response",
+          "pointer": "/usage/output_tokens_details",
+          "operator": "not_exists"
+        },
+        {
+          "id": "no_openai_completion_details",
+          "source": "response",
+          "pointer": "/usage/completion_tokens_details",
+          "operator": "not_exists"
+        }
+      ]
+    }
+  }
+}

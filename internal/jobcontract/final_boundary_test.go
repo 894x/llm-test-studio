@@ -126,6 +126,7 @@ func completeTaskCapabilities() RunnerCapabilities {
 			FeatureSequenceSteps,
 			FeatureAssertionFailureStatus,
 			FeatureHTTPHeaderEvidence,
+			FeatureExplicitCaseExecution,
 		},
 	}
 }

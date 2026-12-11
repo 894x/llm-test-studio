@@ -27,3 +27,13 @@ func TestEvidenceFeaturesAreNegotiatedForRunsAndComparisons(t *testing.T) {
 		})
 	}
 }
+
+func TestExplicitCaseRequiresRunnerCapability(t *testing.T) {
+	run := preparedRunFixture(t)
+	spec := comparisonSpec(t, 2)
+	spec.Kind, spec.Spec = KindRun, Payload{Run: &run}
+	for _, prepared := range spec.PreparedRuns() {
+		prepared.Snapshot.Entries[0].CaseDefinitions[0].ExecutionMode = domain.CaseExecutionMode("explicit")
+	}
+	assertConfiguredFeatureRequired(t, spec, "explicit_case_execution")
+}

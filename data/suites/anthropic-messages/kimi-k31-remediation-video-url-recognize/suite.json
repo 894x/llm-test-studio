@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "key": "anthropic-messages.kimi-k31-remediation-video-url-recognize",
+  "name": "Kimi K3.1 Pro 渠道整改 · 视频识别与输入用量（支持视频的渠道）",
+  "protocol": "anthropic-messages",
+  "description": "仅用于宣称支持视频的目标渠道。URL 必须指向测试者控制的纯绿色 MP4；每个用例先发纯文本对照，再发同一提示及视频。",
+  "cases": [
+    {
+      "case_id": "a4d71ab6-bf8d-45ed-8d99-cc112c730516"
+    },
+    {
+      "case_id": "361722ba-bde2-4452-b03b-d3f3b6bb068a"
+    }
+  ],
+  "inputs": [
+    {
+      "type": "string",
+      "required": true,
+      "bindings": [
+        {
+          "case_id": "361722ba-bde2-4452-b03b-d3f3b6bb068a",
+          "input": "video_url"
+        }
+      ],
+      "key": "video_url",
+      "label": "纯绿色 MP4 的公开 HTTPS URL"
+    }
+  ]
+}

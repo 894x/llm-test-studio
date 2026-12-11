@@ -1,0 +1,210 @@
+{
+  "schema_version": 3,
+  "id": "887f30ef-9ab0-4c1c-bc18-c028f4de4b8b",
+  "key": "k31.remediation.sse_utf8",
+  "name": "Kimi K3.1 Pro 渠道整改 · 三协议 SSE UTF-8 响应头",
+  "description": "R4.1 · T1/T2。按渠道整改验收口径，仅在目标渠道绑定 kimi-k3.1-pro；不作为所有兼容 API 的通用要求。需要运行器协商 HTTP 响应头证据；未采集判为不可判定。 见 doc/kimi-k31-remediation.md。",
+  "dimension": "protocol",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly: OK"
+            }
+          ],
+          "max_tokens": 2048,
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol_clean",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "completed",
+          "source": "stream.completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "sse_header_evidence",
+          "any": [
+            {
+              "id": "capture_unavailable",
+              "all": [
+                {
+                  "id": "capture_missing",
+                  "source": "requests",
+                  "pointer": "/0/response_headers",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "capture_required",
+                  "source": "requests",
+                  "pointer": "/0/response_headers",
+                  "operator": "exists",
+                  "failure_status": "indeterminate"
+                }
+              ]
+            },
+            {
+              "id": "sse_charset",
+              "source": "requests",
+              "pointer": "/0/response_headers/values/Content-Type/0",
+              "operator": "regex",
+              "value": "(?i)^\\s*text/event-stream\\s*(?:;[^;]*)*;\\s*charset\\s*=\\s*(?:utf-8|\"utf-8\")\\s*(?:;|$)"
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly: OK"
+            }
+          ],
+          "max_tokens": 2048,
+          "stream": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol_clean",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "completed",
+          "source": "stream.completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "sse_header_evidence",
+          "any": [
+            {
+              "id": "capture_unavailable",
+              "all": [
+                {
+                  "id": "capture_missing",
+                  "source": "requests",
+                  "pointer": "/0/response_headers",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "capture_required",
+                  "source": "requests",
+                  "pointer": "/0/response_headers",
+                  "operator": "exists",
+                  "failure_status": "indeterminate"
+                }
+              ]
+            },
+            {
+              "id": "sse_charset",
+              "source": "requests",
+              "pointer": "/0/response_headers/values/Content-Type/0",
+              "operator": "regex",
+              "value": "(?i)^\\s*text/event-stream\\s*(?:;[^;]*)*;\\s*charset\\s*=\\s*(?:utf-8|\"utf-8\")\\s*(?:;|$)"
+            }
+          ]
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Reply with exactly: OK",
+          "max_output_tokens": 2048,
+          "stream": true,
+          "reasoning": {
+            "effort": "low"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol_clean",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "completed",
+          "source": "stream.completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "sse_header_evidence",
+          "any": [
+            {
+              "id": "capture_unavailable",
+              "all": [
+                {
+                  "id": "capture_missing",
+                  "source": "requests",
+                  "pointer": "/0/response_headers",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "capture_required",
+                  "source": "requests",
+                  "pointer": "/0/response_headers",
+                  "operator": "exists",
+                  "failure_status": "indeterminate"
+                }
+              ]
+            },
+            {
+              "id": "sse_charset",
+              "source": "requests",
+              "pointer": "/0/response_headers/values/Content-Type/0",
+              "operator": "regex",
+              "value": "(?i)^\\s*text/event-stream\\s*(?:;[^;]*)*;\\s*charset\\s*=\\s*(?:utf-8|\"utf-8\")\\s*(?:;|$)"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

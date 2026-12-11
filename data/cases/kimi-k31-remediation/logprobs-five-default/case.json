@@ -1,0 +1,144 @@
+{
+  "schema_version": 3,
+  "id": "880aa785-ab7d-45a0-ab5c-f6f139164316",
+  "key": "k31.remediation.logprobs_five_default",
+  "name": "Kimi K3.1 Pro 渠道整改 · top_logprobs=5 · 默认思考",
+  "description": "R1.2 · T1/T2。按渠道整改验收口径，仅在目标渠道绑定 kimi-k3.1-pro；不作为所有兼容 API 的通用要求。 见 doc/kimi-k31-remediation.md。",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "只回复:好"
+            }
+          ],
+          "max_tokens": 1024,
+          "logprobs": true,
+          "top_logprobs": 5
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol_clean",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "visible",
+          "source": "text",
+          "operator": "non_empty"
+        },
+        {
+          "id": "content_logprobs",
+          "source": "response",
+          "pointer": "/choices/0/logprobs/content",
+          "operator": "type",
+          "value": "array"
+        },
+        {
+          "id": "has_logprobs",
+          "source": "response",
+          "pointer": "/choices/0/logprobs/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "all_tokens",
+          "source": "response",
+          "pointer": "/choices/0/logprobs/content",
+          "each": [
+            {
+              "id": "token",
+              "source": "item",
+              "pointer": "/token",
+              "operator": "type",
+              "value": "string"
+            },
+            {
+              "id": "token_present",
+              "source": "item",
+              "pointer": "/token",
+              "operator": "non_empty"
+            },
+            {
+              "id": "logprob",
+              "source": "item",
+              "pointer": "/logprob",
+              "operator": "type",
+              "value": "number"
+            },
+            {
+              "id": "logprob_range",
+              "source": "item",
+              "pointer": "/logprob",
+              "operator": "lte",
+              "value": 0
+            },
+            {
+              "id": "candidate_count_min",
+              "source": "item",
+              "pointer": "/top_logprobs",
+              "operator": "length_gte",
+              "value": 1
+            },
+            {
+              "id": "candidate_count_max",
+              "source": "item",
+              "pointer": "/top_logprobs",
+              "operator": "length_lte",
+              "value": 5
+            },
+            {
+              "id": "all_candidates",
+              "source": "item",
+              "pointer": "/top_logprobs",
+              "each": [
+                {
+                  "id": "candidate_token",
+                  "source": "item",
+                  "pointer": "/token",
+                  "operator": "type",
+                  "value": "string"
+                },
+                {
+                  "id": "candidate_nonempty",
+                  "source": "item",
+                  "pointer": "/token",
+                  "operator": "non_empty"
+                },
+                {
+                  "id": "candidate_logprob",
+                  "source": "item",
+                  "pointer": "/logprob",
+                  "operator": "type",
+                  "value": "number"
+                },
+                {
+                  "id": "candidate_range",
+                  "source": "item",
+                  "pointer": "/logprob",
+                  "operator": "lte",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

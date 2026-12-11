@@ -213,3 +213,27 @@ func TestCLIPreviewUsesInputsAndSeedWithoutNetwork(t *testing.T) {
 		t.Fatal("undeclared input accepted")
 	}
 }
+
+func TestExplicitCaseSelection(t *testing.T) {
+	cases := []CaseDefinition{
+		{ID: "automatic", ExecutionMode: "automatic", Default: true},
+		{ID: "explicit", ExecutionMode: "explicit"},
+		{ID: "manual", ExecutionMode: "manual"},
+		{ID: "disabled", ExecutionMode: "explicit", Disabled: true},
+	}
+	for _, all := range []bool{false, true} {
+		selected, err := SelectCases(cases, nil, all)
+		if err != nil || len(selected) != 1 || selected[0].ID != "automatic" {
+			t.Fatalf("implicit selection all=%t: %+v, %v", all, selected, err)
+		}
+	}
+	selected, err := SelectCases(cases, []string{"explicit"}, false)
+	if err != nil || len(selected) != 1 || selected[0].ID != "explicit" {
+		t.Fatalf("explicit selection: %+v, %v", selected, err)
+	}
+	for _, id := range []string{"manual", "disabled"} {
+		if _, err := SelectCases(cases, []string{id}, false); err == nil {
+			t.Fatalf("%s must not run", id)
+		}
+	}
+}

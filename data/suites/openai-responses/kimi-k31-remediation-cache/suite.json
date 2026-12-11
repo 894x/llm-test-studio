@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "key": "openai-responses.kimi-k31-remediation-cache",
+  "name": "Kimi K3.1 Pro 渠道整改 · 缓存手动复测 · openai-responses",
+  "protocol": "openai-responses",
+  "description": "仅对绑定 kimi-k3.1-pro 的目标渠道运行；会产生 API 费用。见 doc/kimi-k31-remediation.md。",
+  "cases": [
+    {
+      "case_id": "5f93a44f-2b9e-4cb1-8215-a9298d91cb8e"
+    },
+    {
+      "case_id": "f9a4772a-c3df-400c-890c-c507f2f0499e"
+    },
+    {
+      "case_id": "00559f33-a980-4d20-9a76-7dfcba361c60"
+    },
+    {
+      "case_id": "e9f46d3c-f514-4e1d-9570-f8d31c51755c"
+    }
+  ],
+  "inputs": []
+}

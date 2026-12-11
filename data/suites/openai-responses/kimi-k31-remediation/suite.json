@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "key": "openai-responses.kimi-k31-remediation",
+  "name": "Kimi K3.1 Pro 渠道整改 · 短请求验收 · openai-responses",
+  "protocol": "openai-responses",
+  "description": "仅对绑定 kimi-k3.1-pro 的目标渠道运行；会产生 API 费用。见 doc/kimi-k31-remediation.md。",
+  "cases": [
+    {
+      "case_id": "0409395f-f597-49af-b898-c02d99026c9c"
+    },
+    {
+      "case_id": "e6a4da2b-6996-4942-9f64-39d12d9ee69c"
+    },
+    {
+      "case_id": "887f30ef-9ab0-4c1c-bc18-c028f4de4b8b"
+    },
+    {
+      "case_id": "b448d190-4864-4eed-bee5-9b41ae1360d6"
+    }
+  ],
+  "inputs": []
+}

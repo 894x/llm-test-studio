@@ -133,6 +133,7 @@
     "critical": "关键",
     "normal": "普通",
     "policyDisabled": "已停用",
+    "policyExplicit": "显式执行",
     "policyManual": "人工判定",
     "policyDefault": "默认启用",
     "policyAutomatic": "自动"

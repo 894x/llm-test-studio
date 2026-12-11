@@ -1,0 +1,187 @@
+{
+  "schema_version": 3,
+  "id": "064f428a-9fd1-4fc4-bf62-4a5c13b16b19",
+  "key": "k31.remediation.thinking_native_off",
+  "name": "Kimi K3.1 Pro 渠道整改 · thinking.type=disabled 要么生效要么明确拒绝",
+  "description": "R2.1 · T1/T2。按渠道整改验收口径，仅在目标渠道绑定 kimi-k3.1-pro；不作为所有兼容 API 的通用要求。 见 doc/kimi-k31-remediation.md。",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly: OK"
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "thinking_control",
+          "any": [
+            {
+              "id": "accepted_without_reasoning",
+              "all": [
+                {
+                  "id": "http",
+                  "source": "http.status",
+                  "operator": "equals",
+                  "value": 200
+                },
+                {
+                  "id": "protocol_clean",
+                  "source": "issues",
+                  "operator": "length_equals",
+                  "value": 0
+                },
+                {
+                  "id": "visible",
+                  "source": "text",
+                  "operator": "non_empty"
+                },
+                {
+                  "id": "no_visible_reasoning",
+                  "source": "metrics",
+                  "pointer": "/reasoning_visible",
+                  "operator": "equals",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "id": "explicitly_unsupported",
+              "all": [
+                {
+                  "id": "unsupported_http",
+                  "source": "http.status",
+                  "operator": "equals",
+                  "value": 400
+                },
+                {
+                  "id": "error_type",
+                  "source": "response",
+                  "pointer": "/error/type",
+                  "operator": "equals",
+                  "value": "invalid_request_error"
+                },
+                {
+                  "id": "error_message",
+                  "source": "response",
+                  "pointer": "/error/message",
+                  "operator": "regex",
+                  "value": "(?is)(unsupported|not supported|unknown|unrecognized|不支持).*(thinking|template)|(thinking|template).*(unsupported|not supported|unknown|unrecognized|不支持)"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly: OK"
+            }
+          ],
+          "max_tokens": 1024,
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "thinking_control",
+          "any": [
+            {
+              "id": "accepted_without_reasoning",
+              "all": [
+                {
+                  "id": "http",
+                  "source": "http.status",
+                  "operator": "equals",
+                  "value": 200
+                },
+                {
+                  "id": "protocol_clean",
+                  "source": "issues",
+                  "operator": "length_equals",
+                  "value": 0
+                },
+                {
+                  "id": "visible",
+                  "source": "text",
+                  "operator": "non_empty"
+                },
+                {
+                  "id": "no_thinking_blocks",
+                  "source": "response",
+                  "pointer": "/content",
+                  "each": [
+                    {
+                      "id": "visible_block_only",
+                      "source": "item",
+                      "pointer": "/type",
+                      "operator": "not_in",
+                      "value": [
+                        "thinking",
+                        "redacted_thinking"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "explicitly_unsupported",
+              "all": [
+                {
+                  "id": "unsupported_http",
+                  "source": "http.status",
+                  "operator": "equals",
+                  "value": 400
+                },
+                {
+                  "id": "error_type",
+                  "source": "response",
+                  "pointer": "/error/type",
+                  "operator": "equals",
+                  "value": "invalid_request_error"
+                },
+                {
+                  "id": "error_message",
+                  "source": "response",
+                  "pointer": "/error/message",
+                  "operator": "regex",
+                  "value": "(?is)(unsupported|not supported|unknown|unrecognized|不支持).*(thinking|template)|(thinking|template).*(unsupported|not supported|unknown|unrecognized|不支持)"
+                },
+                {
+                  "id": "error_envelope",
+                  "source": "response",
+                  "pointer": "/type",
+                  "operator": "equals",
+                  "value": "error"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

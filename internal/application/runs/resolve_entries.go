@@ -107,7 +107,7 @@ func (service *Preparer) resolveEntries(
 			return nil, ErrNotRunnable
 		}
 		for _, testCase := range definitions {
-			if !testCase.Enabled || testCase.ExecutionMode != domain.CaseExecutionAutomatic || !testCase.SupportsProtocol(plan.Protocol) {
+			if !testCase.Enabled || !testCase.ExecutionMode.Runnable() || !testCase.SupportsProtocol(plan.Protocol) {
 				return nil, fmt.Errorf("%w: Case %s is disabled, nonautomatic or belongs to another protocol", ErrNotRunnable, testCase.Key)
 			}
 			if err := service.caseTypes.Validate(plan.Protocol, testCase.Definitions[plan.Protocol]); err != nil {

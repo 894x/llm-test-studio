@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "id": "92f8db22-51dc-482e-b91c-24e463a76567",
+  "key": "k31.remediation.messages_system_object",
+  "name": "Kimi K3.1 Pro 渠道整改 · Messages system 为对象拒绝",
+  "description": "R1.3 · T1/T2。按渠道整改验收口径，仅在目标渠道绑定 kimi-k3.1-pro；不作为所有兼容 API 的通用要求。 见 doc/kimi-k31-remediation.md。",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "hi"
+            }
+          ],
+          "max_tokens": 32,
+          "system": {
+            "not": "an-object"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "error_type",
+          "source": "response",
+          "pointer": "/error/type",
+          "operator": "equals",
+          "value": "invalid_request_error"
+        },
+        {
+          "id": "error_message",
+          "source": "response",
+          "pointer": "/error/message",
+          "operator": "regex",
+          "value": "\\S"
+        },
+        {
+          "id": "error_envelope",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "error"
+        }
+      ]
+    }
+  }
+}

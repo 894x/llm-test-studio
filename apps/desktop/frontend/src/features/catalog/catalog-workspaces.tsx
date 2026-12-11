@@ -741,6 +741,7 @@ function CasePolicyBadge({ testCase }: { testCase: CatalogTestCase }) {
 function casePolicyKey(testCase: CatalogTestCase): string {
   if (!testCase.enabled) return "cases.policyDisabled"
   if (testCase.execution_mode === "manual") return "cases.policyManual"
+  if (testCase.execution_mode === "explicit") return "cases.policyExplicit"
   if (testCase.default) return "cases.policyDefault"
   return "cases.policyAutomatic"
 }
