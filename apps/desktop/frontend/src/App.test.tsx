@@ -1425,6 +1425,14 @@ describe("desktop run workspace", () => {
     expect(inspector).not.toHaveTextContent("r137")
   })
 
+  it.each(["/", "/#unknown"])("opens Quick Test by default at %s", async url => {
+    window.history.replaceState(null, "", url)
+    render(<App client={desktopClient()} />)
+
+    expect(await screen.findByRole("heading", { name: "功能测试" })).toBeVisible()
+    expect(screen.getByRole("button", { name: "快速测试" })).toHaveAttribute("aria-current", "page")
+  })
+
   it("restores the selected workspace from hash navigation", async () => {
     window.history.replaceState(null, "", "#reports")
     render(<App client={desktopClient()} />)

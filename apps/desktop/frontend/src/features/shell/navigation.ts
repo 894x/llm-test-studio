@@ -16,5 +16,5 @@ export function desktopPageFromHash(hash: string): DesktopPage {
   const candidate = hash.replace(/^#\/?/, "")
   return candidate === "recycle-bin" || DESKTOP_PAGES.some((page) => page.id === candidate)
     ? (candidate as DesktopPage)
-    : "runs"
+    : "quick-test"
 }
