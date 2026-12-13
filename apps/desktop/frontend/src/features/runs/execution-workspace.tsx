@@ -269,7 +269,7 @@ function ExecutionStatus({ row }: { row: ExecutionRow }) {
   const label = row.job ? row.job.execution ? tj(`statuses.${row.job.execution.status}`)
     : tj(`deliveryStates.${row.job.submission!.delivery}`) : t(`status.${row.runs[0].status}`)
   return <Badge variant="outline" className={cn("h-auto min-h-5 max-w-full gap-1.5 rounded-none border-0 px-0 text-left text-[11px] whitespace-normal", STATUS_CLASS[status])}>
-    <span className="status-dot shrink-0" aria-hidden="true" /><span className="min-w-0">{label}</span>
+    <span className="status-dot shrink-0" data-status={status} aria-hidden="true" /><span className="min-w-0">{label}</span>
   </Badge>
 }
 

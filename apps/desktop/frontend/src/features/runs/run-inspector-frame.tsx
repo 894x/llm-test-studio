@@ -15,7 +15,7 @@ export function RunInspectorFrame({ title, id, status, tab, onTabChange, executi
     { value: "failures", content: failures },
     { value: "artifacts", content: artifacts },
   ]
-  return <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+  return <div className="motion-inspector flex min-h-0 min-w-0 flex-1 flex-col">
     <div className="shrink-0 px-4 pb-3 pt-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">

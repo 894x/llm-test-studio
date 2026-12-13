@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next"
 
 import { useTheme, type ColorTheme, type ThemePreference } from "@/app/theme-context"
 import { Button } from "@/components/ui/button"
+import { useSelectionMotion } from "@/components/ui/use-selection-motion"
 import { Separator } from "@/components/ui/separator"
 import {
   DropdownMenu,
@@ -143,6 +144,7 @@ export function DesktopShell({
   const zoom = useInterfaceZoom()
   const windowControls = useWindowControls()
   const navigation = useRef<HTMLElement>(null)
+  useSelectionMotion(navigation, activePage)
 
   useEffect(() => {
     const nav = navigation.current
@@ -157,7 +159,7 @@ export function DesktopShell({
   }, [activePage])
 
   return (
-    <div className="flex h-[calc(100svh/var(--interface-zoom,1))] min-h-0 flex-col overflow-hidden bg-background text-foreground">
+    <div className="desktop-shell flex h-[calc(100svh/var(--interface-zoom,1))] min-h-0 flex-col overflow-hidden bg-background text-foreground">
       <header data-window-drag="true"
         className="flex h-12 shrink-0 items-center bg-background px-4"
         onDoubleClick={event => {
@@ -186,13 +188,14 @@ export function DesktopShell({
             return (
               <Button
                 key={page.id}
+                data-motion-value={page.id}
                 variant="ghost"
                 size="sm"
                 aria-current={active ? "page" : undefined}
                 onClick={() => onNavigate(page.id)}
                 className={cn(
-                  "desktop-nav-button shrink-0 px-2 text-xs font-normal active:not-aria-[haspopup]:translate-y-0",
-                  active && "bg-accent font-medium text-accent-foreground",
+                  "desktop-nav-button motion-choice shrink-0 px-2 text-xs font-normal active:not-aria-[haspopup]:translate-y-0",
+                  active && "font-medium text-accent-foreground",
                 )}
               >
                 {t(page.labelKey)}

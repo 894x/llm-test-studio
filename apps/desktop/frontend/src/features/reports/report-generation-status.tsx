@@ -20,7 +20,7 @@ export function ReportGenerationStatus({ progress, onOpenLogs }: {
         const measurable = item.phase === "building" && item.total > 0
         return (
           <div key={item.run_id} role={failed ? "alert" : "status"} aria-busy={!failed}
-            className="flex min-h-12 min-w-0 items-center gap-3 py-1 text-xs">
+            className="motion-reveal flex min-h-12 min-w-0 items-center gap-3 py-1 text-xs">
             {!failed ? <Spinner className="size-4 shrink-0" /> : null}
             <div className="min-w-0 flex-1">
               <div className={failed ? "text-destructive" : "text-foreground"}>

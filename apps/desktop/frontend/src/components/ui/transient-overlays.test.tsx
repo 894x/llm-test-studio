@@ -105,6 +105,28 @@ it.each(["sheet", "confirmation", "menu", "popover"] as const)("dismisses a cont
   expect(await screen.findByRole(role)).toBeVisible()
 })
 
+it("dismisses an expanded listbox before the sheet and restores focus in order", async () => {
+  const user = userEvent.setup()
+  fixture(<Sheet>
+    <SheetTrigger>Edit</SheetTrigger>
+    <SheetContent>
+      <SheetTitle>Editor</SheetTitle><SheetDescription>Options</SheetDescription>
+      <SearchableSelect aria-label="Choice" value="a" onValueChange={() => {}} options={[{ value: "a", label: "Alpha" }]} />
+    </SheetContent>
+  </Sheet>)
+  const trigger = screen.getByRole("button", { name: "Edit" })
+  await user.click(trigger)
+  const input = await screen.findByRole("combobox")
+  await user.click(input)
+  expect(await screen.findByRole("listbox")).toBeVisible()
+  await user.keyboard("{Escape}")
+  await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
+  expect(input).toHaveFocus()
+  expect(screen.getByRole("dialog")).toBeVisible()
+  await user.keyboard("{Escape}")
+  await waitFor(() => expect(trigger).toHaveFocus())
+})
+
 it.each(["select", "autocomplete"] as const)("closes %s suggestions without clearing the value", async kind => {
   function Field() {
     const [value, setValue] = useState("Alpha")

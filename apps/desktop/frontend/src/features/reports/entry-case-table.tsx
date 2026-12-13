@@ -1,15 +1,13 @@
 import { Fragment, useEffect, useId, useState } from "react"
 import { useTranslation } from "react-i18next"
-import ChevronDownIcon from "lucide-react/dist/esm/icons/chevron-down.mjs"
 import ChevronRightIcon from "lucide-react/dist/esm/icons/chevron-right.mjs"
-import CopyIcon from "lucide-react/dist/esm/icons/copy.mjs"
 import CheckIcon from "lucide-react/dist/esm/icons/check.mjs"
 import XIcon from "lucide-react/dist/esm/icons/x.mjs"
 import EyeIcon from "lucide-react/dist/esm/icons/eye.mjs"
 import CircleHelpIcon from "lucide-react/dist/esm/icons/circle-help.mjs"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
+import { CopyFeedbackIcon } from "@/components/ui/copy-feedback-icon"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -120,7 +118,7 @@ export function EntryCaseTable({
                     <TooltipTrigger asChild><Button type="button" variant="ghost" size="sm"
                       className={`h-auto min-h-7 justify-start py-1 text-left whitespace-nowrap ${exportLayout ? "w-max" : "w-full min-w-0 max-w-full"}`}
                       aria-expanded={open} aria-controls={detailID}>
-                      {open ? <ChevronDownIcon /> : <ChevronRightIcon />}<span className={exportLayout ? undefined : "min-w-0 truncate"}>{caseItem.name}</span>
+                      <ChevronRightIcon className="motion-chevron" /><span className={exportLayout ? undefined : "min-w-0 truncate"}>{caseItem.name}</span>
                     </Button></TooltipTrigger>
                     <TooltipContent className="whitespace-normal [overflow-wrap:anywhere]">{caseItem.name}</TooltipContent>
                   </Tooltip></TooltipProvider>}
@@ -133,7 +131,7 @@ export function EntryCaseTable({
               {columns.map(column => <TableCell key={column.id} className="py-1 text-xs tabular-nums"><CaseColumn caseItem={caseItem} column={column} /></TableCell>)}
               <TableCell className="py-1 pr-3 text-[11px]"><VerificationCounts summary={caseItem.verification} compact /></TableCell>
             </TableRow>
-            {open ? <TableRow id={detailID} className="hover:bg-transparent"><TableCell colSpan={columns.length + 5} className="bg-muted/20 p-3">
+            {open ? <TableRow id={detailID} className="hover:bg-transparent"><TableCell colSpan={columns.length + 5} className="bg-muted/20 p-3" data-case-reveal={exportLayout ? undefined : ""}>
               <div className="mb-2 break-all font-mono text-[10px] text-muted-foreground">{caseItem.key} · {caseItem.case_id}</div>
               <ExecutionDetails results={caseItem.request_results} paginate={paginate} />
             </TableCell></TableRow> : null}
@@ -310,7 +308,7 @@ function AssertionRow({ assertion }: { assertion: AssertionResult }) {
         {children?.length ? <Button type="button" variant="ghost" size="sm"
           className="h-auto min-h-7 max-w-full justify-start px-1 text-left text-xs whitespace-normal"
           aria-expanded={expanded} aria-controls={detailID} onClick={() => setExpanded(open => !open)}>
-          {expanded ? <ChevronDownIcon aria-hidden="true" /> : <ChevronRightIcon aria-hidden="true" />}
+          <ChevronRightIcon aria-hidden="true" className="motion-chevron" />
           <span className="min-w-0 [overflow-wrap:anywhere]">{assertion.id}</span>
         </Button> : <div>{assertion.id}</div>}
         <div className="break-all font-mono text-[10px] text-muted-foreground">{assertion.source}{assertion.pointer} {assertion.operator}</div>
@@ -346,7 +344,7 @@ function JSONEvidence({ label, value, copyable = false }: { label: string; value
         <TooltipProvider delayDuration={250}><Tooltip>
           <TooltipTrigger asChild><Button type="button" variant="ghost" size="icon-sm" aria-label={copyLabel}
             disabled={copyState === "copying"} onClick={() => void copyBody()}>
-            {copyState === "copying" ? <Spinner /> : <CopyIcon />}
+            <CopyFeedbackIcon state={copyState} />
           </Button></TooltipTrigger>
           <TooltipContent>{copyLabel}</TooltipContent>
         </Tooltip></TooltipProvider>

@@ -108,16 +108,19 @@ describe("protocol execution details", () => {
 
     fireEvent.click(button)
     expect(button).toBeDisabled()
+    expect(button.querySelector('[data-slot="spinner"]')).toBeInTheDocument()
     fireEvent.click(button)
     expect(writeText).toHaveBeenCalledOnce()
     rejectWrite(new Error("permission denied"))
     await waitFor(() => expect(within(requestPanel).getByRole("status")).toHaveTextContent("复制失败，请重试"))
     expect(button).toBeEnabled()
+    expect(button.querySelector(".lucide-triangle-alert")).toBeInTheDocument()
     expect(requestPanel).not.toHaveTextContent("permission denied")
 
     writeText.mockResolvedValueOnce()
     fireEvent.click(button)
     await waitFor(() => expect(within(requestPanel).getByRole("status")).toHaveTextContent("已复制"))
+    expect(button.querySelector(".lucide-check")).toBeInTheDocument()
   })
 
   it("preserves latency, token and warmup evidence without inventing missing metrics", () => {

@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "./motion.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -402,7 +403,7 @@
   background: inherit;
 }
 
-.desktop-nav-button:hover {
+.desktop-nav-button:not([aria-current]):hover {
   background: var(--surface-hover);
 }
 
@@ -419,14 +420,6 @@
   width: 17px;
   height: 17px;
   stroke-width: 1.65;
-}
-
-.desktop-nav-button[aria-current="page"] {
-  background: var(--surface-active);
-}
-
-.desktop-nav-button[aria-current="page"]:hover {
-  background: color-mix(in srgb, var(--primary) 22%, var(--background));
 }
 
 .desktop-header-actions button[data-variant="ghost"]:not(:disabled):hover {

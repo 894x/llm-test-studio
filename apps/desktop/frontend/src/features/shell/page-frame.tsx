@@ -85,7 +85,7 @@ export function InspectorHeader({
 }) {
   return (
     <div className="flex min-w-0 items-start justify-between gap-3 px-4 pb-3 pt-4">
-      <div className="min-w-0">
+      <div key={subtitle} className="motion-inspector min-w-0">
         <div className="text-sm font-semibold [overflow-wrap:anywhere]">{title}</div>
         <div className="mt-1 font-mono text-[10px] text-muted-foreground [overflow-wrap:anywhere]">
           {subtitle}

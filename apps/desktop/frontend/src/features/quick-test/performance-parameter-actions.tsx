@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useTranslation } from "react-i18next"
-import CopyIcon from "lucide-react/dist/esm/icons/copy.mjs"
+import { CopyFeedbackIcon } from "@/components/ui/copy-feedback-icon"
 import ClipboardPasteIcon from "lucide-react/dist/esm/icons/clipboard-paste.mjs"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -69,7 +69,8 @@ export function PerformanceParameterActions({ editor, disabled, container }: {
     <div role="group" aria-label={t("share.title")} className="flex shrink-0 items-center justify-end gap-1">
       <Tooltip><TooltipTrigger asChild>
         <Button type="button" variant="ghost" size="icon-sm" aria-label={t("share.copy")} disabled={disabled || !!pending} onClick={() => void perform("copy")}>
-          {pending === "copy" ? <Spinner /> : <CopyIcon />}
+          <CopyFeedbackIcon state={pending === "copy" ? "copying" : feedback?.key === "share.copied" ? "copied"
+            : feedback?.key === "share.copyFailed" ? "error" : "idle"} />
         </Button>
       </TooltipTrigger><TooltipContent>{t("share.copy")}</TooltipContent></Tooltip>
       <Tooltip><TooltipTrigger asChild>
@@ -81,6 +82,6 @@ export function PerformanceParameterActions({ editor, disabled, container }: {
   </TooltipProvider>
   return <>
     {container ? createPortal(buttons, container) : <div className="flex justify-end">{buttons}</div>}
-    {feedback ? <p role={feedback.error ? "alert" : "status"} className={feedback.error ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>{t(feedback.key)}</p> : null}
+    {feedback ? <p role={feedback.error ? "alert" : "status"} className={`motion-reveal text-xs ${feedback.error ? "text-destructive" : "text-muted-foreground"}`}>{t(feedback.key)}</p> : null}
   </>
 }

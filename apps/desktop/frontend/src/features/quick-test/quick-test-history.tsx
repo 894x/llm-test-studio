@@ -144,7 +144,7 @@ export function QuickTestHistory({ items, selectedID, busy, onSelect, onRestore,
                             <span
                               key={segment.key}
                               aria-hidden="true"
-                              className={`h-full shrink-0 ${segment.color} transition-[width] duration-200`}
+                              className={`h-full shrink-0 ${segment.color} transition-[width] duration-(--motion-panel) ease-(--motion-out)`}
                               style={{ width: `${segment.width}%` }}
                             />
                           ))}
@@ -169,7 +169,7 @@ export function QuickTestHistory({ items, selectedID, busy, onSelect, onRestore,
                     ) : !segments && item.detail ? <p className="text-[11px] tabular-nums text-muted-foreground [overflow-wrap:anywhere]">{item.detail}</p> : null}
                   </div>
                 ) : null}
-                {item.protocols && item.id === selectedID ? <ul className="mt-2 space-y-1 text-[11px]">
+                {item.protocols && item.id === selectedID ? <ul className="motion-reveal mt-2 space-y-1 text-[11px]">
                   {item.protocols.map(lane => <li key={lane.protocol} className="flex flex-wrap justify-between gap-x-2">
                     <span>{PROTOCOL_LABELS[lane.protocol]}</span>
                     <span className="text-muted-foreground">

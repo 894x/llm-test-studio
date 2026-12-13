@@ -20,8 +20,9 @@ function AlertDialogContent({ className, onCloseAutoFocus, ...props }: React.Com
   if (dismissed) return null
   return (
     <AlertDialogPrimitive.Portal>
-      <AlertDialogPrimitive.Overlay className="fixed inset-0 z-50 bg-background/80 data-open:animate-in data-closed:animate-out" />
+      <AlertDialogPrimitive.Overlay data-slot="alert-overlay" className="fixed inset-0 z-50 bg-background/80" />
       <AlertDialogPrimitive.Content
+        data-slot="alert-content"
         className={cn("fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border bg-popover p-5 text-popover-foreground shadow-lg", className)}
         {...props}
         onCloseAutoFocus={event => {

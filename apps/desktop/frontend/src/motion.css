@@ -1,0 +1,173 @@
+:root {
+  --motion-fast: 160ms;
+  --motion-enter: 190ms;
+  --motion-panel: 220ms;
+  --motion-out: cubic-bezier(.2, .8, .2, 1);
+  --motion-settle: cubic-bezier(.22, 1.12, .36, 1);
+}
+
+/* Keep the selected surface attached to the actual button at rest. */
+.motion-choice {
+  position: relative;
+  isolation: isolate;
+}
+
+.motion-choice:is([aria-current="page"], [aria-checked="true"]) {
+  background: transparent;
+}
+
+.motion-choice:is([aria-current="page"], [aria-checked="true"])::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--surface-active);
+  transition: background-color var(--motion-fast);
+}
+
+.motion-choice:hover::before {
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+.motion-chevron {
+  transition: rotate var(--motion-enter) var(--motion-settle);
+}
+
+[aria-expanded="true"] > .motion-chevron {
+  rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-choice[data-sliding]::before,
+  [data-slot="tabs-list"][data-variant="line"] > [data-sliding]::after {
+    transform-origin: left;
+    animation: selection-travel var(--motion-panel) var(--motion-settle);
+  }
+
+  /* Never transform the workspace or scroll owner. This keeps sticky cells,
+     fixed popups and the coordinates used for focus restoration stable. */
+  .desktop-shell > :is(main, section),
+  .desktop-shell > [data-quick-test-mode] main,
+  [data-case-reveal],
+  [data-slot="tabs-content"][data-state="active"],
+  [data-slot="tabs"] > [data-slot="scroll-area"],
+  .motion-content,
+  .motion-inspector {
+    animation: content-arrive var(--motion-enter) var(--motion-out);
+  }
+
+  .motion-reveal,
+  [data-slot="field-error"],
+  [data-slot="alert"] {
+    --from-x: 0px;
+    --from-y: 4px;
+    animation: surface-enter var(--motion-enter) var(--motion-out);
+  }
+
+  [data-slot="checkbox-indicator"] path,
+  [data-slot="dropdown-menu-checkbox-item-indicator"] path,
+  [data-slot="dropdown-menu-radio-item-indicator"] path,
+  .motion-check path {
+    stroke-dasharray: 28;
+    animation: check-draw var(--motion-panel) var(--motion-out);
+  }
+
+  [data-slot="radio-group-indicator"] {
+    animation: dot-arrive var(--motion-enter) var(--motion-settle);
+  }
+
+  .status-dot:is([data-status="running"], [data-status="draining"]) {
+    animation: status-breathe 1.8s ease-in-out infinite;
+  }
+
+  :is([data-slot="select-trigger"], [data-slot="autocomplete-trigger"]) > svg {
+    transition: rotate var(--motion-enter) var(--motion-settle);
+  }
+
+  :is([data-slot="select-trigger"], [data-slot="autocomplete-trigger"])[data-popup-open] > svg {
+    rotate: 180deg;
+  }
+
+  /* A floating surface starts on the edge nearest its anchor. Leave the
+     positioner and individual translate used for centering untouched. */
+  :is([data-slot="popover-content"], [data-slot="dropdown-menu-content"],
+      [data-slot="dropdown-menu-sub-content"], [data-slot="tooltip-content"],
+      [data-slot="select-content"], [data-slot="autocomplete-content"]) {
+    --travel: 4px;
+    --enter-time: var(--motion-fast);
+  }
+
+  [data-slot="sheet-content"] {
+    --travel: 20px;
+    --enter-time: var(--motion-panel);
+  }
+
+  :is([data-slot="sheet-content"], [data-slot="popover-content"],
+      [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"],
+      [data-slot="tooltip-content"], [data-slot="select-content"], [data-slot="autocomplete-content"]) {
+    --from-x: 0px;
+    --from-y: 0px;
+
+    &[data-side="right"] { --from-x: var(--travel); }
+    &[data-side="left"] { --from-x: calc(-1 * var(--travel)); }
+    &[data-side="bottom"] { --from-y: var(--travel); }
+    &[data-side="top"] { --from-y: calc(-1 * var(--travel)); }
+    &[data-side="center"] { --from-y: 5px; }
+  }
+
+  :is([data-slot="sheet-overlay"], [data-slot="alert-overlay"]) {
+    --from-y: 0px;
+  }
+
+  :is([data-slot="sheet-overlay"], [data-slot="alert-overlay"],
+      [data-slot="sheet-content"], [data-slot="alert-content"],
+      [data-slot="popover-content"], [data-slot="dropdown-menu-content"],
+      [data-slot="dropdown-menu-sub-content"], [data-slot="tooltip-content"]) {
+    animation: surface-enter var(--enter-time, var(--motion-enter)) var(--motion-out);
+
+    &[data-state="closed"] {
+      animation: surface-exit var(--motion-fast) ease-in;
+      pointer-events: none;
+    }
+  }
+
+  :is([data-slot="select-content"], [data-slot="autocomplete-content"]) {
+    transition: opacity var(--motion-fast), transform var(--motion-fast) var(--motion-out);
+    &[data-starting-style], &[data-ending-style] {
+      opacity: 0;
+      transform: translate(var(--from-x), var(--from-y));
+    }
+  }
+}
+
+@keyframes selection-travel {
+  from { transform: translateX(var(--selection-dx)) scaleX(var(--selection-ratio)); }
+  to { transform: translateX(0) scaleX(1); }
+}
+
+@keyframes content-arrive {
+  from { opacity: .55; }
+}
+
+@keyframes surface-enter {
+  from { opacity: 0; transform: translate(var(--from-x, 0px), var(--from-y, 5px)); }
+}
+
+@keyframes surface-exit {
+  to { opacity: 0; transform: translate(var(--from-x, 0px), var(--from-y, 5px)); }
+}
+
+@keyframes check-draw {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes dot-arrive {
+  from { opacity: 0; transform: translateY(2px); }
+}
+
+@keyframes status-breathe {
+  50% { opacity: .45; }
+}

@@ -136,7 +136,9 @@ export function QuickTaskWorkspace(props: QuickTaskWorkspaceProps) {
     setMode(next)
     if (next === "functional" || next === "performance") setConnectionMode(next)
   }
-  const modeControl = <QuickTestModeSwitch mode={mode} onChange={changeMode} onReady={focusModeControl} />
+  // Each retained workspace renders its own copy of the same mode control.
+  const previousMode = useRef<string>(undefined)
+  const modeControl = <QuickTestModeSwitch mode={mode} previousMode={previousMode} onChange={changeMode} onReady={focusModeControl} />
   const connectionActive = mode === "functional" || mode === "performance"
   return <>
     <div hidden={!connectionActive} data-quick-test-mode className="flex min-h-0 min-w-0 flex-1 flex-col [&[hidden]]:hidden">
@@ -1042,7 +1044,7 @@ function QuickTaskContent({
                       ) : null)}
                   </TaskField>
                   </div>
-                  <form hidden={mode !== "functional"} onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
+                  <form hidden={mode !== "functional"} onSubmit={(event) => void submit(event)} noValidate className="motion-content space-y-4">
                   <fieldset disabled={busy} className="@container/quick-task-parameters min-w-0 space-y-3">
                     <legend className="mb-3 text-xs font-medium">{t("task.parameters")}</legend>
                     <div className="grid min-w-0 grid-cols-1 items-start gap-3 @xs/quick-task-parameters:grid-cols-2 @md/quick-task-parameters:grid-cols-3">
@@ -1147,7 +1149,7 @@ function QuickTaskContent({
                     </TooltipTrigger><TooltipContent>{t(pending === "start" ? "task.starting" : comparing ? "protocolComparison.start" : "task.start")}</TooltipContent></Tooltip></TooltipProvider>
                   </div>
                   </form>
-                  <div hidden={mode !== "performance"}>
+                  <div hidden={mode !== "performance"} className="motion-content">
                     <RetainedWorkspace active={mode === "performance"} fallback={<p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Spinner />{t("performance.loading")}</p>}>
                     {isQuickPerformanceProtocol(performanceConnection.protocol) ? <QuickPerformancePanel
                       key={performanceFormRevision} plans={catalog.plans}
