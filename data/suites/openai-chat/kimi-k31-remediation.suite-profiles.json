@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "protocol": "openai-chat",
+  "profiles": [
+    {
+      "directory": "kimi-k31-remediation",
+      "schema_version": 1,
+      "key": "openai-chat.kimi-k31-remediation",
+      "name": "Kimi K3.1 Pro 渠道整改 · 短请求验收 · openai-chat",
+      "protocol": "openai-chat",
+      "description": "仅对绑定 kimi-k3.1-pro 的目标渠道运行；会产生 API 费用。见 doc/kimi-k31-remediation.md。",
+      "cases": [
+        {
+          "case_id": "880aa785-ab7d-45a0-ab5c-f6f139164316"
+        },
+        {
+          "case_id": "ca46144e-ec2f-4d3f-a70c-46a02dbcb340"
+        },
+        {
+          "case_id": "21cad709-6f06-404e-a264-709258f7f0fc"
+        },
+        {
+          "case_id": "0cb6cc2f-a2da-4ba0-a84e-c39a09634446"
+        },
+        {
+          "case_id": "f48c584a-9d02-4a30-91d5-2c54e53c6b4e"
+        },
+        {
+          "case_id": "064f428a-9fd1-4fc4-bf62-4a5c13b16b19"
+        },
+        {
+          "case_id": "887f30ef-9ab0-4c1c-bc18-c028f4de4b8b"
+        },
+        {
+          "case_id": "1c8d8046-be58-4eb4-8358-298708985ddf"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "kimi-k31-remediation-context",
+      "schema_version": 1,
+      "key": "openai-chat.kimi-k31-remediation-context",
+      "name": "Kimi K3.1 Pro 渠道整改 · 1M 上下文手动观察 · openai-chat",
+      "protocol": "openai-chat",
+      "description": "仅对绑定 kimi-k3.1-pro 的目标渠道运行；会产生 API 费用。见 doc/kimi-k31-remediation.md。",
+      "cases": [
+        {
+          "case_id": "d8b12d56-bb93-46dd-9632-81cba59be69e"
+        },
+        {
+          "case_id": "8c3a2982-9d3b-461a-b843-06a868c85b58"
+        }
+      ],
+      "inputs": [
+        {
+          "type": "string",
+          "required": true,
+          "bindings": [
+            {
+              "case_id": "d8b12d56-bb93-46dd-9632-81cba59be69e",
+              "input": "prompt_near"
+            }
+          ],
+          "key": "prompt_near",
+          "label": "窗内合成文本（服务端计数）"
+        },
+        {
+          "type": "string",
+          "required": true,
+          "bindings": [
+            {
+              "case_id": "8c3a2982-9d3b-461a-b843-06a868c85b58",
+              "input": "prompt_over"
+            }
+          ],
+          "key": "prompt_over",
+          "label": "越窗合成文本（服务端计数）"
+        }
+      ]
+    }
+  ]
+}

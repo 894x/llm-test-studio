@@ -1129,3 +1129,37 @@ func containsRunStatus(statuses []domain.RunStatus, target domain.RunStatus) boo
 	}
 	return false
 }
+
+func TestStartRunAcceptsExplicitCases(t *testing.T) {
+	fixture := newRunFixture(t)
+	fixture.testCase.ExecutionMode = domain.CaseExecutionExplicit
+	fixture.testCase.Default = false
+	repository := &fakeRepository{fixture: fixture}
+	store := credentials.NewMemoryStore()
+	storeRef, _ := credentials.StoreRefFromCredential(fixture.credential)
+	if err := store.Set(t.Context(), storeRef, []byte("test-secret")); err != nil {
+		t.Fatal(err)
+	}
+	executor := &controlledExecutor{entered: make(chan runs.ExecutionRequest, 1), release: make(chan struct{})}
+	service, err := runs.New(runs.Dependencies{
+		Repository: repository, Credentials: store, Executor: executor,
+		Clock: &stepClock{next: fixture.now}, Environment: func() domain.EnvironmentSnapshot { return fixture.environment },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer service.Close()
+	if err := startFixtureRun(service, t.Context(), fixture); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case request := <-executor.entered:
+		close(executor.release)
+		if len(request.Cases) != 1 || request.Cases[0].ExecutionMode != domain.CaseExecutionExplicit {
+			t.Fatal("explicit Case was not scheduled")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("explicit Case did not reach executor")
+	}
+	waitForStatus(t, repository, domain.RunCompleted)
+}

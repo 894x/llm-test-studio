@@ -1,0 +1,141 @@
+{
+  "schema_version": 3,
+  "id": "b3955517-d42b-4c39-b6fd-2071052139a0",
+  "key": "k31.remediation.messages_block_ttl_plain",
+  "name": "Kimi K3.1 Pro 渠道整改 · Messages 块级 1h TTL · 非流式",
+  "description": "R4.4 · T3。按渠道整改验收口径，仅在目标渠道绑定 kimi-k3.1-pro；不作为所有兼容 API 的通用要求。 见 doc/kimi-k31-remediation.md。",
+  "dimension": "cache",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "explicit",
+  "definitions": {
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "system": [
+            {
+              "type": "text",
+              "text": {
+                "$generate": "concat",
+                "parts": [
+                  {
+                    "$generate": "random_text",
+                    "length": 64,
+                    "alphabet": "0123456789abcdef"
+                  },
+                  " KIMI_CACHE_TTL_1h_6m_anthropic-messages_False",
+                  "\n",
+                  {
+                    "$generate": "repeat",
+                    "text": "缓存测试资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu. 每次请求保持资料和顺序一致。\n",
+                    "count": 128
+                  }
+                ]
+              },
+              "cache_control": {
+                "type": "ephemeral",
+                "ttl": "1h"
+              }
+            }
+          ],
+          "messages": [
+            {
+              "role": "user",
+              "content": "只回答 OK。"
+            }
+          ],
+          "max_tokens": 2048,
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "cold_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "delayed_http",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol_clean",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "cold_1h_write",
+          "source": "requests",
+          "pointer": "/0/response/usage/cache_creation/ephemeral_1h_input_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "cold_no_5m_write",
+          "source": "requests",
+          "pointer": "/0/response/usage/cache_creation/ephemeral_5m_input_tokens",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "delayed_hit",
+          "source": "requests",
+          "pointer": "/1/response/usage/cache_read_input_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "same_prefix_hit",
+          "source": "requests",
+          "pointer": "/1/response/usage/cache_read_input_tokens",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/usage/cache_creation/ephemeral_1h_input_tokens"
+          }
+        },
+        {
+          "id": "identical_payload",
+          "source": "requests",
+          "pointer": "/1/request_body",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/request_body"
+          }
+        },
+        {
+          "id": "six_minutes",
+          "source": "requests",
+          "pointer": "/1/metrics/sequence_wait_ms",
+          "operator": "gte",
+          "value": 360000
+        },
+        {
+          "id": "two_requests",
+          "source": "requests",
+          "operator": "length_equals",
+          "value": 2
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "read",
+            "reuse_request_from": "initial",
+            "delay_ms": 360000
+          }
+        ]
+      }
+    }
+  }
+}

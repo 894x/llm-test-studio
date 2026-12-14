@@ -133,6 +133,7 @@
     "critical": "Critical",
     "normal": "Normal",
     "policyDisabled": "Disabled",
+    "policyExplicit": "Explicit execution",
     "policyManual": "Manual review",
     "policyDefault": "Enabled by default",
     "policyAutomatic": "Automatic"

@@ -1,0 +1,104 @@
+{
+  "schema_version": 3,
+  "id": "b26ed240-7614-4d9d-8b42-7f69c2bf3d6b",
+  "key": "k31.remediation.messages_thinking_signature",
+  "name": "Kimi K3.1 Pro 渠道整改 · Messages 思考流签名",
+  "description": "R4.1 · T1/T2。按渠道整改验收口径，仅在目标渠道绑定 kimi-k3.1-pro；不作为所有兼容 API 的通用要求。明确请求带思考的流式响应，要求真实的非空 signature_delta 及合并后签名。 见 doc/kimi-k31-remediation.md。",
+  "dimension": "protocol",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "计算 17×23，简短回答结果。"
+            }
+          ],
+          "max_tokens": 2048,
+          "stream": true,
+          "thinking": {
+            "type": "enabled",
+            "budget_tokens": 1024
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol_clean",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "completed",
+          "source": "stream.completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "signature_event",
+          "source": "requests",
+          "pointer": "/0/events",
+          "operator": "",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "delta_event",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "content_block_delta"
+            },
+            {
+              "id": "signature_type",
+              "source": "item",
+              "pointer": "/delta/type",
+              "operator": "equals",
+              "value": "signature_delta"
+            },
+            {
+              "id": "signature_payload",
+              "source": "item",
+              "pointer": "/delta/signature",
+              "operator": "non_empty"
+            }
+          ]
+        },
+        {
+          "id": "signed_thinking",
+          "source": "response",
+          "pointer": "/content",
+          "operator": "",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "thinking_block_type",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "thinking"
+            },
+            {
+              "id": "merged_signature",
+              "source": "item",
+              "pointer": "/signature",
+              "operator": "non_empty"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

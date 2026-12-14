@@ -6,7 +6,7 @@ import { isProtocol, type ProtocolID } from "./protocols"
 export type CatalogProtocol = ProtocolID
 export type CatalogLoadMode = "single" | "fixed_concurrency" | "open_loop"
 export type CatalogCaseSeverity = "normal" | "critical"
-export type CatalogCaseExecutionMode = "automatic" | "manual"
+export type CatalogCaseExecutionMode = "automatic" | "manual" | "explicit"
 
 export interface CatalogCaseTypeDescriptor {
   type: string
@@ -562,7 +562,7 @@ function isCaseSeverity(value: unknown): value is CatalogCaseSeverity {
 }
 
 function isCaseExecutionMode(value: unknown): value is CatalogCaseExecutionMode {
-  return value === "automatic" || value === "manual"
+  return value === "automatic" || value === "manual" || value === "explicit"
 }
 
 function isSafeCaseKey(value: unknown): value is string {

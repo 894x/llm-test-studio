@@ -1,0 +1,77 @@
+{
+  "schema_version": 3,
+  "id": "4d295e0b-6326-4030-8f82-b6479c1ea963",
+  "key": "k31.remediation.messages_video_url",
+  "name": "Kimi K3.1 Pro 渠道整改 · Messages 视频 url 明确拒绝",
+  "description": "R3.1 · T2。按渠道整改验收口径，仅在目标渠道绑定 kimi-k3.1-pro；不作为所有兼容 API 的通用要求。复核附件的不支持策略；200（含静默丢块）不算通过。 见 doc/kimi-k31-remediation.md。",
+  "dimension": "multimodal",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "explicit",
+  "definitions": {
+    "anthropic-messages": {
+      "inputs": {
+        "video_url": {
+          "type": "string",
+          "required": true,
+          "description": "输入测试者控制且目标网关可访问的 HTTPS MP4 URL；不要使用私网或带秘密的链接。"
+        }
+      },
+      "request": {
+        "body": {
+          "max_tokens": 1024,
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "video",
+                  "source": {
+                    "type": "url",
+                    "url": {
+                      "$input": "video_url"
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "简要描述视频内容。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "error_type",
+          "source": "response",
+          "pointer": "/error/type",
+          "operator": "equals",
+          "value": "invalid_request_error"
+        },
+        {
+          "id": "error_message",
+          "source": "response",
+          "pointer": "/error/message",
+          "operator": "regex",
+          "value": "(?is)(?:unsupported|not supported|不支持).*(?:video|视频)|(?:video|视频).*(?:unsupported|not supported|不支持)"
+        },
+        {
+          "id": "error_envelope",
+          "source": "response",
+          "pointer": "/type",
+          "operator": "equals",
+          "value": "error"
+        }
+      ]
+    }
+  }
+}
