@@ -3,7 +3,8 @@ package performanceplans
 
 import "embed"
 
-// Bundle contains current-format authored plans, read without importing user data.
+// Bundle lists current presets at the root. Published IDs under compatibility/
+// remain available for direct lookup without appearing in the picker.
 //
-//go:embed *.json
+//go:embed *.json compatibility/*.json
 var Bundle embed.FS

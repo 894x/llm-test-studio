@@ -83,6 +83,25 @@ func TestNormalPerformancePromptUsesBoundedAllocations(t *testing.T) {
 	}
 }
 
+func TestSharedTokenBudgetFitsFullOpenLoopWindow(t *testing.T) {
+	if got := sharedPerformanceInputTokenBudget.capacity; got != 8_000_000 {
+		t.Fatalf("shared input budget = %d", got)
+	}
+	budget := newPerformanceTokenBudget(sharedPerformanceInputTokenBudget.capacity)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	for range MaxPerformanceInFlight {
+		release, err := budget.acquire(ctx, 4000)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer release()
+	}
+	if budget.used != budget.capacity {
+		t.Fatalf("used %d of %d tokens", budget.used, budget.capacity)
+	}
+}
+
 func TestPerformanceTokenBudgetBlocksReleasesAndHonorsCancellation(t *testing.T) {
 	budget := newPerformanceTokenBudget(10)
 	cancelledContext, cancelImmediately := context.WithCancel(context.Background())

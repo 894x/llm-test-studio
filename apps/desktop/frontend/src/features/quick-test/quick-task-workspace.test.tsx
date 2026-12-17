@@ -399,6 +399,29 @@ describe("Suite quick task workspace", () => {
     expect(actions.launchJob).not.toHaveBeenCalled()
   })
 
+  it("offers six rate presets and submits a single repeated prompt for the cached run", async () => {
+    const user = userEvent.setup()
+    const actions = setup({ ...createTaskDraft(null), base_url: "https://example.test", api_key: "temporary-key", model: "model" })
+    actions.launchJob.mockRejectedValue(new Error("fixture only"))
+    await toggleQuickTestMode(user)
+    await user.click(screen.getByRole("combobox", { name: "测试任务" }))
+    for (const cache of ["无缓存", "有缓存"]) {
+      for (const rate of [20, 40, 80]) {
+        expect(screen.getByRole("option", { name: `${cache} · ${rate} RPS` })).toBeInTheDocument()
+      }
+    }
+    expect(screen.queryByRole("option", { name: /输入 Token 阶梯/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("option", { name: "有缓存 · 80 RPS" }))
+    expect(screen.getByRole("checkbox", { name: "随机输入" })).not.toBeChecked()
+    await user.click(screen.getByRole("button", { name: "开始性能测试" }))
+    expect(actions.launchJob).toHaveBeenCalledWith(performanceLaunch(expect.objectContaining({
+      load_mode: "open_loop", workload_mode: "fixed", random_input: false, shared_prefix_tokens: 0,
+      rate_per_second: 80, duration_ms: 30_000, request_count: 2400, input_tokens: 4000, output_tokens: 500,
+      ramp_duration_ms: 15_000, warmup_requests: 5, max_in_flight: 2000,
+    })))
+    await screen.findAllByText(/性能测试暂不可用/)
+  })
+
   it("uses performance plans as tasks and keeps temporary parameter edits local", async () => {
     const user = userEvent.setup()
     const plan = FIXTURE_CATALOG.plans.find(item => item.protocol === "openai-chat" && item.performance?.random_input)!

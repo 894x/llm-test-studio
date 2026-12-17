@@ -1,0 +1,63 @@
+{
+  "file_schema_version": 2,
+  "id": "910c1607-befb-44aa-bbd2-74267b376cfd",
+  "revision": 1,
+  "created_at": "2026-12-17T00:00:01Z",
+  "updated_at": "2026-12-17T00:00:01Z",
+  "name": "无缓存 · 40 RPS",
+  "protocol": "openai-responses",
+  "seed": 1,
+  "entries": [
+    {
+      "entry_id": "fd5bbd87-3b3f-4f7a-b615-6104ab5d3d43",
+      "name": "无缓存 · 40 RPS",
+      "on_failure": "continue",
+      "target_kind": "performance",
+      "target_id": "fd5bbd87-3b3f-4f7a-b615-6104ab5d3d43",
+      "performance": {
+        "load_mode": "open_loop",
+        "arrival_pattern": "constant",
+        "workload_mode": "fixed",
+        "random_input": true,
+        "request_count": 1200,
+        "duration_ms": 30000,
+        "concurrency": 0,
+        "rate_per_second": 40,
+        "max_in_flight": 2000,
+        "timeout_ms": 120000,
+        "input_tokens": 4000,
+        "output_tokens": 500,
+        "random_seed": 0,
+        "warmup_requests": 0,
+        "ramp_duration_ms": 0,
+        "ramp_request_cap": 0,
+        "slice_duration_ms": 5000,
+        "slo_ttft_ms": 0,
+        "slo_tpot_ms": 0,
+        "slo_e2e_ms": 0,
+        "slo_target_percent": 0,
+        "capacity_enabled": false,
+        "capacity_start": 0,
+        "capacity_step": 0,
+        "input_tokens_stddev": 0,
+        "output_tokens_stddev": 0,
+        "shared_prefix_tokens": 0
+      },
+      "parameters": {},
+      "warmup_count": 0,
+      "settings": {},
+      "load": {
+        "mode": "open_loop",
+        "concurrency": 1,
+        "request_count": 1200,
+        "rate_per_second": 40,
+        "duration_ms": 30000,
+        "request_timeout_ms": 120000
+      },
+      "sla": {
+        "thresholds": {}
+      }
+    }
+  ],
+  "schema_version": 1
+}

@@ -3,8 +3,10 @@ package plancatalog
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -59,6 +61,88 @@ func TestBuiltinPerformancePlansShareTheCatalogWithoutWritingUserFiles(t *testin
 	all, err := service.ListDocuments(ctx)
 	if err != nil || len(all) != 22 {
 		t.Fatalf("merged plans = %d, %v", len(all), err)
+	}
+}
+
+func TestBuiltinRatePresets(t *testing.T) {
+	service, err := New(filepath.Join(t.TempDir(), "plans"), WithBuiltin(performanceplans.Bundle))
+	if err != nil {
+		t.Fatal(err)
+	}
+	plans, err := service.List(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, protocol := range []domain.Protocol{"openai-chat", "openai-responses", "anthropic-messages"} {
+		expected := map[string]domain.PerformancePlanProfile{}
+		for _, target := range []struct {
+			label           string
+			rate            float64
+			duration, count uint64
+		}{
+			{label: "20 RPS", rate: 20, duration: 60_000, count: 1200},
+			{label: "40 RPS", rate: 40, duration: 30_000, count: 1200},
+			{label: "80 RPS", rate: 80, duration: 30_000, count: 2400},
+		} {
+			profile := domain.PerformancePlanProfile{
+				LoadMode: domain.LoadOpenLoop, ArrivalPattern: "constant", WorkloadMode: "fixed",
+				RandomInput: true, InputTokens: 4000, OutputTokens: 500,
+				RatePerSecond: target.rate, DurationMS: target.duration, RequestCount: target.count,
+				MaxInFlight: 2000, TimeoutMS: 120_000, SliceDurationMS: 5000,
+			}
+			expected["无缓存 · "+target.label] = profile
+			profile.RandomInput = false
+			profile.WarmupRequests = 5
+			profile.RampDurationMS = 15_000
+			expected["有缓存 · "+target.label] = profile
+		}
+		for _, plan := range plans {
+			if plan.Protocol != protocol || len(plan.Entries) != 1 {
+				continue
+			}
+			entry := plan.Entries[0]
+			want, ok := expected[plan.Name]
+			if !ok || entry.Performance == nil {
+				t.Fatalf("unexpected or duplicate preset %s/%s", protocol, plan.Name)
+			}
+			if *entry.Performance != want || entry.Load != want.LoadProfile() {
+				t.Fatalf("wrong profile or load summary for %s/%s: %+v", protocol, plan.Name, entry)
+			}
+			channel := domain.ChannelSnapshot{
+				Protocol: protocol, BaseURL: "https://example.test", UpstreamModelName: "test-model",
+			}
+			if _, err := quicktest.PreparePlanEntry(entry.EntryID, channel, *entry.Performance); err != nil {
+				t.Fatalf("prepare %s/%s: %v", protocol, plan.Name, err)
+			}
+			delete(expected, plan.Name)
+		}
+		if len(expected) != 0 {
+			t.Fatalf("missing %s presets: %v", protocol, expected)
+		}
+	}
+}
+
+func TestRetiredPerformancePresetsRemainReadOnlyByID(t *testing.T) {
+	service, err := New(filepath.Join(t.TempDir(), "plans"), WithBuiltin(performanceplans.Bundle))
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := fs.Glob(performanceplans.Bundle, "compatibility/*.json")
+	if err != nil || len(files) != 18 {
+		t.Fatalf("retired presets = %d, %v", len(files), err)
+	}
+	for _, file := range files {
+		id := strings.TrimSuffix(filepath.Base(file), ".json")
+		plan, err := service.Get(t.Context(), id)
+		if err != nil || !plan.Builtin {
+			t.Fatalf("lookup retired preset %s: %v", id, err)
+		}
+		if err := service.Delete(t.Context(), id, plan.Revision); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("delete retired preset %s: %v", id, err)
+		}
+	}
+	if count, err := service.Count(t.Context()); err != nil || count != 21 {
+		t.Fatalf("visible plans = %d, %v", count, err)
 	}
 }
 

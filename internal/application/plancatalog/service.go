@@ -122,9 +122,14 @@ func (document Document) Validate() error {
 	return document.Plan.Validate()
 }
 
+type builtinPlan struct {
+	document Document
+	retired  bool
+}
+
 type Service struct {
 	cache    fileconfig.ParsedCache[Document]
-	builtin  map[string]Document
+	builtin  map[string]builtinPlan
 	defaults map[string]Document
 	root     string
 	lockPath string
@@ -133,18 +138,27 @@ type Service struct {
 
 type Option func(*Service) error
 
-// WithBuiltin adds immutable authored plans to the same catalog as user plans.
+type bundleKind int
+
+const (
+	builtinBundle bundleKind = iota
+	defaultBundle
+	retiredBundle
+)
+
+// WithBuiltin registers immutable plans. The compatibility directory reserves
+// published IDs for direct lookup without listing them as selectable plans.
 func WithBuiltin(bundle fs.FS) Option {
-	return withBundle(bundle, false)
+	return withBundle(bundle, builtinBundle)
 }
 
 // WithDefaults supplies file-authored defaults while preserving user documents
 // with the same identity. Existing performance presets keep their reserved IDs.
 func WithDefaults(bundle fs.FS) Option {
-	return withBundle(bundle, true)
+	return withBundle(bundle, defaultBundle)
 }
 
-func withBundle(bundle fs.FS, overridable bool) Option {
+func withBundle(bundle fs.FS, kind bundleKind) Option {
 	return func(service *Service) error {
 		if bundle == nil {
 			return ErrInvalid
@@ -154,6 +168,17 @@ func withBundle(bundle fs.FS, overridable bool) Option {
 			return fmt.Errorf("read built-in plans: %w", err)
 		}
 		for _, entry := range entries {
+			isCompatibilityDir := entry.IsDir() && entry.Name() == "compatibility"
+			if kind == builtinBundle && isCompatibilityDir {
+				retired, err := fs.Sub(bundle, entry.Name())
+				if err != nil {
+					return err
+				}
+				if err := withBundle(retired, retiredBundle)(service); err != nil {
+					return err
+				}
+				continue
+			}
 			if entry.IsDir() || filepath.Ext(entry.Name()) != ".json" {
 				continue
 			}
@@ -173,11 +198,11 @@ func withBundle(bundle fs.FS, overridable bool) Option {
 			if _, duplicate := service.defaults[id]; duplicate {
 				return fmt.Errorf("%w: duplicate default plan %q", ErrCorrupt, id)
 			}
-			if overridable {
+			if kind == defaultBundle {
 				service.defaults[id] = document
 				continue
 			}
-			service.builtin[id] = document
+			service.builtin[id] = builtinPlan{document: document, retired: kind == retiredBundle}
 		}
 		return nil
 	}
@@ -190,7 +215,7 @@ func New(root string, options ...Option) (*Service, error) {
 	root = filepath.Clean(root)
 	service := &Service{
 		root: root, lockPath: root + ".lock",
-		builtin: map[string]Document{}, defaults: map[string]Document{},
+		builtin: map[string]builtinPlan{}, defaults: map[string]Document{},
 	}
 	for _, option := range options {
 		if err := option(service); err != nil {
@@ -380,8 +405,10 @@ func (service *Service) loadAllProjected(ctx context.Context, project func(Docum
 	}
 	documents := make([]Document, 0, len(entries))
 	seen := make(map[string]struct{}, len(entries)+len(service.builtin))
-	for id, document := range service.builtin {
-		documents = append(documents, project(document))
+	for id, builtin := range service.builtin {
+		if !builtin.retired {
+			documents = append(documents, project(builtin.document))
+		}
 		seen[id] = struct{}{}
 	}
 	for _, entry := range entries {
@@ -436,11 +463,11 @@ func (service *Service) loadOneProjected(ctx context.Context, id string, project
 	if err := ctx.Err(); err != nil {
 		return Document{}, err
 	}
-	if document, builtin := service.builtin[id]; builtin {
+	if builtin, ok := service.builtin[id]; ok {
 		if _, err := os.Lstat(service.path(id)); !errors.Is(err, os.ErrNotExist) {
 			return Document{}, fmt.Errorf("%w: built-in plan id %q is reserved", ErrCorrupt, id)
 		}
-		return project(document), nil
+		return project(builtin.document), nil
 	}
 	raw, err := os.ReadFile(service.path(id))
 	if errors.Is(err, os.ErrNotExist) {

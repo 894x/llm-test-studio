@@ -165,7 +165,7 @@ describe("current protocol catalog editors", () => {
 
   it("saves an adjusted built-in plan as a new plan", async () => {
     const user = userEvent.setup()
-    const item = FIXTURE_CATALOG.plans.find(plan => plan.builtin)!
+    const item = FIXTURE_CATALOG.plans.find(plan => plan.builtin && plan.performance?.random_input)!
     const createPlan = vi.fn(async (_command: Record<string, unknown>) => FIXTURE_CATALOG)
     const updatePlan = vi.fn()
     render(<I18nextProvider i18n={createAppI18n("zh-CN")}><CatalogEditor kind="plan" item={item} catalog={FIXTURE_CATALOG} actions={{ createPlan, updatePlan } as unknown as CatalogActions} pending={false} mutate={async operation => { await operation() }} /></I18nextProvider>)

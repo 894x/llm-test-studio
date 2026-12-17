@@ -22,7 +22,8 @@ const (
 	PerformanceWorkloadFixed  PerformanceWorkloadMode = "fixed"
 	PerformanceWorkloadNormal PerformanceWorkloadMode = "normal"
 
-	maxPerformanceInputTokensInFlight uint64 = 2_000_000
+	// Allow a full open-loop window of 2,000 independently generated 4K prompts.
+	maxPerformanceInputTokensInFlight uint64 = 8_000_000
 )
 
 var sharedPerformanceInputTokenBudget = newPerformanceTokenBudget(maxPerformanceInputTokensInFlight)
