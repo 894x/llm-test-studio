@@ -1,6 +1,38 @@
-import { describe, expect, it } from "vitest"
+import { act, renderHook } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
 import { DesktopDataError } from "./data-error"
-import { parseStartupProgress, READY_STARTUP, STARTUP_FAILURE_CODES } from "./startup-progress"
+import { parseStartupProgress, READY_STARTUP, STARTUP_FAILURE_CODES, useStartupProgress, type StartupProgress } from "./startup-progress"
+
+describe("startup progress observation", () => {
+  const opening: StartupProgress = { ...READY_STARTUP, status: "running", stage: "opening" }
+
+  it("notices a fast startup before a full progress interval and stops at completion", async () => {
+    vi.useFakeTimers()
+    try {
+      const client = { getStartupProgress: vi.fn().mockResolvedValueOnce(opening).mockResolvedValue(READY_STARTUP) }
+      const { result } = renderHook(() => useStartupProgress(client))
+      await act(() => vi.advanceTimersByTimeAsync(150))
+      expect(result.current?.status).toBe("completed")
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      expect(client.getStartupProgress).toHaveBeenCalledTimes(2)
+    } finally { vi.useRealTimers() }
+  })
+
+  it("backs off for a long startup and cancels pending checks on unmount", async () => {
+    vi.useFakeTimers()
+    try {
+      const client = { getStartupProgress: vi.fn().mockResolvedValue(opening) }
+      const { unmount } = renderHook(() => useStartupProgress(client))
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      const count = client.getStartupProgress.mock.calls.length
+      await act(() => vi.advanceTimersByTimeAsync(1200))
+      expect(client.getStartupProgress).toHaveBeenCalledTimes(count + 3)
+      unmount()
+      await act(() => vi.advanceTimersByTimeAsync(1200))
+      expect(client.getStartupProgress).toHaveBeenCalledTimes(count + 3)
+    } finally { vi.useRealTimers() }
+  })
+})
 
 describe("startup progress boundary", () => {
   it("accepts existing progress and bounded recovery codes", () => {

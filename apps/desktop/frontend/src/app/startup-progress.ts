@@ -20,19 +20,28 @@ export function parseStartupProgress(value: unknown): StartupProgress {
   return item as StartupProgress
 }
 
-export function useStartupProgress(client: DesktopClient): StartupProgress | null {
+export function useStartupProgress(client: Pick<DesktopClient, "getStartupProgress">): StartupProgress | null {
   const [progress, setProgress] = useState<StartupProgress | null>(null)
   useEffect(() => {
     let active = true
     let timer: ReturnType<typeof setTimeout> | undefined
+    // A fast open can finish just after the first status read. Back off to
+    // the normal progress interval for migrations and other long operations.
+    const interval = 400
+    let delay = 50
     const poll = async () => {
       try {
         const next = await client.getStartupProgress()
         if (!active) return
         setProgress(next)
         if (next.status === "completed" || next.status === "failed") return
-      } catch { /* Normal workspace reads own startup/transport error presentation. */ }
-      if (active) timer = setTimeout(() => void poll(), 400)
+      } catch {
+        // Normal workspace reads own startup/transport error presentation.
+        delay = interval
+      }
+      if (!active) return
+      timer = setTimeout(() => void poll(), delay)
+      delay = Math.min(delay * 2, interval)
     }
     void poll()
     return () => { active = false; clearTimeout(timer) }

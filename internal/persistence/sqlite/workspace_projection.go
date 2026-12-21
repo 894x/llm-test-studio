@@ -102,6 +102,30 @@ func readWorkspaceProjections(ctx context.Context, tx *sql.Tx, query string, arg
 	return projections, nil
 }
 
+// The final header field contains a completion count for checkpoint rows.
+// A regular case has no performance payload. Preserve both the type and the
+// count checks if an unexpected payload is present in a stored document.
+const workspaceResultDocuments = `
+result_headers AS MATERIALIZED (
+    SELECT rowid AS result_row, run_id, entry_id, case_id, request_id, schema_version,
+           CASE WHEN case_id IS NULL THEN json_type(document_json,'$.performance') = 'object' END AS checkpoint,
+           json_extract(document_json,'$.schema_version','$.run_id','$.entry_status',
+             '$.dimensions.phase','$.verification.status','$.execution_status',
+             CASE WHEN case_id IS NULL
+               THEN '$.performance.progress.completed' ELSE '$.performance' END) AS fields
+    FROM case_results WHERE run_id IN (SELECT id FROM current_runs)
+),
+result_documents AS (
+    SELECT item.result_row, item.run_id, item.entry_id, item.case_id,
+           item.request_id, item.schema_version, item.fields,
+           CASE WHEN item.case_id IS NULL THEN item.checkpoint
+             ELSE json_type(item.fields,'$[6]') = 'object' END AS performance_document,
+           json_extract(item.fields, CASE WHEN item.case_id IS NULL
+             THEN '$[6]' ELSE '$[6].progress.completed' END) IS NOT NULL AS performance
+    FROM result_headers AS item
+)
+`
+
 // Materialized Result, Report and entry fields contain only requested values.
 // Repeated aggregates reuse these small fields without sorting full documents.
 const workspaceProjectionQuery = `
@@ -164,13 +188,7 @@ planned_cases AS MATERIALIZED (
     FROM planned_entries AS entry JOIN json_each(entry.cases) AS item
     WHERE item.type = 'object'
 ),
-result_documents AS MATERIALIZED (
-    SELECT rowid AS result_row, run_id, entry_id, case_id, request_id, schema_version,
-           json_type(document_json,'$.performance') = 'object' AS performance_document,
-           json_extract(document_json,'$.schema_version','$.run_id','$.entry_status',
-             '$.dimensions.phase','$.verification.status','$.execution_status','$.performance.progress.completed') AS fields
-    FROM case_results WHERE run_id IN (SELECT id FROM current_runs)
-),
+` + workspaceResultDocuments + `,
 result_fields AS MATERIALIZED (
     SELECT item.run_id, item.entry_id, item.case_id, item.request_id, item.schema_version,
            json_extract(item.fields,'$[0]') AS document_version,
@@ -178,8 +196,8 @@ result_fields AS MATERIALIZED (
            json_extract(item.fields,'$[2]') AS entry_status,
            json_extract(item.fields,'$[4]') AS verdict,
            json_extract(item.fields,'$[5]') AS execution_status,
-           json_extract(item.fields,'$[6]') IS NOT NULL AS performance,
-           CASE WHEN json_extract(item.fields,'$[6]') IS NOT NULL OR json_type(item.fields,'$[2]') = 'text' OR json_extract(item.fields,'$[3]') IN ('warmup','checkpoint') THEN 0
+           item.performance,
+           CASE WHEN item.performance OR json_type(item.fields,'$[2]') = 'text' OR json_extract(item.fields,'$[3]') IN ('warmup','checkpoint') THEN 0
              WHEN item.request_id IS NOT NULL OR item.run_id NOT IN (
                SELECT run_id FROM result_documents WHERE request_id IS NOT NULL
              ) THEN 1 ELSE 0 END AS observation
