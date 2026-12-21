@@ -1,0 +1,221 @@
+{
+  "schema_version": 3,
+  "id": "b448d190-4864-4eed-bee5-9b41ae1360d6",
+  "key": "k31.remediation.responses_nullable_fields",
+  "name": "Kimi K3.1 Pro 渠道整改 · Responses 可空字段类型探针",
+  "description": "R4.1 · T1/T2。按渠道整改验收口径，仅在目标渠道绑定 kimi-k3.1-pro；不作为所有兼容 API 的通用要求。九字段是明确列出的渠道专项探针集合，附件未公布原工具字段清单；不作为通用 OpenAPI 必填列表。 见 doc/kimi-k31-remediation.md。",
+  "dimension": "protocol",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Reply with exactly: OK",
+          "max_output_tokens": 2048,
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol_clean",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "complete",
+          "source": "response",
+          "pointer": "/status",
+          "operator": "equals",
+          "value": "completed"
+        },
+        {
+          "id": "visible",
+          "source": "text",
+          "operator": "non_empty"
+        },
+        {
+          "id": "key_error",
+          "any": [
+            {
+              "id": "error_null",
+              "source": "response",
+              "pointer": "/error",
+              "operator": "type",
+              "value": "null"
+            },
+            {
+              "id": "error_object",
+              "source": "response",
+              "pointer": "/error",
+              "operator": "type",
+              "value": "object"
+            }
+          ]
+        },
+        {
+          "id": "key_incomplete_details",
+          "any": [
+            {
+              "id": "incomplete_details_null",
+              "source": "response",
+              "pointer": "/incomplete_details",
+              "operator": "type",
+              "value": "null"
+            },
+            {
+              "id": "incomplete_details_object",
+              "source": "response",
+              "pointer": "/incomplete_details",
+              "operator": "type",
+              "value": "object"
+            }
+          ]
+        },
+        {
+          "id": "key_instructions",
+          "any": [
+            {
+              "id": "instructions_null",
+              "source": "response",
+              "pointer": "/instructions",
+              "operator": "type",
+              "value": "null"
+            },
+            {
+              "id": "instructions_string",
+              "source": "response",
+              "pointer": "/instructions",
+              "operator": "type",
+              "value": "string"
+            }
+          ]
+        },
+        {
+          "id": "key_metadata",
+          "any": [
+            {
+              "id": "metadata_null",
+              "source": "response",
+              "pointer": "/metadata",
+              "operator": "type",
+              "value": "null"
+            },
+            {
+              "id": "metadata_object",
+              "source": "response",
+              "pointer": "/metadata",
+              "operator": "type",
+              "value": "object"
+            }
+          ]
+        },
+        {
+          "id": "key_previous_response_id",
+          "any": [
+            {
+              "id": "previous_response_id_null",
+              "source": "response",
+              "pointer": "/previous_response_id",
+              "operator": "type",
+              "value": "null"
+            },
+            {
+              "id": "previous_response_id_string",
+              "source": "response",
+              "pointer": "/previous_response_id",
+              "operator": "type",
+              "value": "string"
+            }
+          ]
+        },
+        {
+          "id": "key_reasoning",
+          "any": [
+            {
+              "id": "reasoning_null",
+              "source": "response",
+              "pointer": "/reasoning",
+              "operator": "type",
+              "value": "null"
+            },
+            {
+              "id": "reasoning_object",
+              "source": "response",
+              "pointer": "/reasoning",
+              "operator": "type",
+              "value": "object"
+            }
+          ]
+        },
+        {
+          "id": "key_conversation",
+          "any": [
+            {
+              "id": "conversation_null",
+              "source": "response",
+              "pointer": "/conversation",
+              "operator": "type",
+              "value": "null"
+            },
+            {
+              "id": "conversation_object",
+              "source": "response",
+              "pointer": "/conversation",
+              "operator": "type",
+              "value": "object"
+            }
+          ]
+        },
+        {
+          "id": "key_usage",
+          "any": [
+            {
+              "id": "usage_null",
+              "source": "response",
+              "pointer": "/usage",
+              "operator": "type",
+              "value": "null"
+            },
+            {
+              "id": "usage_object",
+              "source": "response",
+              "pointer": "/usage",
+              "operator": "type",
+              "value": "object"
+            }
+          ]
+        },
+        {
+          "id": "key_completed_at",
+          "any": [
+            {
+              "id": "completed_at_null",
+              "source": "response",
+              "pointer": "/completed_at",
+              "operator": "type",
+              "value": "null"
+            },
+            {
+              "id": "completed_at_integer",
+              "source": "response",
+              "pointer": "/completed_at",
+              "operator": "type",
+              "value": "integer"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

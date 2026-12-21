@@ -178,7 +178,7 @@ func SelectCases(cases []CaseDefinition, ids []string, all bool) ([]CaseDefiniti
 		if !exists {
 			return nil, fmt.Errorf("unknown case %s", id)
 		}
-		if definition.Disabled || definition.ExecutionMode != "automatic" {
+		if definition.Disabled || !domain.CaseExecutionMode(definition.ExecutionMode).Runnable() {
 			return nil, fmt.Errorf("case %s is disabled or requires manual execution", id)
 		}
 		if !seen[id] {

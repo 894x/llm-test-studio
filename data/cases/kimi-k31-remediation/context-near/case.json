@@ -1,0 +1,70 @@
+{
+  "schema_version": 3,
+  "id": "d8b12d56-bb93-46dd-9632-81cba59be69e",
+  "key": "k31.remediation.context_near",
+  "name": "Kimi K3.1 Pro 渠道整改 · 1M 上下文 · 窗内准入",
+  "description": "R5.1 · T3。按渠道整改验收口径，仅在目标渠道绑定 kimi-k3.1-pro；不作为所有兼容 API 的通用要求。手动高成本观察；以服务端计数为准，不以本地字符数代替。 见 doc/kimi-k31-remediation.md。",
+  "dimension": "context",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "explicit",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {
+        "prompt_near": {
+          "type": "string",
+          "required": true,
+          "description": "使用同版本 tokenizer 或服务端计数准备的合成文本；不要粘贴敏感语料。"
+        }
+      },
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": {
+                "$input": "prompt_near"
+              }
+            }
+          ],
+          "max_tokens": 1
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol_clean",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "server_prompt_tokens",
+          "source": "response",
+          "pointer": "/usage/prompt_tokens",
+          "operator": "gte",
+          "value": 943710
+        },
+        {
+          "id": "server_within_window",
+          "source": "response",
+          "pointer": "/usage/prompt_tokens",
+          "operator": "lte",
+          "value": 1048575
+        },
+        {
+          "id": "choice",
+          "source": "response",
+          "pointer": "/choices",
+          "operator": "non_empty"
+        }
+      ]
+    }
+  }
+}

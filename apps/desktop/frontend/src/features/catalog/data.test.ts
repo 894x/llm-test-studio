@@ -4,6 +4,13 @@ import { parseCatalogSnapshot, parseSuiteInput, selectCatalog } from "./data"
 import { FILE_CATALOG, FILE_INPUT } from "@/test/local-file-fixture"
 
 describe("reference-only protocol catalog", () => {
+  it("accepts explicit execution alongside legacy case policies", () => {
+    const catalog = structuredClone(FIXTURE_CATALOG)
+    for (const execution_mode of ["automatic", "manual", "explicit"] as const) {
+      Object.assign(catalog.test_cases[0], { execution_mode, default: false })
+      expect(parseCatalogSnapshot(catalog).test_cases[0].execution_mode).toBe(execution_mode)
+    }
+  })
   it("preserves optional case descriptions and accepts existing cases without the field", () => {
     const catalog = structuredClone(FIXTURE_CATALOG)
     delete catalog.test_cases[0].description

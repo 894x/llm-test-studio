@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "key": "openai-chat.kimi-k31-remediation-context",
+  "name": "Kimi K3.1 Pro 渠道整改 · 1M 上下文手动观察 · openai-chat",
+  "protocol": "openai-chat",
+  "description": "仅对绑定 kimi-k3.1-pro 的目标渠道运行；会产生 API 费用。见 doc/kimi-k31-remediation.md。",
+  "cases": [
+    {
+      "case_id": "d8b12d56-bb93-46dd-9632-81cba59be69e"
+    },
+    {
+      "case_id": "8c3a2982-9d3b-461a-b843-06a868c85b58"
+    }
+  ],
+  "inputs": [
+    {
+      "type": "string",
+      "required": true,
+      "bindings": [
+        {
+          "case_id": "d8b12d56-bb93-46dd-9632-81cba59be69e",
+          "input": "prompt_near"
+        }
+      ],
+      "key": "prompt_near",
+      "label": "窗内合成文本（服务端计数）"
+    },
+    {
+      "type": "string",
+      "required": true,
+      "bindings": [
+        {
+          "case_id": "8c3a2982-9d3b-461a-b843-06a868c85b58",
+          "input": "prompt_over"
+        }
+      ],
+      "key": "prompt_over",
+      "label": "越窗合成文本（服务端计数）"
+    }
+  ]
+}

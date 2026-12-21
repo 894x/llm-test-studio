@@ -1,0 +1,100 @@
+{
+  "schema_version": 3,
+  "id": "5f93a44f-2b9e-4cb1-8215-a9298d91cb8e",
+  "key": "k31.remediation.responses_cache_echo_5m_plain",
+  "name": "Kimi K3.1 Pro 渠道整改 · Responses 5m 缓存配置回显 · 非流式",
+  "description": "R4.4 · T3。按渠道整改验收口径，仅在目标渠道绑定 kimi-k3.1-pro；不作为所有兼容 API 的通用要求。 见 doc/kimi-k31-remediation.md。 随机前缀首发必须报告正缓存写入，不把回显当作命中证据。",
+  "dimension": "cache",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "explicit",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "system",
+              "content": {
+                "$generate": "concat",
+                "parts": [
+                  {
+                    "$generate": "random_text",
+                    "length": 64,
+                    "alphabet": "0123456789abcdef"
+                  },
+                  " KIMI_CACHE_TTL_1h_6m_openai-responses_False",
+                  "\n",
+                  {
+                    "$generate": "repeat",
+                    "text": "缓存测试资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu. 每次请求保持资料和顺序一致。\n",
+                    "count": 128
+                  }
+                ]
+              },
+              "type": "message"
+            },
+            {
+              "role": "user",
+              "content": "只回答 OK。",
+              "type": "message"
+            }
+          ],
+          "reasoning": {
+            "effort": "low"
+          },
+          "max_output_tokens": 2048,
+          "prompt_cache_options": {
+            "mode": "implicit",
+            "ttl": "5m"
+          },
+          "stream": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol_clean",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "cache_mode",
+          "source": "response",
+          "pointer": "/prompt_cache_options/mode",
+          "operator": "equals",
+          "value": "implicit"
+        },
+        {
+          "id": "cache_ttl",
+          "source": "response",
+          "pointer": "/prompt_cache_options/ttl",
+          "operator": "equals",
+          "value": "5m"
+        },
+        {
+          "id": "write_tokens_integer",
+          "source": "response",
+          "pointer": "/usage/input_tokens_details/cache_write_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "write_tokens_positive",
+          "source": "response",
+          "pointer": "/usage/input_tokens_details/cache_write_tokens",
+          "operator": "gt",
+          "value": 0
+        }
+      ]
+    }
+  }
+}

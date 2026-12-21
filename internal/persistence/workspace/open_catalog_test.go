@@ -305,3 +305,55 @@ func verifyBuiltinSuitePlan(
 	}
 	return profiles
 }
+
+func TestBuiltinKimiRemediationPlans(t *testing.T) {
+	repository, err := OpenCatalog(t.TempDir(), CatalogOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plans, err := repository.ListPlans(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := map[domain.Protocol]uint64{
+		domain.ProtocolOpenAIChat:        8,
+		domain.ProtocolAnthropicMessages: 14,
+		domain.ProtocolOpenAIResponses:   4,
+	}
+	seen := map[domain.Protocol]bool{}
+	stability := false
+	for _, plan := range plans {
+		if !strings.HasPrefix(plan.Name, "Kimi K3.1 Pro 渠道整改 · ") {
+			continue
+		}
+		if !plan.Builtin || len(plan.Entries) != 1 {
+			t.Fatalf("invalid remediation Plan: %+v", plan)
+		}
+		entry := plan.Entries[0]
+		if entry.TargetKind == domain.PlanTargetCase {
+			candidate, err := repository.GetTestCase(t.Context(), entry.TargetID)
+			if err != nil || stability || plan.Protocol != domain.ProtocolOpenAIChat || candidate.Key != "k31.remediation.max_tokens_one" || entry.Load.Mode != domain.LoadFixedConcurrency || entry.Load.Concurrency != 1 || entry.Load.RequestCount != 10 {
+				t.Fatalf("invalid dedicated stability Plan: %+v, %v", plan, err)
+			}
+			stability = true
+			continue
+		}
+		suite, err := repository.GetSuite(t.Context(), entry.TargetID)
+		if err != nil || seen[plan.Protocol] || suite.Protocol != plan.Protocol || suite.Key != string(plan.Protocol)+".kimi-k31-remediation" {
+			t.Fatalf("invalid short-request Plan: %+v, %v", plan, err)
+		}
+		seen[plan.Protocol] = true
+		if uint64(len(suite.Cases)) != counts[plan.Protocol] || entry.Load.Mode != domain.LoadSingle {
+			t.Fatalf("unexpected short-request membership: %+v", suite)
+		}
+		for _, ref := range suite.Cases {
+			candidate, err := repository.GetTestCase(t.Context(), ref.CaseID)
+			if err != nil || !candidate.Enabled || candidate.ExecutionMode != domain.CaseExecutionAutomatic || !candidate.SupportsProtocol(plan.Protocol) {
+				t.Fatalf("short-request Plan includes unavailable or opt-in Case: %+v, %v", ref, err)
+			}
+		}
+	}
+	if len(seen) != len(counts) || !stability {
+		t.Fatalf("missing remediation plans: %v / stability=%t", seen, stability)
+	}
+}

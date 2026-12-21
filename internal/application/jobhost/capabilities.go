@@ -24,6 +24,7 @@ func CoreCapabilities() jobcontract.RunnerCapabilities {
 			jobcontract.FeaturePerformanceFirstTokenTimeout,
 			jobcontract.FeatureFunctionalProgress,
 			jobcontract.FeatureCaseDescriptions,
+			jobcontract.FeatureExplicitCaseExecution,
 			jobcontract.FeatureFingerprintNotes,
 			jobcontract.FeatureCacheWriteHeaders,
 			jobcontract.FeatureJSONPrefixAssertions,

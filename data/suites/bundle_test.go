@@ -58,14 +58,32 @@ func TestBundledSuiteReferencesAndInputMappings(t *testing.T) {
 		if len(suite.Cases) == 0 {
 			t.Fatalf("empty bundled Suite %s", suite.Key)
 		}
-		_, inputs, err := suite.ResolveInputs(map[string]json.RawMessage{})
+		supplied := map[string]json.RawMessage{}
+		switch suite.Key {
+		case "anthropic-messages.kimi-k31-remediation-video-url", "anthropic-messages.kimi-k31-remediation-video-url-recognize":
+			supplied["video_url"] = json.RawMessage(`"https://example.test/test.mp4"`)
+		case "openai-chat.kimi-k31-remediation-context":
+			supplied["prompt_near"] = json.RawMessage(`"window admission fixture"`)
+			supplied["prompt_over"] = json.RawMessage(`"window rejection fixture"`)
+		}
+		if len(supplied) > 0 {
+			if _, _, err := suite.ResolveInputs(map[string]json.RawMessage{}); err == nil {
+				t.Fatalf("%s must require explicit inputs", suite.Key)
+			}
+		}
+		_, inputs, err := suite.ResolveInputs(supplied)
 		if err != nil {
-			t.Fatalf("%s defaults: %v", suite.Key, err)
+			t.Fatalf("%s inputs: %v", suite.Key, err)
 		}
 		for _, member := range suite.Cases {
 			candidate, exists := byID[member.CaseID]
 			if !exists || !candidate.SupportsProtocol(suite.Protocol) {
 				t.Fatalf("%s has missing or cross-protocol member %s", suite.Key, member.CaseID)
+			}
+			if strings.Contains(suite.Key, ".kimi-k31-remediation") {
+				if !candidate.Enabled || candidate.Default || !candidate.ExecutionMode.Runnable() {
+					t.Fatalf("%s includes non-selectable or default remediation Case %s", suite.Key, candidate.Key)
+				}
 			}
 			if strings.Contains(suite.Key, ".qwen4.") {
 				if !candidate.Enabled || candidate.ExecutionMode != domain.CaseExecutionAutomatic {
