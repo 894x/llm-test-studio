@@ -62,7 +62,7 @@ func queryStoredJobPerformance(
 		CASE WHEN length(CAST(sealed_at AS BLOB)) BETWEEN 1 AND 40 THEN sealed_at ELSE '' END,
 		CASE WHEN length(CAST(sha256 AS BLOB)) = 64 THEN sha256 ELSE '' END,
 		CASE WHEN typeof(byte_size) = 'integer' AND byte_size >= 0 THEN byte_size ELSE -1 END,
-		length(CAST(document_json AS BLOB))
+		octet_length(document_json)
 		FROM execution_performance_results WHERE job_id = ?`, id).Scan(
 		&stored.reportID,
 		&stored.localRevision,
@@ -107,7 +107,7 @@ func queryStoredRemoteJobPerformance(
 		ctx,
 		`SELECT
 		CASE WHEN length(CAST(report_id AS BLOB)) = 36 THEN report_id ELSE '' END,
-		CASE WHEN length(CAST(document_json AS BLOB)) BETWEEN 1 AND ? THEN document_json ELSE '' END
+		CASE WHEN octet_length(document_json) BETWEEN 1 AND ? THEN document_json ELSE '' END
 		FROM remote_job_report_refs WHERE job_id = ? AND reference_type = 'performance_result'`,
 		maxPerformanceReferenceBytes,
 		stored.jobID,
@@ -122,7 +122,7 @@ func queryStoredRemoteJobPerformance(
 		ctx,
 		`SELECT
 		CASE WHEN length(CAST(report_id AS BLOB)) = 36 THEN report_id ELSE '' END,
-		CASE WHEN length(CAST(document_json AS BLOB)) BETWEEN 1 AND ? THEN document_json ELSE '' END
+		CASE WHEN octet_length(document_json) BETWEEN 1 AND ? THEN document_json ELSE '' END
 		FROM remote_performance_results WHERE job_id = ?`,
 		jobcontract.MaxPerformanceResultBytes,
 		stored.jobID,
@@ -148,7 +148,7 @@ func queryStoredRemoteJobPerformance(
 	err = tx.QueryRowContext(
 		ctx,
 		`SELECT CASE WHEN typeof(sequence) = 'integer' AND sequence >= 0 THEN sequence ELSE -1 END,
-		CASE WHEN length(CAST(document_json AS BLOB)) BETWEEN 1 AND ? THEN document_json ELSE '' END
+		CASE WHEN octet_length(document_json) BETWEEN 1 AND ? THEN document_json ELSE '' END
 		FROM remote_job_events WHERE job_id = ? AND kind = 'performance_result'`,
 		jobcontract.MaxEventBytes,
 		stored.jobID,
@@ -159,7 +159,7 @@ func queryStoredRemoteJobPerformance(
 	err = tx.QueryRowContext(
 		ctx,
 		`SELECT CASE WHEN typeof(sequence) = 'integer' AND sequence >= 0 THEN sequence ELSE -1 END,
-		CASE WHEN length(CAST(document_json AS BLOB)) BETWEEN 1 AND ? THEN document_json ELSE '' END
+		CASE WHEN octet_length(document_json) BETWEEN 1 AND ? THEN document_json ELSE '' END
 		FROM remote_job_events WHERE job_id = ? AND kind = 'performance_checkpoint'
 		AND sequence < ? ORDER BY sequence DESC LIMIT 1`,
 		jobcontract.MaxEventBytes,

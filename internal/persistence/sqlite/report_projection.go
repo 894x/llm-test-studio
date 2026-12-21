@@ -2,7 +2,10 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
+	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -28,12 +31,67 @@ func (repository *Repository) ListRecentReportProjections(ctx context.Context, l
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	query := reportProjectionQuery
-	if repository.hideRecycled {
-		query = strings.Replace(query, " SELECT id FROM reports\n", " SELECT id FROM reports WHERE "+
-			repository.reportVisibleSQL("reports.id", "reports.run_id")+"\n", 1)
+	if repository.historyReaders == nil {
+		return readReportProjections(ctx, repository.db, reportProjectionQuery, limit)
 	}
-	rows, err := repository.db.QueryContext(ctx, query, limit, domain.CurrentReportSchemaVersion)
+	read, err := repository.beginHistoryRead(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer read.close()
+	ids, err := repository.latestReportIDs(ctx, read.Tx, limit)
+	if err != nil {
+		return nil, err
+	}
+	items, err := projectHistory(ctx, read, ids, reportProjectionsByID)
+	if err != nil {
+		return nil, err
+	}
+	if len(items) != len(ids) {
+		return nil, storageCorrupt("report history window")
+	}
+	slices.SortFunc(items, func(a, b reporting.ReportProjection) int {
+		if v := b.GeneratedAt.Compare(a.GeneratedAt); v != 0 {
+			return v
+		}
+		return strings.Compare(b.ID, a.ID)
+	})
+	return items, read.Commit()
+}
+
+func (repository *Repository) latestReportIDs(ctx context.Context, tx *sql.Tx, limit int) ([]string, error) {
+	query := "SELECT id FROM reports WHERE " + repository.reportVisibleSQL("reports.id", "reports.run_id") + reportHistoryOrder
+	rows, err := tx.QueryContext(ctx, query, limit)
+	if err != nil {
+		return nil, reportProjectionReadError(ctx, "query latest reports", err)
+	}
+	defer rows.Close()
+	ids := make([]string, 0, limit)
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, reportProjectionCorrupt(ctx, "latest report identity", err)
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
+func reportProjectionsByID(ctx context.Context, tx *sql.Tx, ids []string) ([]reporting.ReportProjection, error) {
+	if len(ids) == 0 {
+		return []reporting.ReportProjection{}, nil
+	}
+	document, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
+	}
+	return readReportProjections(ctx, tx, reportProjectionByIDQuery, string(document))
+}
+
+func readReportProjections(
+	ctx context.Context, db relationQueryer, query string, selection any,
+) ([]reporting.ReportProjection, error) {
+	rows, err := db.QueryContext(ctx, query, selection, domain.CurrentReportSchemaVersion)
 	if err != nil {
 		return nil, reportProjectionReadError(ctx, "query report summaries", err)
 	}
@@ -110,11 +168,13 @@ const reportGeneratedAtSortKeySQL = `
 
 // Select the bounded ID window first. Convert each selected document once,
 // retaining only scalars and counts from one traversal of its case summaries.
-const reportProjectionQuery = `
-WITH latest_reports AS MATERIALIZED (
- SELECT id FROM reports
- ORDER BY ` + reportGeneratedAtSortKeySQL + ` DESC, id DESC LIMIT ?
-), summaries AS MATERIALIZED (
+const reportHistoryOrder = ` ORDER BY ` + reportGeneratedAtSortKeySQL + ` DESC, id DESC LIMIT ?`
+const reportProjectionQuery = `WITH latest_reports AS MATERIALIZED (
+ SELECT id FROM reports` + reportHistoryOrder + reportSummarySQL
+const reportProjectionByIDQuery = `WITH latest_reports AS MATERIALIZED (
+ SELECT value AS id FROM json_each(?1)` + reportSummarySQL
+
+const reportSummarySQL = `), summaries AS MATERIALIZED (
  SELECT report.id, report.run_id, report.generated_at, (
    WITH document(body) AS MATERIALIZED (
      SELECT CASE WHEN json_valid(report.document_json) THEN jsonb(report.document_json) END
@@ -146,6 +206,10 @@ WITH latest_reports AS MATERIALIZED (
      'issues', json_array_length(body, '$.conclusion.issues'),
      'attachments', json_array_length(body, '$.attachments'),
      'cases', (
+       WITH statuses AS MATERIALIZED (
+         SELECT json_extract(result.value, '$.verification.status') AS status
+         FROM json_each(document.body, '$.case_results') AS result
+       )
        SELECT jsonb_object(
          'total', count(*),
          'failed', count(*) FILTER (WHERE status = 'failed'),
@@ -153,10 +217,7 @@ WITH latest_reports AS MATERIALIZED (
          'observed', count(*) FILTER (WHERE status = 'not_applicable'),
          'indeterminate', count(*) FILTER (WHERE status = 'indeterminate')
        )
-       FROM (
-         SELECT json_extract(result.value, '$.verification.status') AS status
-         FROM json_each(document.body, '$.case_results') AS result
-       )
+       FROM statuses
      )
    )
    FROM document

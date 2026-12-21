@@ -16,6 +16,7 @@ import (
 	"github.com/894x/llm-test-studio/internal/casecodec"
 	"github.com/894x/llm-test-studio/internal/domain"
 	"github.com/894x/llm-test-studio/internal/fileconfig"
+	"github.com/894x/llm-test-studio/internal/parallel"
 )
 
 type Source string
@@ -139,7 +140,7 @@ func (service *Service) entries(ctx context.Context, metadataOnly bool) ([]Entry
 	if service == nil || ctx == nil {
 		return nil, ErrInvalid
 	}
-	builtin, err := discoverCachedFS(ctx, service.builtin, SourceBuiltin, &service.cache, metadataOnly)
+	builtin, err := service.builtinEntries(ctx, metadataOnly)
 	if err != nil {
 		return nil, err
 	}
@@ -294,7 +295,40 @@ func discoverCachedFS(
 	cache *fileconfig.ParsedCache[domain.TestCase],
 	metadataOnly bool,
 ) (map[string]discovered, error) {
+	// fs.FS need not support concurrent reads. Walk and read in order,
+	// then parse independent files in bounded batches.
+	type document struct {
+		path, group, directory string
+		raw                    []byte
+	}
 	result := make(map[string]discovered)
+	batch := make([]document, 0, 128)
+	var bytes int
+	decode := func(ctx context.Context, doc document) (discovered, error) {
+		testCase, err := cache.Read(
+			string(source)+":"+doc.path,
+			doc.raw,
+			func() (domain.TestCase, error) { return casecodec.DecodeFilesystemCase(doc.path, doc.raw) },
+			func(value domain.TestCase) domain.TestCase { return copyCase(value, metadataOnly) },
+		)
+		if err != nil {
+			return discovered{}, fmt.Errorf("invalid case file %q", doc.path)
+		}
+		return discovered{group: doc.group, directory: doc.directory, source: source, testCase: testCase}, nil
+	}
+	flush := func() error {
+		entries, err := parallel.Map(ctx, batch, decode)
+		if err != nil {
+			return err
+		}
+		for _, entry := range entries {
+			result[entry.group+"/"+entry.directory] = entry
+		}
+		clear(batch)
+		batch = batch[:0]
+		bytes = 0
+		return nil
+	}
 	err := fs.WalkDir(sourceFS, ".", func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
@@ -316,26 +350,17 @@ func discoverCachedFS(
 		if err != nil {
 			return err
 		}
-		testCase, err := cache.Read(
-			string(source)+":"+path,
-			raw,
-			func() (domain.TestCase, error) { return casecodec.DecodeFilesystemCase(path, raw) },
-			func(value domain.TestCase) domain.TestCase {
-				if metadataOnly {
-					return domain.TestCase{EntityMeta: value.EntityMeta}
-				}
-				value.Definitions = value.Definitions.Clone()
-				return value
-			},
-		)
-		if err != nil {
-			return fmt.Errorf("invalid case file %q", path)
+		batch = append(batch, document{path: path, group: parts[0], directory: parts[1], raw: raw})
+		bytes += len(raw)
+		if len(batch) == cap(batch) || bytes >= 4<<20 {
+			return flush()
 		}
-		key := parts[0] + "/" + parts[1]
-		result[key] = discovered{group: parts[0], directory: parts[1], source: source, testCase: testCase}
 		return nil
 	})
 	if err != nil {
+		return nil, err
+	}
+	if err := flush(); err != nil {
 		return nil, err
 	}
 	return result, nil

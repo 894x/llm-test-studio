@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import type { TFunction } from "i18next"
+import { memo, useEffect, useMemo, useRef, useState } from "react"
 import { NewRunSheet } from "@/features/runs/run-workspace"
 import type { StartRunTargetCommand } from "@/features/runs/data"
 import { PerformanceProfileSummary } from "@/features/quick-test/performance-profile-summary"
@@ -598,27 +599,8 @@ export function CasesWorkspace({ catalog, actions, mutate, mutationPending, muta
               </TableRow>
             </TableHeader>
             <TableBody>
-              {caseSearch.rows.map((testCase) => (
-                <TableRow
-                  key={testCase.id}
-                  data-state={testCase.id === selected?.id ? "selected" : undefined}
-                  aria-selected={testCase.id === selected?.id}
-                  onClick={() => setSelectedID(testCase.id)}
-                  className="h-11"
-                >
-                  <TableCell className="py-1 pl-2">
-                    <Button variant="link" size="sm" className="h-auto w-full justify-start whitespace-normal p-0 text-left text-xs [overflow-wrap:anywhere] no-underline hover:no-underline" aria-label={t("cases.view", { name: testCase.name })}>
-                      {testCase.name}
-                    </Button>
-                    <div className="mt-0.5 text-[10px] text-muted-foreground">{testCase.key}</div>
-                    <p className="mt-1 whitespace-pre-wrap text-[11px] leading-4 text-muted-foreground [overflow-wrap:anywhere]">{testCase.description?.trim() || t("cases.noCaseDescription")}</p>
-                  </TableCell>
-                  <TableCell className="py-1 text-[11px] [overflow-wrap:anywhere]">{testCase.dimension}</TableCell>
-                  <TableCell className="py-1 text-[11px]">{caseProtocolLabel(testCase)}</TableCell>
-                  <TableCell className="py-1">
-                    <CasePolicyBadge testCase={testCase} />
-                  </TableCell>
-                </TableRow>
+              {caseSearch.rows.map(testCase => (
+                <CaseRow key={testCase.id} testCase={testCase} selected={testCase.id === selected?.id} onSelect={setSelectedID} t={t} />
               ))}
             </TableBody>
           </Table>
@@ -719,9 +701,38 @@ function CatalogDescriptionRow({ description }: { description: string }) {
   </div>
 }
 
-function CasePolicyBadge({ testCase }: { testCase: CatalogTestCase }) {
-  const { t } = useTranslation("catalog")
-  const label = t(casePolicyKey(testCase))
+// Subscribe to language changes once in the workspace. A selection change
+// only needs to redraw the previously and newly selected rows.
+const CaseRow = memo(function CaseRow({ testCase, selected, onSelect, t }: {
+  testCase: CatalogTestCase
+  selected: boolean
+  onSelect: (id: string) => void
+  t: TFunction<"catalog">
+}) {
+  return (
+    <TableRow
+      data-state={selected ? "selected" : undefined}
+      aria-selected={selected}
+      onClick={() => onSelect(testCase.id)}
+      className="h-11"
+    >
+      <TableCell className="py-1 pl-2">
+        <Button variant="link" size="sm" className="h-auto w-full justify-start whitespace-normal p-0 text-left text-xs [overflow-wrap:anywhere] no-underline hover:no-underline" aria-label={t("cases.view", { name: testCase.name })}>
+          {testCase.name}
+        </Button>
+        <div className="mt-0.5 text-[10px] text-muted-foreground">{testCase.key}</div>
+        <p className="mt-1 whitespace-pre-wrap text-[11px] leading-4 text-muted-foreground [overflow-wrap:anywhere]">{testCase.description?.trim() || t("cases.noCaseDescription")}</p>
+      </TableCell>
+      <TableCell className="py-1 text-[11px] [overflow-wrap:anywhere]">{testCase.dimension}</TableCell>
+      <TableCell className="py-1 text-[11px]">{caseProtocolLabel(testCase)}</TableCell>
+      <TableCell className="py-1">
+        <CasePolicyBadge testCase={testCase} label={t(casePolicyKey(testCase))} />
+      </TableCell>
+    </TableRow>
+  )
+})
+
+function CasePolicyBadge({ testCase, label }: { testCase: CatalogTestCase; label: string }) {
   return (
     <Badge
       variant="outline"

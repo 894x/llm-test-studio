@@ -3,6 +3,7 @@ package fileconfig
 import (
 	"encoding/json"
 	"testing"
+	"time"
 )
 
 func TestParsedCacheTracksContentAndIsolatesReturnedValues(t *testing.T) {
@@ -39,5 +40,38 @@ func TestParsedCacheTracksContentAndIsolatesReturnedValues(t *testing.T) {
 	}
 	if _, err := read(`["two"]`); err != nil || decodes != 4 {
 		t.Fatalf("restored content: decodes=%d, error=%v", decodes, err)
+	}
+}
+
+func TestParsedCacheDoesNotSerializeIndependentFiles(t *testing.T) {
+	var cache ParsedCache[string]
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	defer close(release)
+	clone := func(text string) string { return text }
+	go func() {
+		_, _ = cache.Read(
+			"slow", []byte("one"),
+			func() (string, error) { close(entered); <-release; return "one", nil },
+			clone,
+		)
+	}()
+	<-entered
+	done := make(chan string, 1)
+	go func() {
+		value, _ := cache.Read(
+			"fast", []byte("two"),
+			func() (string, error) { return "two", nil },
+			clone,
+		)
+		done <- value
+	}()
+	select {
+	case got := <-done:
+		if got != "two" {
+			t.Fatal("wrong cached document")
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("independent document waited on the slow decoder")
 	}
 }

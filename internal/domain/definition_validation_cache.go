@@ -5,7 +5,10 @@ import (
 	"sync"
 )
 
-const definitionValidationCacheLimit = 1024
+// A catalog pass validates each protocol independently, then the snapshot
+// and JSON encoder check those bytes again. Budget for multiple passes over
+// large catalogs while retaining only small digest keys, never request bodies.
+const definitionValidationCacheLimit = 16 << 10
 
 type definitionValidationKey struct {
 	protocol Protocol

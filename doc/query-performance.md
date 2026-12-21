@@ -14,6 +14,22 @@ The desktop now reads bounded history windows and retains visited workspaces. Ru
 
 Refresh failures retain displayed data and offer retry. Targeted run/report refresh failures retry while visible. Content hashing still reads authored files to detect external replacements, including edits that retain timestamps and size; this is not an elimination of all catalog filesystem I/O. Exact global database counts also retain a cost proportional to index/table size. Loaded frontend rows remain in memory to satisfy navigation retention.
 
+## Interaction checks for v0.3.1
+
+Quick Test requests the `quick_options` catalog scope. It contains the validated suites and inputs, plus `case_labels` with each case's ID, key and name for previews. The full definition editor still uses `definitions`. Only immutable embedded cases can be prepared while the window starts. User files are read and content-checked on each catalog read. Successful definition checks are keyed by protocol and the exact bytes. No request body is kept in the validation key cache.
+
+The desktop reads a page of IDs, then splits independent summary queries across a bounded pool of read-only SQLite connections. One observer checks `data_version` on the same connection before selection and after all readers have pinned their snapshots. A concurrent commit during acquisition makes the page use its original transaction. Later changes appear on the next refresh. The worker count is capped by the available Go processors and 12, and idle connections expire after a minute. The writer and the remote runner retain their existing pools. Job and report validation still checks canonical documents and owner relationships.
+
+A control receipt triggers an immediate read of that job and one early follow-up if needed. Normal polling resumes when a task remains unsettled. A pending command stays pending until its authoritative status changes. A quick-history refresh skips redundant lookups for active runs already returned by the page, while explicit invalidations and older rows still refresh by ID.
+
+### Reproducing the checks
+
+- Use `go test ./internal/persistence/workspace -run '^$' -bench BenchmarkCatalogColdSnapshot -benchmem` to measure the catalog with fresh service instances. Use `go test ./internal/persistence/sqlite -run 'Test(DesktopHistory|DesktopQuickHistory|ReportProjectionsLatestWindow|WorkspaceRunProjections|JobPageProjection)'` to check ordering, visibility, cancellation, corrupt data and concurrent commits.
+- Time a Windows process from launch until the task selector has a value, is enabled, and the initial history has finished. Record first launch and repeated launches separately. Check manual input while loading. Test both a fresh workspace and an existing catalog with overrides.
+- In a separate test workspace, run OpenAI Chat connectivity against a local mock. Delay one reply to exercise cancellation, complete two more runs, refill the form, open a report, compare both reports, and return to the draft. Load more than one history page and check retained scroll position, filters, and selection.
+- Measure opening and applying a dropdown choice, switching Quick Test modes, saving a model, filtering and clearing a large case list, switching suites, opening execution details, and inspecting a built-in fingerprint pair. Check the resulting data and controls after paint. Repeat at 1440 × 900, 1024 × 768 and 960 × 640 with light, dark and system themes.
+- The target for local actions is one second on the test machine. Record load, data size and any slower observations separately. Provider completion, network transfers, installation, migration and large exports have separate costs.
+
 ## Compatibility
 
 Existing full query methods remain available; new bounded desktop methods ship with their frontend consumers. CLI and remote-runner protocols are unchanged. Database schema version 3 appends indexes without rewriting released migration identities or changing stored report conclusions. See [Compatibility and data upgrades](compatibility-policy.md) for backups, supported source versions, recovery and downgrade requirements.

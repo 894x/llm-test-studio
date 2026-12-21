@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"slices"
 	"strings"
 
 	fingerprintbundle "github.com/894x/llm-test-studio/data/fingerprints"
@@ -34,11 +35,11 @@ func (repository *Repository) listRunHistory(ctx context.Context, after, query s
 	if err != nil || cursor.Kind != "" && cursor.Kind != "run" {
 		return nil, "", quickhistory.ErrInvalid
 	}
-	tx, err := repository.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	tx, err := repository.beginHistoryRead(ctx)
 	if err != nil {
 		return nil, "", err
 	}
-	defer tx.Rollback()
+	defer tx.close()
 	if repository.hideRecycled {
 		query = strings.Replace(query, " ORDER BY stamp", " AND "+
 			repository.historyVisibleSQL("run", "root.id")+"\n ORDER BY stamp", 1)
@@ -71,7 +72,7 @@ func (repository *Repository) listRunHistory(ctx context.Context, after, query s
 		ids = ids[:workspace.HistoryPageSize]
 		next = keys[workspace.HistoryPageSize-1]
 	}
-	projections, err := repository.runSummaries(ctx, tx, ids)
+	projections, err := repository.pageRunSummaries(ctx, tx, ids)
 	if err != nil {
 		return nil, "", err
 	}
@@ -85,16 +86,36 @@ func (repository *Repository) ReadRunSummaries(ctx context.Context, ids []string
 	if len(ids) > workspace.MaxHistoryRefresh {
 		return nil, workspace.ErrInconsistent
 	}
-	tx, err := repository.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	tx, err := repository.beginHistoryRead(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
-	projections, err := repository.runSummaries(ctx, tx, ids)
+	defer tx.close()
+	projections, err := repository.pageRunSummaries(ctx, tx, ids)
 	if err != nil {
 		return nil, err
 	}
 	return projections, tx.Commit()
+}
+
+func (repository *Repository) pageRunSummaries(
+	ctx context.Context, read *historyRead, ids []string,
+) ([]workspace.RunProjection, error) {
+	projections, err := projectHistory(ctx, read, ids, repository.runSummaries)
+	if err != nil {
+		return nil, err
+	}
+	// Match the original raw text ORDER BY run.created_at,run.id exactly,
+	// including timestamps that omit trailing fractional zeroes.
+	if len(read.extra) > 0 {
+		slices.SortFunc(projections, func(a, b workspace.RunProjection) int {
+			if v := strings.Compare(formatTime(a.Meta.CreatedAt), formatTime(b.Meta.CreatedAt)); v != 0 {
+				return v
+			}
+			return strings.Compare(a.Meta.ID, b.Meta.ID)
+		})
+	}
+	return projections, nil
 }
 
 func (repository *Repository) runSummaries(

@@ -13,7 +13,7 @@ import { PROTOCOL_LABELS } from "@/features/catalog/protocols"
 import type { ComparisonProtocol } from "./protocol-comparison-data"
 import type { QuickPerformancePhase } from "./data"
 import { ModelIcon } from "./model-icon"
-import { Fragment, useRef, useState, type ReactNode } from "react"
+import { Fragment, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
@@ -70,6 +70,14 @@ export function QuickTestHistory({ items, selectedID, busy, onSelect, onRestore,
 }) {
   const { t, i18n } = useTranslation("quickTest")
   const currentYear = new Date().getFullYear()
+  const format = useMemo(() => ({
+    full: new Intl.DateTimeFormat(i18n.language, {
+      year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric",
+    }),
+    date: new Intl.DateTimeFormat(i18n.language, { month: "2-digit", day: "2-digit" }),
+    dated: new Intl.DateTimeFormat(i18n.language, { year: "numeric", month: "2-digit", day: "2-digit" }),
+    time: new Intl.DateTimeFormat(i18n.language, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }),
+  }), [i18n.language])
   return (
     <TooltipProvider delayDuration={250}>
       <ol aria-label={t("workspace.history")} className="space-y-2">
@@ -86,14 +94,9 @@ export function QuickTestHistory({ items, selectedID, busy, onSelect, onRestore,
             <span className="min-w-0 truncate">{compactStatusLabel}</span>
           </span>
           const timestamp = new Date(item.timestamp)
-          const fullTimestamp = timestamp.toLocaleString(i18n.language)
-          const compactDate = timestamp.toLocaleDateString(i18n.language, {
-            year: timestamp.getFullYear() === currentYear ? undefined : "numeric",
-            month: "2-digit", day: "2-digit",
-          })
-          const compactTime = timestamp.toLocaleTimeString(i18n.language, {
-            hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
-          })
+          const fullTimestamp = format.full.format(timestamp)
+          const compactDate = (timestamp.getFullYear() === currentYear ? format.date : format.dated).format(timestamp)
+          const compactTime = format.time.format(timestamp)
           const percentage = item.planned && item.completed !== undefined
             ? Math.min(100, 100 * item.completed / item.planned) : undefined
           const hasOutcomeCounts = item.planned !== undefined && item.planned > 0 &&

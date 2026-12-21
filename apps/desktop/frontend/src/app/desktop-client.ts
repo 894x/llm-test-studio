@@ -843,6 +843,7 @@ function wailsClient(binding: WailsDesktopBinding): DesktopClient {
   const catalogReads = {
     all: catalogRead("all"), connections: catalogRead("connections"),
     definitions: catalogRead("definitions"), quick_test: catalogRead("quick_test"),
+    quick_options: catalogRead("quick_options"),
   }
   return {
     getBenchmarkDatasets: () => callBinding(() => binding.GetBenchmarkDatasets(), parseBenchmarkDatasetInventory),

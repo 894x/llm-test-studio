@@ -72,11 +72,11 @@ const HistoryRecycleWorkspace = lazy(() => import("@/features/history-recycle/hi
 
 const PAGE_READS = {
   overview: ["overview"],
-  "quick-test": ["connections", "definitions"],
+  "quick-test": ["connections", "quickOptions"],
   catalog: ["connections"], cases: ["definitions"], plans: ["catalog"],
   runs: [], reports: ["reports"], fingerprints: [], datasets: [], "recycle-bin": [],
 } as const
-type ResourceKey = "overview" | "workspace" | "catalog" | "reports" | "comparisons" | "connections" | "definitions" | "quickCatalog"
+type ResourceKey = "overview" | "workspace" | "catalog" | "reports" | "comparisons" | "connections" | "definitions" | "quickOptions" | "quickCatalog"
 
 function persistDraft(draft: TaskDraft): void {
   if (!draft.task && !draft.base_url && !draft.model) return
@@ -127,11 +127,19 @@ function AppWorkspace({
       const full = catalog.getSnapshot()
       return full.data && !full.stale ? Promise.resolve(selectCatalog(full.data, scope)) : client.getCatalog(scope)
     })
+    const definitions = scopedCatalog("definitions")
+    const quickOptions = createLazyResource(() => {
+      // Reuse the full validated definitions if the Case editor was visited first.
+      const current = definitions.getSnapshot()
+      const full = catalog.getSnapshot()
+      const available = !current.stale && current.data ? current.data : full.stale ? null : full.data
+      return available ? Promise.resolve(selectCatalog(available, "quick_options")) : client.getCatalog("quick_options")
+    })
     const comparisonHistory = createComparisonHistoryResource((after, ids) => client.getComparisons(after, ids))
     return {
       overview: createLazyResource(() => client.getOverview()),
       workspace: createLazyResource(() => client.getWorkspace()),
-      catalog, connections: scopedCatalog("connections"), definitions: scopedCatalog("definitions"), quickCatalog: scopedCatalog("quick_test"),
+      catalog, connections: scopedCatalog("connections"), definitions, quickOptions, quickCatalog: scopedCatalog("quick_test"),
       reports: createLazyResource(() => client.getReports()),
       comparisons: comparisonHistory.resource,
       queueComparisonRun: comparisonHistory.queueRun,
@@ -142,14 +150,15 @@ function AppWorkspace({
   const catalogState = useResource(resources.catalog)
   const connectionState = useResource(resources.connections)
   const definitionState = useResource(resources.definitions)
+  const optionState = useResource(resources.quickOptions)
   const quickCatalogState = useResource(resources.quickCatalog)
   const quickCatalog = useMemo<CatalogSnapshot>(() => ({
-    ...(definitionState.data ?? EMPTY_CATALOG),
+    ...(optionState.data ?? EMPTY_CATALOG),
     models: connectionState.data?.models ?? [],
     channels: connectionState.data?.channels ?? [],
     channel_models: connectionState.data?.channel_models ?? [],
     plans: quickCatalogState.data?.plans ?? [],
-  }), [connectionState.data, definitionState.data, quickCatalogState.data])
+  }), [connectionState.data, optionState.data, quickCatalogState.data])
   const reportState = useResource(resources.reports)
   const comparisonState = useResource(resources.comparisons)
   const snapshot = useMemo(() => workspaceState.data && ({ ...workspaceState.data,
@@ -167,6 +176,7 @@ function AppWorkspace({
     resources.catalog.set(next)
     resources.connections.set(selectCatalog(next, "connections"))
     resources.definitions.set(selectCatalog(next, "definitions"))
+    resources.quickOptions.set(selectCatalog(next, "quick_options"))
     resources.quickCatalog.set(selectCatalog(next, "quick_test"))
   }, [resources])
   const setReports = resources.reports.set
@@ -193,7 +203,7 @@ function AppWorkspace({
   }
 
   const [showComparisons, setShowComparisons] = useState(false)
-  const states = { overview: overviewState, workspace: workspaceState, catalog: catalogState, connections: connectionState, definitions: definitionState, quickCatalog: quickCatalogState, reports: reportState, comparisons: comparisonState }
+  const states = { overview: overviewState, workspace: workspaceState, catalog: catalogState, connections: connectionState, definitions: definitionState, quickOptions: optionState, quickCatalog: quickCatalogState, reports: reportState, comparisons: comparisonState }
   const [reportGeneration, setReportGeneration] = useState<Record<string, ReportGenerationProgress>>({})
   const [matrixArchiveRevision, setMatrixArchiveRevision] = useState(0)
   const reportReadGeneration = useRef(0)
@@ -586,6 +596,7 @@ function AppWorkspace({
           resources.catalog.invalidate()
           resources.connections.invalidate()
           resources.definitions.invalidate()
+          resources.quickOptions.invalidate()
           resources.quickCatalog.invalidate()
           invalidateWorkspace()
           void resources.catalog.refresh().then((nextCatalog) => {
@@ -686,7 +697,7 @@ function AppWorkspace({
           catalog={quickCatalog}
           catalogResources={{
             connections: { ready: connectionState.data !== null, failed: connectionState.error !== null, retry: resources.connections.refresh },
-            tasks: { ready: definitionState.data !== null, failed: definitionState.error !== null, retry: resources.definitions.refresh },
+            tasks: { ready: optionState.data !== null, failed: optionState.error !== null, retry: resources.quickOptions.refresh },
             plans: { ready: quickCatalogState.data !== null, failed: quickCatalogState.error !== null, retry: resources.quickCatalog.refresh },
           }}
           loadPerformancePlans={resources.quickCatalog.load}

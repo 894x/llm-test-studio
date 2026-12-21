@@ -45,7 +45,13 @@ export function useQuickHistory(client: Pick<DesktopClient, "getQuickTestHistory
         if (!append) {
           // Terminal execution can precede report import, including runs beyond
           // the first history page. Keep those identities in the bounded refresh.
-          const ids = [...new Set([...requestedIDs.current, ...state.current.data.runs.filter(run => isRunActive(run.status) || !run.report_id).map(run => run.id)])].filter(id => !hidden.current.runs.has(id))
+          // The fresh window already contains authoritative summaries. Explicit
+          // invalidations can arrive mid-read and still need a targeted refresh.
+          const refreshed = new Set(pages.flatMap(page => page.runs.map(run => run.id)))
+          const outstanding = state.current.data.runs
+            .filter(run => !refreshed.has(run.id) && (isRunActive(run.status) || !run.report_id))
+            .map(run => run.id)
+          const ids = [...new Set([...requestedIDs.current, ...outstanding])].filter(id => !hidden.current.runs.has(id))
           for (let offset = 0; offset < ids.length; offset += 100) {
             const updated = await client.getRunSummaries(ids.slice(offset, offset + 100))
             updated.runs.forEach(run => requestedIDs.current.delete(run.id))

@@ -183,7 +183,9 @@ describe("Suite quick task workspace", () => {
     const history = screen.getByRole("list", { name: "测试记录" })
     const cancel = within(history).getByRole("button", { name: `取消测试 ${task.name}` })
     await waitFor(() => expect(cancel).toBeEnabled())
+    const previousReads = actions.getJobControls.mock.calls.length
     await user.click(cancel)
+    expect(actions.getJobControls.mock.calls.length).toBeGreaterThan(previousReads)
     expect(actions.controlJob).toHaveBeenCalledExactlyOnceWith({ job_id: accepted.job_id, kind: "cancel", expected_revision: 1 })
     expect(actions.getJobs).not.toHaveBeenCalled()
     expect(cancel).toBeDisabled()

@@ -8,6 +8,7 @@ import (
 	"github.com/894x/llm-test-studio/internal/application/jobs"
 	"github.com/894x/llm-test-studio/internal/domain"
 	"github.com/894x/llm-test-studio/internal/jobcontract"
+	"github.com/894x/llm-test-studio/internal/parallel"
 )
 
 func validJobPage(ctx context.Context, after string, limit uint32) bool {
@@ -67,15 +68,13 @@ func (repository *Repository) readJobPage(
 	if err := ctx.Err(); err != nil {
 		return jobs.JobPage{}, err
 	}
-	page := jobs.JobPage{SchemaVersion: 1, Jobs: []jobs.JobView{}, NextCursor: after, HasMore: more}
-	for index, source := range stored {
-		view, err := project(ctx, source)
-		stored[index] = storedJobView{}
-		if err != nil {
-			return jobs.JobPage{}, err
-		}
-		page.Jobs = append(page.Jobs, view)
-		page.NextCursor = view.JobID
+	views, err := parallel.Map(ctx, stored, project)
+	if err != nil {
+		return jobs.JobPage{}, err
+	}
+	page := jobs.JobPage{SchemaVersion: 1, Jobs: views, NextCursor: after, HasMore: more}
+	if len(views) > 0 {
+		page.NextCursor = views[len(views)-1].JobID
 	}
 	return page, nil
 }
@@ -109,21 +108,21 @@ func (repository *Repository) jobPageIDs(
  SELECT job_id FROM (SELECT job_id FROM submissions UNION SELECT job_id FROM mirrors)
  ORDER BY job_id LIMIT ?3)
 		SELECT CASE WHEN length(CAST(candidate.job_id AS BLOB)) = 36 THEN candidate.job_id ELSE '' END,
-		COALESCE(length(CAST(submission.document_json AS BLOB)), 0),
-		COALESCE(length(CAST(mirror.spec_json AS BLOB)), 0),
-		COALESCE(length(CAST(mirror.snapshot_json AS BLOB)), 0),
-		COALESCE(length(CAST(local.spec_json AS BLOB)), 0),
-		COALESCE(length(CAST(local.snapshot_json AS BLOB)), 0),
-		COALESCE(length(CAST(remote_result.document_json AS BLOB)), 0),
-		COALESCE(length(CAST(local_result.document_json AS BLOB)), 0),
-		COALESCE((SELECT SUM(length(CAST(document_json AS BLOB))) FROM remote_job_report_refs
+		COALESCE(octet_length(submission.document_json), 0),
+		COALESCE(octet_length(mirror.spec_json), 0),
+		COALESCE(octet_length(mirror.snapshot_json), 0),
+		COALESCE(octet_length(local.spec_json), 0),
+		COALESCE(octet_length(local.snapshot_json), 0),
+		COALESCE(octet_length(remote_result.document_json), 0),
+		COALESCE(octet_length(local_result.document_json), 0),
+		COALESCE((SELECT SUM(octet_length(document_json)) FROM remote_job_report_refs
 			WHERE job_id = candidate.job_id AND reference_type = 'performance_result'), 0),
-		COALESCE((SELECT length(CAST(document_json AS BLOB)) FROM remote_job_events WHERE job_id = candidate.job_id AND sequence=1), 0) +
-		COALESCE((SELECT length(CAST(document_json AS BLOB)) FROM remote_job_events WHERE job_id = candidate.job_id AND kind='progress' ORDER BY sequence DESC LIMIT 1), 0) +
-		COALESCE((SELECT length(CAST(document_json AS BLOB)) FROM remote_job_events WHERE job_id = candidate.job_id AND kind='performance_result' ORDER BY sequence DESC LIMIT 1), 0) +
-		COALESCE((SELECT length(CAST(document_json AS BLOB)) FROM remote_job_events WHERE job_id = candidate.job_id AND kind='performance_checkpoint' AND sequence < (SELECT sequence FROM remote_job_events WHERE job_id=candidate.job_id AND kind='performance_result' ORDER BY sequence DESC LIMIT 1) ORDER BY sequence DESC LIMIT 1), 0),
-		COALESCE((SELECT length(CAST(document_json AS BLOB)) FROM execution_job_events WHERE job_id = candidate.job_id AND sequence=1), 0) +
-		COALESCE((SELECT length(CAST(document_json AS BLOB)) FROM execution_job_events WHERE job_id = candidate.job_id AND kind='progress' ORDER BY sequence DESC LIMIT 1), 0)
+		COALESCE((SELECT octet_length(document_json) FROM remote_job_events WHERE job_id = candidate.job_id AND sequence=1), 0) +
+		COALESCE((SELECT octet_length(document_json) FROM remote_job_events WHERE job_id = candidate.job_id AND kind='progress' ORDER BY sequence DESC LIMIT 1), 0) +
+		COALESCE((SELECT octet_length(document_json) FROM remote_job_events WHERE job_id = candidate.job_id AND kind='performance_result' ORDER BY sequence DESC LIMIT 1), 0) +
+		COALESCE((SELECT octet_length(document_json) FROM remote_job_events WHERE job_id = candidate.job_id AND kind='performance_checkpoint' AND sequence < (SELECT sequence FROM remote_job_events WHERE job_id=candidate.job_id AND kind='performance_result' ORDER BY sequence DESC LIMIT 1) ORDER BY sequence DESC LIMIT 1), 0),
+		COALESCE((SELECT octet_length(document_json) FROM execution_job_events WHERE job_id = candidate.job_id AND sequence=1), 0) +
+		COALESCE((SELECT octet_length(document_json) FROM execution_job_events WHERE job_id = candidate.job_id AND kind='progress' ORDER BY sequence DESC LIMIT 1), 0)
 		FROM candidates candidate LEFT JOIN job_submissions submission ON submission.job_id = candidate.job_id
 		LEFT JOIN remote_job_mirrors mirror ON mirror.job_id = candidate.job_id
 		LEFT JOIN execution_jobs local ON local.id = candidate.job_id

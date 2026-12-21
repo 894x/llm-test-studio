@@ -51,6 +51,21 @@ describe("quick history pages", () => {
     await act(async () => { void result.current.applyHistoryChange({ ...entry, removed_at: "" }, "restore") })
     await waitFor(() => expect(result.current.data.runs.map(run => run.id)).toEqual([entry.id]))
   })
+  it("does not fetch active or pending runs twice when the head already refreshed them", async () => {
+    const head = page(1, "older", true)
+    const pending = page(2).runs[0]
+    pending.report_id = undefined
+    head.runs.push(pending)
+    const getRunSummaries = vi.fn(async () => ({ schema_version: 1 as const, runs: [], next_cursor: "" }))
+    const client = { getQuickTestHistory: vi.fn(async () => head), getRunSummaries, subscribeRemoteResults: () => () => {} }
+    const { result } = renderHook(() => useQuickHistory(client))
+    await waitFor(() => expect(result.current.loaded).toBe(true))
+    await act(() => result.current.refresh())
+    expect(getRunSummaries).not.toHaveBeenCalled()
+    await act(async () => result.current.invalidate([pending.id]))
+    await waitFor(() => expect(getRunSummaries).toHaveBeenCalledExactlyOnceWith([pending.id]))
+  })
+
   it("keeps a terminal run beyond the head page fresh until its report arrives", async () => {
     const old = page(1, "next", true)
     old.runs[0].report_id = undefined

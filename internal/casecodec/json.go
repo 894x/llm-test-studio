@@ -69,9 +69,8 @@ func DecodeFilesystemCase(sourcePath string, raw []byte) (domain.TestCase, error
 		ID: candidate.ID, SchemaVersion: domain.CurrentEntitySchemaVersion,
 		Revision: revision, CreatedAt: stamp, UpdatedAt: stamp,
 	})
-	if err := casetypes.MustBuiltinRegistry().ValidateDefinitions(entity.Definitions); err != nil {
-		return domain.TestCase{}, err
-	}
+	// convertFilesystemCase already checked the same definitions against the
+	// protocol registry. Materialization changes only the entity metadata.
 	return entity, nil
 }
 

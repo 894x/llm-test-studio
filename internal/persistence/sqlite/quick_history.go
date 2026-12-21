@@ -21,12 +21,12 @@ func (repository *Repository) ListQuickHistory(ctx context.Context, after string
 	if err != nil {
 		return quickhistory.Projection{}, err
 	}
-	tx, err := repository.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	tx, err := repository.beginHistoryRead(ctx)
 	if err != nil {
 		return quickhistory.Projection{}, err
 	}
-	defer tx.Rollback()
-	ids, err := repository.quickHistoryIDs(ctx, tx, cursor)
+	defer tx.close()
+	ids, err := repository.quickHistoryIDs(ctx, tx.Tx, cursor)
 	if err != nil {
 		return quickhistory.Projection{}, err
 	}
@@ -45,12 +45,7 @@ func (repository *Repository) ListQuickHistory(ctx context.Context, after string
 		}
 	}
 	if len(runIDs) > 0 {
-		document, err := json.Marshal(runIDs)
-		if err != nil {
-			return quickhistory.Projection{}, err
-		}
-		query := repository.visibleRunProjectionQuery(quickHistoryRunQuery)
-		page.Runs, err = readWorkspaceProjections(ctx, tx, query, string(document))
+		page.Runs, err = repository.pageRunSummaries(ctx, tx, runIDs)
 		if err != nil {
 			return quickhistory.Projection{}, err
 		}
@@ -59,7 +54,7 @@ func (repository *Repository) ListQuickHistory(ctx context.Context, after string
 		}
 	}
 	if len(reportIDs) > 0 {
-		page.Performance, err = quickHistoryPerformance(ctx, tx, reportIDs)
+		page.Performance, err = quickHistoryPerformance(ctx, tx.Tx, reportIDs)
 		if err != nil {
 			return quickhistory.Projection{}, err
 		}

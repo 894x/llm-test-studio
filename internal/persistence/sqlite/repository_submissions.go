@@ -27,7 +27,7 @@ const submissionReadColumns = `
 	CASE WHEN length(CAST(revision AS BLOB)) <= 20 THEN revision ELSE -1 END,
 	CASE WHEN length(CAST(state AS BLOB)) <= 32 THEN state ELSE '!' END,
 	CASE WHEN length(CAST(spec_sha256 AS BLOB)) <= 64 THEN spec_sha256 ELSE '!' END,
-	CASE WHEN length(CAST(document_json AS BLOB)) <= ? THEN document_json ELSE NULL END`
+	CASE WHEN octet_length(document_json) <= ? THEN document_json ELSE NULL END`
 
 const maxSubmissionRecordBytes = jobcontract.MaxSubmissionBytes + jobcontract.MaxRunnerInfoBytes +
 	jobcontract.MaxStateBytes + 4096

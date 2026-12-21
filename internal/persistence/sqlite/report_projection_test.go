@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -613,6 +614,15 @@ func TestReportProjectionsReturnOnlyTheLatestPublishedLimit(t *testing.T) {
 		t.Fatalf("projection count = %d, want 100 latest reports", len(projections))
 	}
 	wantNewestID := fixtureUUID("b", totalReports)
+	desktop, err := repository.OpenDesktopReadOnlyView(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.Close()
+	page, err := desktop.ListReportProjections(t.Context())
+	if err != nil || !reflect.DeepEqual(page, projections) {
+		t.Fatalf("desktop report window differs from serial read: %v", err)
+	}
 	if projections[0].ID != wantNewestID {
 		t.Fatalf("newest projection id = %q, want %q", projections[0].ID, wantNewestID)
 	}

@@ -1,9 +1,9 @@
-import { Activity, Suspense, useState, type ReactNode } from "react"
+import { Activity, memo, Suspense, useState, type ReactNode } from "react"
 import { WorkspaceErrorBoundary } from "./workspace-error-boundary"
 
 // Visit lazily, then preserve the page's state and DOM (including scroll offsets).
 // Activity disconnects effects while hidden, so page observers and polls stop.
-export function RetainedWorkspace({ active, children, fallback }: {
+export const RetainedWorkspace = memo(function RetainedWorkspace({ active, children, fallback }: {
   active: boolean
   children: ReactNode
   fallback: ReactNode
@@ -17,4 +17,6 @@ export function RetainedWorkspace({ active, children, fallback }: {
       <Suspense fallback={fallback}>{children}</Suspense>
     </WorkspaceErrorBoundary>
   </Activity>
-}
+// Hidden pages receive the latest props on return. Avoid rebuilding every
+// visited table for unrelated keystrokes and progress events on another page.
+}, (previous, next) => !previous.active && !next.active)

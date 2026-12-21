@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { isJobTerminal, type ControlPageView, type ControlView, type JobView, type PerformanceResultView } from "./data"
 import type { JobClient } from "./execution"
 
-export function useJobObservation(client: JobClient, jobID: string, controlsAfter: string, refresh: number, waitingForReport = false) {
+export function useJobObservation(client: JobClient, jobID: string, controlsAfter: string, refresh: number | string, waitingForReport = false) {
   const [job, setJob] = useState<JobView | null>(null)
   const [result, setResult] = useState<PerformanceResultView | null>(null)
   const [controlState, setControls] = useState<{ after: string; page: ControlPageView } | null>(null)
@@ -11,6 +11,9 @@ export function useJobObservation(client: JobClient, jobID: string, controlsAfte
   useEffect(() => {
     let active = true
     let timer: number | undefined
+    // Re-read promptly after a control receipt. A local execution may still
+    // be finishing cancellation on the first read. Keep normal polling steady.
+    let confirming = Boolean(refresh)
     let scanCursor = ""
     let scanReady = false
     const observedControls = new Map<string, ControlView>()
@@ -61,7 +64,10 @@ export function useJobObservation(client: JobClient, jobID: string, controlsAfte
         // receipt whose journal synchronization has not yet arrived.
         if (active) setError(reason)
       } finally {
-        if (active && !settled) timer = window.setTimeout(() => void read(), 1_500)
+        if (active && !settled) {
+          timer = window.setTimeout(() => void read(), confirming ? 250 : 1_500)
+          confirming = false
+        }
       }
     }
     void read()

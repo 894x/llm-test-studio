@@ -29,12 +29,13 @@ type RepositoryOptions struct {
 	BusyTimeout time.Duration
 }
 
-// Each Repository uses a one-connection pool. Desktop and runner history use a
-// separate read-only view, leaving execution's connection for critical work.
+// The primary pool has a single connection. Desktop history pages can also
+// use a bounded read-only pool, isolated from execution and detail queries.
 type Repository struct {
-	db           *sql.DB
-	hideRecycled bool
-	caseMatrix   caseMatrixStore
+	db             *sql.DB
+	historyReaders *historyPool
+	hideRecycled   bool
+	caseMatrix     caseMatrixStore
 }
 
 type rowQueryer interface {
@@ -136,6 +137,9 @@ func repositoryDSN(value string) (string, error) {
 func (repository *Repository) Close() error {
 	if repository == nil {
 		return nil
+	}
+	if repository.historyReaders != nil {
+		return errors.Join(repository.historyReaders.Close(), repository.db.Close())
 	}
 	if repository.db != nil {
 		return repository.db.Close()

@@ -242,9 +242,9 @@ func queryStoredLocalExecution(ctx context.Context, tx *sql.Tx, id string) (stor
 		CASE WHEN length(CAST(accepted_at AS BLOB)) <= 64 THEN accepted_at ELSE '!' END,
 		CASE WHEN length(CAST(spec_sha256 AS BLOB)) <= 64 THEN spec_sha256 ELSE '!' END,
 		CASE WHEN length(CAST(secret_commitment AS BLOB)) <= 64 THEN secret_commitment ELSE '!' END,
-		CASE WHEN length(CAST(snapshot_json AS BLOB)) <= ? THEN snapshot_json ELSE '' END,
+		CASE WHEN octet_length(snapshot_json) <= ? THEN snapshot_json ELSE '' END,
 		CASE WHEN typeof(last_sequence) = 'integer' THEN last_sequence ELSE -1 END,
-		(SELECT CASE WHEN length(CAST(document_json AS BLOB)) <= ? THEN document_json ELSE '' END
+		(SELECT CASE WHEN octet_length(document_json) <= ? THEN document_json ELSE '' END
 		FROM execution_job_events WHERE job_id = execution_jobs.id AND sequence = 1)
 		FROM execution_jobs WHERE id = ?`,
 		jobcontract.MaxStateBytes,
@@ -293,13 +293,13 @@ func queryStoredJobProgress(
 ) (storedJobProgress, error) {
 	statement := `SELECT CASE WHEN typeof(sequence) = 'integer' THEN sequence ELSE -1 END,
 		CASE WHEN length(CAST(kind AS BLOB)) <= 32 THEN kind ELSE '!' END, '',
-		CASE WHEN length(CAST(document_json AS BLOB)) <= ? THEN document_json ELSE '' END
+		CASE WHEN octet_length(document_json) <= ? THEN document_json ELSE '' END
 		FROM remote_job_events WHERE job_id = ? AND kind = 'progress' ORDER BY sequence DESC LIMIT 1`
 	if !remote {
 		statement = `SELECT CASE WHEN typeof(sequence) = 'integer' THEN sequence ELSE -1 END,
 			CASE WHEN length(CAST(kind AS BLOB)) <= 32 THEN kind ELSE '!' END,
 			CASE WHEN length(CAST(created_at AS BLOB)) <= 64 THEN created_at ELSE '!' END,
-			CASE WHEN length(CAST(document_json AS BLOB)) <= ? THEN document_json ELSE '' END
+			CASE WHEN octet_length(document_json) <= ? THEN document_json ELSE '' END
 			FROM execution_job_events WHERE job_id = ? AND kind = 'progress' ORDER BY sequence DESC LIMIT 1`
 	}
 	var stored storedJobProgress

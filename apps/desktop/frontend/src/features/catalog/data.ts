@@ -168,9 +168,16 @@ export interface CatalogActions {
   deletePlan(command: DeleteCommand): Promise<CatalogSnapshot>
 }
 
-export type CatalogScope = "all" | "connections" | "definitions" | "quick_test"
+export type CatalogScope = "all" | "connections" | "definitions" | "quick_test" | "quick_options"
+export type CaseLabel = Pick<CatalogTestCase, "id" | "key" | "name">
 
 export function selectCatalog(catalog: CatalogSnapshot, scope: CatalogScope): CatalogSnapshot {
+  if (scope === "quick_options") {
+    return {
+      ...EMPTY_CATALOG, case_types: catalog.case_types, suites: catalog.suites,
+      case_labels: catalog.case_labels ?? catalog.test_cases.map(({ id, key, name }) => ({ id, key, name })),
+    }
+  }
   return {
     ...catalog,
     models: scope === "definitions" ? [] : catalog.models,
@@ -189,6 +196,7 @@ export interface CatalogSnapshot {
   channels: CatalogChannel[]
   channel_models: CatalogChannelModel[]
   test_cases: CatalogTestCase[]
+  case_labels?: CaseLabel[]
   suites: CatalogSuite[]
   plans: CatalogPlan[]
 }
@@ -220,6 +228,13 @@ export function parseCatalogSnapshot(value: unknown): CatalogSnapshot {
     throw new DesktopDataError(tx("desktop:catalog_invalid_desktop_catalog_structure"))
   }
 
+  const labels = value.case_labels
+  if (labels !== undefined && (!Array.isArray(labels) || value.test_cases.length > 0 ||
+    labels.some(item => !isRecord(item) || !isUUID(item.id) || !isSafeCaseKey(item.key) || !isNonBlank(item.name) ||
+      Object.keys(item).some(key => !["id", "key", "name"].includes(key))) ||
+    new Set(labels.map(item => item.id)).size !== labels.length)) {
+    throw new DesktopDataError(tx("desktop:catalog_invalid_desktop_catalog_test_case_data"))
+  }
   const caseTypes = value.case_types.map(parseCaseTypeDescriptor)
   const models = value.models.map(parseModel)
   const channels = value.channels.map(parseChannel)
@@ -274,6 +289,7 @@ export function parseCatalogSnapshot(value: unknown): CatalogSnapshot {
     channels,
     channel_models: channelModels,
     test_cases: testCases,
+    ...(labels === undefined ? {} : { case_labels: labels.map(({ id, key, name }) => ({ id, key, name })) }),
     suites,
     plans,
   }

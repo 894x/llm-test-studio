@@ -4,6 +4,19 @@ import { parseCatalogSnapshot, parseSuiteInput, selectCatalog } from "./data"
 import { FILE_CATALOG, FILE_INPUT } from "@/test/local-file-fixture"
 
 describe("reference-only protocol catalog", () => {
+  it("reads compact previews without accepting partial Case definitions or ambiguous labels", () => {
+    const projected = selectCatalog(FIXTURE_CATALOG, "quick_options")
+    const first = FIXTURE_CATALOG.test_cases[0]
+    const label = { id: first.id, key: first.key, name: first.name }
+    expect(projected.test_cases).toEqual([])
+    expect(projected.suites).toEqual(FIXTURE_CATALOG.suites)
+    expect(parseCatalogSnapshot(projected).case_labels?.[0]).toEqual(label)
+    for (const labels of [null, {}, [label, label], [{ ...label, id: "bad" }], [{ ...label, definitions: {} }]]) {
+      expect(() => parseCatalogSnapshot({ ...projected, case_labels: labels })).toThrow()
+    }
+    expect(() => parseCatalogSnapshot({ ...FIXTURE_CATALOG, case_labels: [label] })).toThrow()
+  })
+
   it("preserves optional case descriptions and accepts existing cases without the field", () => {
     const catalog = structuredClone(FIXTURE_CATALOG)
     delete catalog.test_cases[0].description

@@ -63,3 +63,27 @@ it("observes a terminal functional job until the caller confirms local report av
   await act(async () => vi.advanceTimersByTimeAsync(6000))
   expect(client.getJob).toHaveBeenCalledTimes(reads)
 })
+
+it("refreshes a control receipt promptly and resumes the standard observation interval", async () => {
+  vi.useFakeTimers()
+  const client = executionClient()
+  const running = jobFixture({ kind: "run", run_ids: [RUN_ID], report_ids: [] })
+  running.execution!.status = "running"
+  client.getJob.mockResolvedValue(running)
+  const { rerender, unmount } = renderHook(
+    ({ command }) => useJobObservation(client, JOB_ID, "", command),
+    { initialProps: { command: "" } },
+  )
+  await act(async () => {})
+  expect(client.getJob).toHaveBeenCalledTimes(1)
+  rerender({ command: "cancel-receipt" })
+  await act(async () => {})
+  expect(client.getJob).toHaveBeenCalledTimes(2)
+  await act(async () => vi.advanceTimersByTimeAsync(900))
+  expect(client.getJob).toHaveBeenCalledTimes(3)
+  await act(async () => vi.advanceTimersByTimeAsync(1000))
+  expect(client.getJob).toHaveBeenCalledTimes(4)
+  unmount()
+  await act(async () => vi.advanceTimersByTimeAsync(3000))
+  expect(client.getJob).toHaveBeenCalledTimes(4)
+})

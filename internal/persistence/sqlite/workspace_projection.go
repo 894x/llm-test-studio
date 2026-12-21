@@ -164,11 +164,9 @@ planned_cases AS MATERIALIZED (
     FROM planned_entries AS entry JOIN json_each(entry.cases) AS item
     WHERE item.type = 'object'
 ),
-request_runs AS MATERIALIZED (
-    SELECT run_id, MAX(request_id IS NOT NULL) AS has_requests FROM case_results WHERE run_id IN (SELECT id FROM current_runs) GROUP BY run_id
-),
 result_documents AS MATERIALIZED (
-    SELECT run_id, entry_id, case_id, request_id, schema_version,
+    SELECT rowid AS result_row, run_id, entry_id, case_id, request_id, schema_version,
+           json_type(document_json,'$.performance') = 'object' AS performance_document,
            json_extract(document_json,'$.schema_version','$.run_id','$.entry_status',
              '$.dimensions.phase','$.verification.status','$.execution_status','$.performance.progress.completed') AS fields
     FROM case_results WHERE run_id IN (SELECT id FROM current_runs)
@@ -182,8 +180,10 @@ result_fields AS MATERIALIZED (
            json_extract(item.fields,'$[5]') AS execution_status,
            json_extract(item.fields,'$[6]') IS NOT NULL AS performance,
            CASE WHEN json_extract(item.fields,'$[6]') IS NOT NULL OR json_type(item.fields,'$[2]') = 'text' OR json_extract(item.fields,'$[3]') IN ('warmup','checkpoint') THEN 0
-             WHEN item.request_id IS NOT NULL OR request_runs.has_requests = 0 THEN 1 ELSE 0 END AS observation
-    FROM result_documents AS item JOIN request_runs ON request_runs.run_id = item.run_id
+             WHEN item.request_id IS NOT NULL OR item.run_id NOT IN (
+               SELECT run_id FROM result_documents WHERE request_id IS NOT NULL
+             ) THEN 1 ELSE 0 END AS observation
+    FROM result_documents AS item
 ),
 result_stats AS (
     SELECT item.run_id, SUM(item.observation) AS completed,
@@ -192,19 +192,22 @@ result_stats AS (
            SUM(CASE WHEN item.observation = 1 AND verdict = 'not_applicable' THEN 1 ELSE 0 END) AS observed,
            SUM(CASE WHEN item.observation = 1 AND verdict = 'indeterminate' THEN 1 ELSE 0 END) AS indeterminate,
            SUM(CASE WHEN item.schema_version = ?1 AND item.document_version = ?1 AND item.document_run_id = item.run_id
-             AND EXISTS (SELECT 1 FROM planned_entries AS entry
-               WHERE entry.run_id = item.run_id AND entry.entry_id = item.entry_id AND (
-                 (item.entry_status IN ('completed','failed') AND item.case_id IS NULL AND item.request_id IS NULL) OR
-                 (item.entry_status IS NULL AND item.execution_status IN ('completed','failed','cancelled')
-                   AND item.verdict IN ('passed','failed','not_applicable','indeterminate') AND ((entry.target_kind = 'performance' AND item.performance = 1 AND item.case_id IS NULL AND item.request_id IS NOT NULL) OR EXISTS (
-                     SELECT 1 FROM planned_cases AS planned WHERE planned.run_id = item.run_id
-                       AND planned.entry_id = item.entry_id AND planned.case_id = item.case_id)))
-               )) THEN 0 ELSE 1 END) AS corrupt
+             AND (
+               (item.entry_status IN ('completed','failed') AND item.case_id IS NULL AND item.request_id IS NULL
+                 AND (item.run_id, item.entry_id) IN (SELECT run_id, entry_id FROM planned_entries))
+               OR (item.entry_status IS NULL AND item.execution_status IN ('completed','failed','cancelled')
+                 AND item.verdict IN ('passed','failed','not_applicable','indeterminate') AND (
+                   (item.performance = 1 AND item.case_id IS NULL AND item.request_id IS NOT NULL
+                     AND (item.run_id, item.entry_id) IN (
+                       SELECT run_id, entry_id FROM planned_entries WHERE target_kind='performance'))
+                   OR (item.run_id, item.entry_id, item.case_id) IN (SELECT run_id, entry_id, case_id FROM planned_cases)
+                 ))
+             ) THEN 0 ELSE 1 END) AS corrupt
     FROM result_fields AS item GROUP BY item.run_id
 ),
 performance_latest AS (
-    SELECT MAX(rowid) AS result_row FROM case_results
-    WHERE run_id IN (SELECT id FROM current_runs) AND json_type(document_json,'$.performance') = 'object' GROUP BY run_id, entry_id
+    SELECT MAX(result_row) AS result_row FROM result_documents
+    WHERE performance_document GROUP BY run_id, entry_id
 ),
 performance_stats AS (
     SELECT result.run_id,

@@ -21,17 +21,30 @@ type parsedEntry[T any] struct {
 func (cache *ParsedCache[T]) Read(key string, raw []byte, decode func() (T, error), clone func(T) T) (T, error) {
 	digest := sha256.Sum256(raw)
 	cache.mu.Lock()
-	defer cache.mu.Unlock()
-	if entry, found := cache.entries[key]; found && entry.digest == digest {
+	entry, found := cache.entries[key]
+	cache.mu.Unlock()
+	if found && entry.digest == digest {
 		return clone(entry.value), nil
 	}
+	// Parsing and cloning are independent for each captured document.
+	// Keep the lock on the index only, never on caller-supplied code.
 	value, err := decode()
 	if err != nil {
 		return value, err
 	}
-	if cache.entries == nil || len(cache.entries) >= 2048 {
+	cache.mu.Lock()
+	if cache.entries == nil {
 		cache.entries = map[string]parsedEntry[T]{}
 	}
+	// Do not flush a large catalog when the next new path arrives. Refresh
+	// changed paths in place and evict just one entry for a new path.
+	if _, exists := cache.entries[key]; !exists && len(cache.entries) >= 2048 {
+		for old := range cache.entries {
+			delete(cache.entries, old)
+			break
+		}
+	}
 	cache.entries[key] = parsedEntry[T]{digest: digest, value: value}
+	cache.mu.Unlock()
 	return clone(value), nil
 }

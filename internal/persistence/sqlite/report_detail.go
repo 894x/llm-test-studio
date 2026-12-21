@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/894x/llm-test-studio/internal/domain"
+	"github.com/894x/llm-test-studio/internal/parallel"
 )
 
 // GetReportWithResults reads one consistent sealed report and its request
@@ -110,12 +111,16 @@ func readReportRequestResults(
 			return nil, err
 		}
 	}
-	results := make([]domain.Result, 0, len(stored))
-	for _, row := range stored {
-		result, err := row.decode(report.RunID)
-		if err != nil {
-			return nil, err
-		}
+	// Row decoding and canonical validation are independent. Keep owner and
+	// evidence lookups on the original transaction, in stored request order.
+	decoded, err := parallel.Map(ctx, stored, func(_ context.Context, row storedResultRow) (domain.Result, error) {
+		return row.decode(report.RunID)
+	})
+	if err != nil {
+		return nil, err
+	}
+	results := decoded[:0]
+	for _, result := range decoded {
 		if err := validateStoredResultAgainstSnapshot(
 			ctx,
 			queryer,
@@ -129,5 +134,6 @@ func readReportRequestResults(
 			results = append(results, result)
 		}
 	}
+	clear(decoded[len(results):])
 	return results, nil
 }

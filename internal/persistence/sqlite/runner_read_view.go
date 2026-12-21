@@ -13,18 +13,17 @@ import (
 // OpenDesktopReadOnlyView omits locally recycled history from desktop lists.
 // Protocol and execution reads continue to use the complete stored history.
 func (repository *Repository) OpenDesktopReadOnlyView(ctx context.Context) (*Repository, error) {
-	view, err := repository.OpenReadOnlyView(ctx)
-	if err != nil {
-		return nil, err
-	}
-	view.hideRecycled = true
-	return view, nil
+	return repository.openReadOnlyView(ctx, true)
 }
 
 // OpenReadOnlyView isolates history reads from execution's connection.
 // Both roles use the same current repository implementation and validation.
 // The owner must stop readers and close this view before closing writer.
 func (repository *Repository) OpenReadOnlyView(ctx context.Context) (*Repository, error) {
+	return repository.openReadOnlyView(ctx, false)
+}
+
+func (repository *Repository) openReadOnlyView(ctx context.Context, desktop bool) (*Repository, error) {
 	missingRepository := repository == nil || repository.db == nil
 	if ctx == nil || missingRepository {
 		return nil, errors.New("read view requires an open repository and context")
@@ -100,6 +99,12 @@ func (repository *Repository) OpenReadOnlyView(ctx context.Context) (*Repository
 	}
 	if err := connection.Close(); err != nil {
 		return nil, fmt.Errorf("release read view connection: %w", err)
+	}
+	if desktop {
+		view.hideRecycled = true
+		if err := view.enableHistoryReaders(dsn); err != nil {
+			return nil, err
+		}
 	}
 	ready = true
 	return view, nil

@@ -20,6 +20,7 @@ type Snapshot struct {
 	Channels      []ChannelSummary       `json:"channels"`
 	ChannelModels []ChannelModelSummary  `json:"channel_models"`
 	TestCases     []TestCaseSummary      `json:"test_cases"`
+	CaseLabels    []CaseLabel            `json:"case_labels,omitempty"`
 	Suites        []SuiteSummary         `json:"suites"`
 	Plans         []PlanSummary          `json:"plans"`
 }
@@ -50,6 +51,13 @@ type ChannelModelSummary struct {
 	ModelID           string            `json:"model_id"`
 	UpstreamModelName string            `json:"upstream_model_name"`
 	Protocols         []domain.Protocol `json:"protocols"`
+}
+
+// CaseLabel is the complete Case information used in a Suite option preview.
+type CaseLabel struct {
+	ID   string `json:"id"`
+	Key  string `json:"key"`
+	Name string `json:"name"`
 }
 
 type TestCaseSummary struct {

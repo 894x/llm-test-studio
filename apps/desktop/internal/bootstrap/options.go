@@ -8,6 +8,7 @@ import (
 
 	casebundle "github.com/894x/llm-test-studio/data/cases"
 	suitebundle "github.com/894x/llm-test-studio/data/suites"
+	"github.com/894x/llm-test-studio/internal/application/casecatalog"
 	"github.com/894x/llm-test-studio/internal/application/remotenodes"
 	"github.com/894x/llm-test-studio/internal/application/runs"
 	"github.com/894x/llm-test-studio/internal/credentials"
@@ -40,7 +41,7 @@ func DefaultOptions(appVersion string) Options {
 	return Options{
 		UserConfigDir:  os.UserConfigDir,
 		AppVersion:     appVersion,
-		CaseBundle:     casebundle.Bundle,
+		CaseBundle:     casecatalog.PreloadEmbedded(casebundle.Bundle),
 		SuiteBundle:    suitebundle.Bundle,
 		ExecutablePath: os.Executable,
 	}

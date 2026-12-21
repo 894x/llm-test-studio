@@ -29,14 +29,14 @@ func (repository *Repository) Job(ctx context.Context, id string) (jobs.JobView,
 		return jobs.JobView{}, fmt.Errorf("begin job read: %w", err)
 	}
 	defer tx.Rollback()
-	view, err := queryJobView(ctx, tx, id)
+	stored, err := queryStoredJobView(ctx, tx, id)
 	if err != nil {
 		return jobs.JobView{}, err
 	}
 	if err := tx.Commit(); err != nil {
 		return jobs.JobView{}, fmt.Errorf("commit job read: %w", err)
 	}
-	return view, nil
+	return projectStoredJobView(ctx, stored)
 }
 
 func (repository *Repository) ReadJob(ctx context.Context, id string) (jobs.JobRead, error) {
@@ -56,14 +56,6 @@ func (repository *Repository) ReadJob(ctx context.Context, id string) (jobs.JobR
 		return jobs.JobRead{}, fmt.Errorf("commit job source read: %w", err)
 	}
 	return read.JobRead, nil
-}
-
-func queryJobView(ctx context.Context, tx *sql.Tx, id string) (jobs.JobView, error) {
-	stored, err := queryStoredJobView(ctx, tx, id)
-	if err != nil {
-		return jobs.JobView{}, err
-	}
-	return projectStoredJobView(ctx, stored)
 }
 
 func (repository *Repository) PerformanceResult(
@@ -129,12 +121,12 @@ func queryExecution(ctx context.Context, tx *sql.Tx, id string) (executionRead, 
 }
 
 func boundExecutionDocuments(ctx context.Context, tx *sql.Tx, id string, local bool) error {
-	statement := `SELECT length(CAST(spec_json AS BLOB)) BETWEEN 1 AND ?
-		AND length(CAST(snapshot_json AS BLOB)) BETWEEN 1 AND ?
+	statement := `SELECT octet_length(spec_json) BETWEEN 1 AND ?
+		AND octet_length(snapshot_json) BETWEEN 1 AND ?
 		FROM remote_job_mirrors WHERE job_id = ?`
 	if local {
-		statement = `SELECT length(CAST(spec_json AS BLOB)) BETWEEN 1 AND ?
-			AND length(CAST(snapshot_json AS BLOB)) BETWEEN 1 AND ?
+		statement = `SELECT octet_length(spec_json) BETWEEN 1 AND ?
+			AND octet_length(snapshot_json) BETWEEN 1 AND ?
 			FROM execution_jobs WHERE id = ?`
 	}
 	var bounded bool

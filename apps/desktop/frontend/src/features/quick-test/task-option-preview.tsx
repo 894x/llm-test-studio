@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next"
-import type { CatalogPlan, CatalogPlanEntry, CatalogSuite, CatalogTestCase } from "@/features/catalog/data"
+import type { CatalogPlan, CatalogPlanEntry, CatalogSuite, CaseLabel } from "@/features/catalog/data"
 import { PROTOCOL_LABELS } from "@/features/catalog/protocols"
 import { PerformanceProfileSummary } from "./performance-profile-summary"
 
-export function SuiteOptionPreview({ suite, cases }: { suite: CatalogSuite; cases: ReadonlyMap<string, CatalogTestCase> }) {
+export function SuiteOptionPreview({ suite, cases }: { suite: CatalogSuite; cases: ReadonlyMap<string, CaseLabel> }) {
   const { t } = useTranslation("quickTest")
   return <div className="grid gap-2">
     <h3 className="font-medium">{t("preview.suiteCases")}</h3>

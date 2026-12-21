@@ -335,7 +335,7 @@ export function PlanTestWorkspace({ catalog, catalogResources, loadPlans, modeCo
   }
 
   return <main className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={t("title")}>
-    {observerIDs.map(id => <PlanJobObserver key={id} client={actions} jobID={id} onChange={receiveJob} />)}
+    {observerIDs.map(id => <PlanJobObserver key={id} client={actions} jobID={id} commandID={controls[id]?.command_id} onChange={receiveJob} />)}
     <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[240px_minmax(0,1fr)] gap-4 overflow-hidden p-4 xl:grid-cols-[256px_minmax(0,1fr)]">
       <aside className="flex min-h-0 min-w-0 flex-col" aria-label={t("workspace.history")}>
         <div className="flex shrink-0 flex-col gap-4 pb-4 pt-2">
@@ -470,8 +470,10 @@ function isFingerprintPlan(plan: CatalogPlan): boolean {
     entry.request_count === version.probeCount * version.repeats && entry.concurrency === 1 && entry.warmup_count === 0
 }
 
-function PlanJobObserver({ client, jobID, onChange }: { client: JobClient; jobID: string; onChange: (job: JobView, commands?: ControlView[]) => void }) {
-  const { job, controlSummary } = useJobObservation(client, jobID, "", 0)
+function PlanJobObserver({ client, jobID, commandID, onChange }: {
+  client: JobClient; jobID: string; commandID?: string
+  onChange: (job: JobView, commands?: ControlView[]) => void }) {
+  const { job, controlSummary } = useJobObservation(client, jobID, "", commandID ?? "")
   useEffect(() => { if (job) onChange(job, controlSummary?.ready ? controlSummary.commands : undefined) }, [job, controlSummary, onChange])
   return null
 }
