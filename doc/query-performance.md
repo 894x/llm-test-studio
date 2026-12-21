@@ -16,6 +16,10 @@ Refresh failures retain displayed data and offer retry. Targeted run/report refr
 
 ## Interaction checks for v0.3.1
 
+Startup progress is checked immediately. If the workspace is still opening, the next checks wait 50, 100 and 200 ms, then settle at 400 ms. Checks never overlap. Completion and failure stop polling, and transport errors use the normal 400 ms interval.
+
+Run summaries extract ordinary case fields in a single JSON read. Performance checkpoints have no case ID. Their progress and object type are projected separately so large evidence and request details stay out of the summary window. The latest checkpoint for each entry still supplies its counts.
+
 Quick Test requests the `quick_options` catalog scope. It contains the validated suites and inputs, plus `case_labels` with each case's ID, key and name for previews. The full definition editor still uses `definitions`. Only immutable embedded cases can be prepared while the window starts. User files are read and content-checked on each catalog read. Successful definition checks are keyed by protocol and the exact bytes. No request body is kept in the validation key cache.
 
 The desktop reads a page of IDs, then splits independent summary queries across a bounded pool of read-only SQLite connections. One observer checks `data_version` on the same connection before selection and after all readers have pinned their snapshots. A concurrent commit during acquisition makes the page use its original transaction. Later changes appear on the next refresh. The worker count is capped by the available Go processors and 12, and idle connections expire after a minute. The writer and the remote runner retain their existing pools. Job and report validation still checks canonical documents and owner relationships.
