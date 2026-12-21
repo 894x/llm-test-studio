@@ -136,7 +136,7 @@ Windows amd64 和 macOS Universal（Intel 及 Apple Silicon）提供桌面安装
 
 ### 桌面端
 
-使用 Go 1.26.11、Node.js 24、pnpm 10.30.3 和 Wails CLI v2.15.0。构建前运行 `wails version`，确认结果为 `v2.15.0`。
+使用 Go 1.26.12、Node.js 24、pnpm 10.30.3 和 Wails CLI v2.15.0。构建前运行 `wails version`，确认结果为 `v2.15.0`。
 
 ```bash
 go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0

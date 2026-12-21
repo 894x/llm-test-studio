@@ -136,7 +136,7 @@ Desktop packages are available for Windows amd64 and macOS Universal (Intel and 
 
 ### Desktop
 
-Use Go 1.26.11, Node.js 24, pnpm 10.30.3, and Wails CLI v2.15.0. Run `wails version` and confirm it reports `v2.15.0` before building.
+Use Go 1.26.12, Node.js 24, pnpm 10.30.3, and Wails CLI v2.15.0. Run `wails version` and confirm it reports `v2.15.0` before building.
 
 ```bash
 go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
